@@ -1,0 +1,439 @@
+using Microsoft.AspNetCore.Identity;
+using TEAMLY.Web.Data;
+using TEAMLY.Web.Services;
+using TEAMLY.Web.Models;
+using TEAMLY.Web.Controllers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using System.Text.Json;
+using static TEAMLY.Web.Services.Fulfillment;
+var name="TeamlyCheck"+Guid.NewGuid().ToString("N");
+await using var db=new TeamlyDbContext(new DbContextOptionsBuilder<TeamlyDbContext>()
+    .UseSqlServer($@"Server=(localdb)\MSSQLLocalDB;Database={name};Integrated Security=true;TrustServerCertificate=true").Options);
+try{
+await db.Database.MigrateAsync();
+Console.WriteLine("Migration passed");
+var c=new AppUser{DisplayName="A"};
+var p=new ProviderProfile{User=new AppUser{DisplayName="B",EmailConfirmed=true}};
+var terms=new Terms("Decor",100,20,false,"test","test","test","","","","","",[new("Chair","Missing","",20,2)]);
+var offer=new ServiceOffer{ServiceCategory=new ServiceCategory{Name="Decor",Slug="decor"},Content=JsonSerializer.Serialize(terms),Provider=p,State="Approved"};
+var project=new Project{Client=c,Name="test",Status=ProjectStatus.InProgress};
+var b=new Booking{Request=new ProjectRequest{Project=project,Provider=p,Status=RequestStatus.Accepted},Offer=offer,Snapshot=offer.Content,Mode=FulfillmentType.DeliveryAndReturn,Starts=DateTime.UtcNow.AddHours(-1),Ends=DateTime.UtcNow.AddHours(1)};
+db.Bookings.Add(b);
+await db.SaveChangesAsync();
+var ctrl=new BookingsController(db){ControllerContext=new ControllerContext{HttpContext=new DefaultHttpContext{User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier,c.Id),new Claim(ClaimTypes.Role,"Client")],"test"))}}};
+Check(await ctrl.Details(b.Id) is ViewResult && await ctrl.Index(null) is RedirectToActionResult,"visible");
+var adminUser=new AppUser{DisplayName="Test Admin"};
+var adminRole=new Microsoft.AspNetCore.Identity.IdentityRole("Admin");
+db.Users.Add(adminUser);
+db.Roles.Add(adminRole);
+db.UserRoles.Add(new Microsoft.AspNetCore.Identity.IdentityUserRole<string>{RoleId=adminRole.Id,UserId=adminUser.Id});
+await db.SaveChangesAsync();
+var builder=WebApplication.CreateBuilder();
+builder.Logging.ClearProviders();
+builder.Services.AddControllersWithViews().AddApplicationPart(typeof(BookingsController).Assembly);
+builder.Services.AddDbContext<TeamlyDbContext>(o=>o.UseSqlServer(db.Database.GetConnectionString()));
+builder.Services.AddIdentityCore<AppUser>().AddRoles<Microsoft.AspNetCore.Identity.IdentityRole>()
+    .AddEntityFrameworkStores<TeamlyDbContext>().AddSignInManager();
+builder.Services.AddAuthentication().AddCookie(IdentityConstants.ApplicationScheme);
+builder.Services.AddSingleton<FirstLoginCodes>();
+builder.Services.AddScoped<TeamlyEmailSender>();
+builder.Configuration["AccountEmail:AppPassword"] = ""; // Never send real mail in these checks.
+builder.Services.AddAuthorization();
+builder.Services.AddHttpClient();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession();
+await using var app=builder.Build();
+app.Urls.Add("http://127.0.0.1:0");
+var role="Client";
+var currentClient=c.Id;
+var currentProvider=p.UserId;
+app.Use(async (context,next)=>{
+    context.User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier,role=="Client"?currentClient:role=="Admin"?adminUser.Id:currentProvider),new Claim(ClaimTypes.Role,role)],"test"));
+    await next();
+});
+app.UseSession();
+app.MapPost("/test/approved-login", async (HttpContext ctx, TeamlyDbContext store) => {
+    await AssistantWelcome.StartLogin(store, ctx.Session, p.UserId);
+    return Results.Ok();
+});
+app.UseAuthorization();
+app.MapControllers();
+app.MapControllerRoute("areas","{area:exists}/{controller=Home}/{action=Index}/{id?}");
+app.MapControllerRoute("default","{controller=Home}/{action=Index}/{id?}");
+await app.StartAsync();
+using var http=new HttpClient{BaseAddress=new Uri(app.Urls.First())};
+role="Admin";
+const string welcomeUrl="/api/workspace-assistant/welcome";
+async Task<bool> Welcome(HttpClient browser){
+    var response=await browser.PostAsync(welcomeUrl,null);
+    response.EnsureSuccessStatusCode();
+    return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("show").GetBoolean();
+}
+Check(!await Welcome(http),"existing admin has no popup");
+role="IndividualProvider";
+AssistantWelcome.Register(db,p.UserId);
+await db.SaveChangesAsync();
+Check(!await Welcome(http),"no popup before approved login");
+await http.PostAsync("/test/approved-login",null);
+Check((await http.GetStringAsync("/api/workspace-assistant/session")).Contains("\"mascotIntroShown\":false"),"first login eligible");
+using(var other=new HttpClient{BaseAddress=http.BaseAddress}){
+    await other.PostAsync("/test/approved-login",null);
+    Check(!await Welcome(other),"second browser suppressed");
+}
+var tabs=await Task.WhenAll(Welcome(http),Welcome(http));
+Check(tabs.Count(x=>x)==1,"only one tab welcomes");
+await http.PostAsync("/test/approved-login",null);
+Check(!await Welcome(http),"later login suppressed");
+Console.WriteLine("First-login assistant welcome passed");
+role="Client";
+async Task<string> Page(string path){
+    var res=await http.GetAsync(path);
+    if(!res.IsSuccessStatusCode)throw new Exception(path+" "+res.StatusCode+" "+(await res.Content.ReadAsStringAsync()).Take(300).Aggregate("",(s,c)=>s+c));
+    return await res.Content.ReadAsStringAsync();
+}
+foreach (var url in new[]{"/Bookings","/Bookings/Index","/Client/Payment/Index"})
+{
+    var checkout=await Page(url);
+    Check(checkout.Contains("Complete Your Payment") && checkout.Contains("project-group-select") &&
+        checkout.Contains("Selected team") && !checkout.Contains("No matching bookings"),"client checkout "+url);
+}
+Console.WriteLine("Client checkout passed on current and legacy routes");
+Check((await Page("/Client/ContractTracking/Index?projectId=0")).Contains("No accepted bookings yet"),"project filter");
+currentClient=Guid.NewGuid().ToString();
+Check((await Page("/Client/ContractTracking/Index?projectId="+project.Id)).Contains("No accepted bookings yet"),"private tracking");
+Check((await http.GetAsync("/Bookings/Details/"+b.Id)).StatusCode==System.Net.HttpStatusCode.NotFound,"private details");
+Check((await Page("/Client/DeliveryTracking/Index")).Contains("No deliveries yet"),"private deliveries");
+Check((await Page("/Client/Payment/Index")).Contains("No payments due"),"private payment");
+foreach(var page in new[]{"DeliveryTracking","ContractTracking"}){
+    var empty=await Page("/Client/"+page+"/Index");
+    Check(empty.Contains("tracking-guide") && empty.Contains("tracking-empty") && empty.Contains("/Tracking/workspace.css"),"empty "+page);
+    if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string dir)
+        await File.WriteAllTextAsync(Path.Combine(dir,page+".html"),empty);
+}
+currentClient=c.Id;
+Check((await Page("/Client/DeliveryTracking/Index")).Contains("Return inspected"),"delivery steps");
+await Page("/Bookings/Details/"+b.Id);
+role="Admin";
+var photoRoot=Directory.CreateTempSubdirectory("teamly-photos-").FullName;
+var oldRoot=app.Environment.WebRootPath;
+app.Environment.WebRootPath=photoRoot;
+using(var testPhoto=new SkiaSharp.SKBitmap(90,60)){
+    testPhoto.Erase(SkiaSharp.SKColors.Green);
+    using var img=testPhoto.Encode(SkiaSharp.SKEncodedImageFormat.Png,95);
+    async Task<HttpResponseMessage> AddPhoto(byte[] bytes){
+        using var multipart=new MultipartFormDataContent();
+        multipart.Add(new StringContent("Test lighting"),"name");
+        multipart.Add(new StringContent("Light show"),"description");
+        multipart.Add(new ByteArrayContent(bytes),"image","demo.png");
+        return await http.PostAsync("/api/admin/services",multipart);
+    }
+    Check((int)(await AddPhoto([1,2,3])).StatusCode==400,"reject invalid service photo");
+    var uploaded=await AddPhoto(img.ToArray());
+    Check(uploaded.IsSuccessStatusCode,"add service photo "+uploaded.StatusCode+" "+await uploaded.Content.ReadAsStringAsync());
+    var catalog=await Page("/api/services");
+    Check(catalog.Contains("Test lighting") && catalog.Contains("/uploads/services/") && (await Page("/api/admin/services")).Contains("/uploads/services/"),"catalog photo");
+    if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string photoDir){
+        await File.WriteAllTextAsync(Path.Combine(photoDir,"catalog.json"),catalog);
+        await File.WriteAllTextAsync(Path.Combine(photoDir,"services-admin.html"),await Page("/Admin/Services/Index"));
+    }
+    Console.WriteLine("Service photo upload and catalog passed");
+}
+app.Environment.WebRootPath=oldRoot;
+Check(!(await Page("/Admin/Services/Index")).Contains("fulfillmentType"),"no admin fulfillment picker");
+Check(!terms.Valid() && Enum.GetValues<FulfillmentType>().All(mode=>(terms with {Override=mode}).Valid()),"provider chooses fulfillment");
+var approvalsPage=await Page("/Admin/Approvals/Index");
+Check(approvalsPage.Contains("<table") && approvalsPage.Contains($"aria-controls=\"review-{p.Id}\"") && approvalsPage.Contains("Service terms"),"provider approvals table");
+if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string previewDir)
+    await File.WriteAllTextAsync(Path.Combine(previewDir,"approvals.html"),approvalsPage);
+role="IndividualProvider";await Page("/Provider/Terms/Index");
+var html=await Page("/Bookings/Details/"+b.Id);
+Check(html.Contains("__RequestVerificationToken") && html.Contains("Advance"),"form");
+using var bitmap=new SkiaSharp.SKBitmap(160,80);
+bitmap.Erase(SkiaSharp.SKColors.Black);
+using var png=bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png,100);
+var token=System.Text.RegularExpressions.Regex.Match(html,"name=\\\"__RequestVerificationToken\\\"[^>]+value=\\\"([^\\\"]+)").Groups[1].Value;
+using var form=new MultipartFormDataContent();
+foreach(var pair in new Dictionary<string,string>{{"__RequestVerificationToken",token},{"Version","0"},{"ActionName","Sign agreement"},{"Consent","true"},{"Signature","data:image/png;base64,"+Convert.ToBase64String(png.ToArray())}})
+    form.Add(new StringContent(pair.Value),pair.Key);
+var signed=await http.PostAsync("/Bookings/Advance/"+b.Id,form);
+await db.Entry(b).ReloadAsync();
+if(!signed.IsSuccessStatusCode || b.Version!=1)throw new Exception("Sign POST "+signed.StatusCode+" "+(await signed.Content.ReadAsStringAsync())[..Math.Min(350,(await signed.Content.ReadAsStringAsync()).Length)]);
+await db.Entry(b).Collection(x=>x.Agreements).LoadAsync();
+role="Client";
+Check((await Page("/Client/ContractTracking/Index")).Contains("Awaiting signature"),"client signature pending");
+var conversation=new Conversation{Project=project,Participants=[new ConversationParticipant{User=c},new ConversationParticipant{User=p.User}]};
+db.Conversations.Add(conversation);await db.SaveChangesAsync();
+var path=$"/api/conversations/{conversation.Id}/messages";
+for(int k=1;k<=5;k++){
+    var response=await http.PostAsJsonAsync(path,new {body="test"});
+    if((int)response.StatusCode!=(k==5?409:201)) throw new Exception("message "+k+" "+response.StatusCode);
+}
+await Page("/api/conversations");
+Console.WriteLine("MVC pages and four-message limit passed");
+async Task Act(string actor,string action,decimal amount=0,bool denied=false){
+try {
+await Advance(db,b,new Step{Version=b.Version,ActionName=action,Amount=amount,Note="condition",Consent=true,Pickup=DateTime.UtcNow.AddHours(4),Items=[new("Chair",2)],Findings=[new("Chair",1,0,null,0,"missing")]},actor=="Client"?c.Id:p.UserId,actor,[new BookingProof{Image=[1]}],[1]);
+await db.SaveChangesAsync();
+if(denied)throw new Exception("Allowed "+action);
+} catch(InvalidDataException) when(denied){}
+}
+async Task Pay(){await Paid(db,b,Guid.NewGuid().ToString());await db.SaveChangesAsync();}
+async Task Sign(decimal amt=0){await Act("Provider","Sign agreement",amt);await Act("Client","Countersign");}
+await Act("Client","Sign agreement",denied:true);
+await Act("Client","Countersign"); await Act("Provider","Start delivery",denied:true);
+Check((await Page("/Client/Payment/Index?projectId="+project.Id)).Contains("Review &amp; pay 35.00 JOD"),"deposit CTA");
+Console.WriteLine("Private client tracking, project filter and deposit action passed");
+await Pay();
+Check((await http.PostAsJsonAsync(path,new {body="paid"})).IsSuccessStatusCode,"unlock");
+Check((await Page("/Client/ContractTracking/Index?projectId="+project.Id)).Contains("Client · Signed"),"client signed");
+Check((await Page("/Client/PaymentHistory/Index")).Contains("TEAMLY fee"),"fee history");
+Check((await Page("/Client/Payment/Index?projectId="+project.Id)).Contains("80.00 JOD"),"balance excludes fee");
+await Page("/Bookings/Details/"+b.Id+"?agreement="+b.Agreements.First().Id);
+async Task CheckTracking(string expected) {
+    role="Admin";
+    var table=await Page("/Bookings/Index");
+    var details=await Page("/Bookings/Details/"+b.Id);
+    Check(table.Contains("service-list") && table.Contains("View details") && details.Contains("Outbound delivery") && details.Contains("Delivery · "+expected),"admin "+expected);
+    if(expected=="Pending" && Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string folder){
+        await File.WriteAllTextAsync(Path.Combine(folder,"services.html"),table);
+        await File.WriteAllTextAsync(Path.Combine(folder,"service.html"),details);
+    }
+    role="Client";
+    Check((await Page("/Client/DeliveryTracking/Index")).Contains("Delivery · "+expected),"client "+expected);
+}
+await CheckTracking("Pending");
+await Act("Client","Start delivery",denied:true);
+await Act("Provider","Arrived",denied:true);
+await Act("Provider","Start delivery");
+await CheckTracking("On the way");
+await Act("Provider","Arrived");
+await CheckTracking("Arrived");
+role="IndividualProvider";
+var setup=await Page("/Bookings/Details/"+b.Id);
+Check(setup.Contains("name=\"Amount\"") && setup.Contains("name=\"Photos\"") && setup.Contains("name=\"Signature\""),"setup form");
+role="Client";
+foreach(var noPhoto in new[]{true,false}){
+    try{
+        await Advance(db,b,new Step{Version=b.Version,ActionName="Delivered / installed",Consent=true,Items=[new("Chair",2)]},p.UserId,"Provider",noPhoto?[]:[new BookingProof{Image=[1]}],noPhoto?[1]:null);
+        throw new Exception("Incomplete handover allowed");
+    } catch(InvalidDataException){}
+}
+await Act("Provider","Delivered / installed",90,true);
+await Act("Provider","Delivered / installed",80);
+await CheckTracking("Awaiting client signature");
+Check(b.Outbound()=="Awaiting client signature" && b.Received==20,"pending delivery");
+Check((await Page("/Client/DeliveryTracking/Index")).Contains("Review &amp; sign delivery"),"receipt action");
+Check((await Page("/Bookings/Details/"+b.Id)).Contains("Send report to admin"),"client report action");
+await Act("Client","Object");Check(b.Received==20,"objection");
+role="Admin";
+var report=await db.Notifications.SingleAsync(n=>n.Kind==WorkflowNotices.Important && n.UserId==adminUser.Id);
+db.ContactMessages.Add(new ContactMessage{Name="Tester",Subject="Contact test",Body="Support body",Email="test@example.org"});
+await db.SaveChangesAsync();
+var messageIndex=await Page("/Admin/Messages/Index");
+var threadHtml=await Page("/Admin/Messages/Thread/"+project.Id);
+Check(messageIndex.Contains("Contact test") && messageIndex.Contains("Project Messages") && threadHtml.Contains("paid") && threadHtml.Contains("test"),"admin messages");
+Check((await Page("/Admin/Messages/Search?q=paid")).Contains(project.Id.ToString()),"message search");
+if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string msgDir){
+ await File.WriteAllTextAsync(Path.Combine(msgDir,"messages.html"),messageIndex);
+ await File.WriteAllTextAsync(Path.Combine(msgDir,"thread.html"),threadHtml);
+}
+var inbox=await Page("/Admin/Important/Index");
+Check(inbox.Contains("client-table") && inbox.Contains($"aria-controls=\"report-{report.Id}\""),"important reports table");
+if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string inboxDir)
+{
+    await File.WriteAllTextAsync(Path.Combine(inboxDir,"important.html"),inbox);
+    await File.WriteAllTextAsync(Path.Combine(inboxDir,"report-copy.html"),await Page(report.Link!));
+    await File.WriteAllTextAsync(Path.Combine(inboxDir,"report-activity.html"),await Page(report.Link!.Split('?')[0]));
+}
+Check(inbox.Contains("booking-dialog.js") && inbox.Contains("data-panel=\"activity\""),"report dialogs");
+Check(inbox.Contains("condition") && inbox.Contains(report.Link!) && (await Page(report.Link!)).Contains("Problem reported"),"admin issue links");
+Check((await Page("/Admin/Important/Count")).Contains("\"unread\":1"),"unread report");
+var readToken=System.Text.RegularExpressions.Regex.Match(inbox,"name=\"__RequestVerificationToken\"[^>]+value=\"([^\"]+)").Groups[1].Value;
+var mark=await http.PostAsync("/Admin/Important/Read/"+report.Id,new FormUrlEncodedContent(new Dictionary<string,string>{{"__RequestVerificationToken",readToken}}));
+Check(mark.IsSuccessStatusCode && (await Page("/Admin/Important/Count")).Contains("\"unread\":0"),"report read");
+Console.WriteLine("Client report, admin alert, agreement link and read count passed");
+role="Client";
+await Sign(60);await CheckTracking("Completed");Check(b.Outbound()=="Completed" && b.Balance==20,"balance");await Pay();
+await Act("Client","Request pickup",denied:true);
+var deliveryPath="/Client/DeliveryTracking/Index?projectId="+project.Id;
+var simulate = app.Environment.IsDevelopment();
+var beforeEnd = await Page(deliveryPath);
+Check(beforeEnd.Contains("SimulateEnd")==simulate && beforeEnd.Contains("value=\"Request pickup\"")==simulate,"sandbox gating");
+if(!simulate) b.Ends=DateTime.UtcNow.AddMinutes(-1);
+var agreedEnd=b.Ends;
+await db.SaveChangesAsync();
+var pickup=await Page(deliveryPath);
+Check(pickup.Contains("value=\"Request pickup\"") && pickup.Contains("/Bookings/Advance/"),"pickup form");
+var pickupToken=System.Text.RegularExpressions.Regex.Match(pickup,"name=\\\"__RequestVerificationToken\\\"[^>]+value=\\\"([^\\\"]+)").Groups[1].Value;
+var result=await http.PostAsync("/Bookings/Advance/"+b.Id,new FormUrlEncodedContent(new Dictionary<string,string>{
+    {"__RequestVerificationToken",pickupToken},{"Version",b.Version.ToString()},{"ActionName","Request pickup"},{"SimulateEnd",simulate?"true":"false"}
+}));
+await db.Entry(b).ReloadAsync();
+Check(b.Ends==agreedEnd,"unchanged rental dates");
+Check(result.IsSuccessStatusCode && result.RequestMessage!.RequestUri!.AbsolutePath.Contains("DeliveryTracking") && b.Stage=="Pickup requested","pickup redirect");
+Console.WriteLine("Delivery pickup form and redirect passed");
+
+async Task ReturnStage(string expected){
+    foreach(var who in new[]{"Admin","IndividualProvider","Client"}){
+        role=who;
+        var page=await Page(who=="Admin"?"/Bookings/Details/"+b.Id:who=="Client"?deliveryPath:"/Bookings/Index?projectId="+project.Id);
+        Check(page.Contains("class=\"return-trip\"") && System.Net.WebUtility.HtmlDecode(page).Contains("class=\"pill\">"+expected+"</span>"),"return tracking "+who+" "+expected);
+    }
+}
+await ReturnStage("Pickup requested");
+await Act("Provider","Schedule pickup");await ReturnStage("Pickup scheduled");
+await Act("Provider","Start pickup");await ReturnStage("On the way");
+await Act("Provider","Arrived");await ReturnStage("Arrived · Inspect items");
+await Act("Client","Record inspection",denied:true);
+await Act("Provider","Sign agreement",denied:true);
+await Act("Provider","Record inspection");Check(b.Claim==20,"fee");
+await ReturnStage("Claim review");
+Check((await Page("/Bookings/Details/"+b.Id)).Contains("Return inspection"),"return evidence");
+await Act("Client","Dispute");
+role="Admin";
+var claimsList=await Page("/Bookings/Index?claims=true");
+var claimDetail=await Page("/Bookings/Details/"+b.Id);
+Check(claimsList.Contains("claims-list") && claimsList.Contains("Disputed") && claimsList.Contains("View details") && claimDetail.Contains("case-tracking") && claimDetail.Contains("Return trip"),"claims table and trip");
+if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string claimsDir){
+    await File.WriteAllTextAsync(Path.Combine(claimsDir,"claims.html"),claimsList);
+    await File.WriteAllTextAsync(Path.Combine(claimsDir,"claim.html"),claimDetail);
+}
+role="Client";
+await Act("Admin","Decide claim",30,true);await Act("Admin","Decide claim",10);
+await Pay(); await Act("Provider","Sign agreement");await ReturnStage("Awaiting client signature");await Act("Client","Countersign");await ReturnStage("Completed");
+Check(b.Stage=="Completed" && project.Status==ProjectStatus.Completed && b.Payments.Count==5 && b.ClaimPaid && b.Received==100,"completion");
+Console.WriteLine("Rental, payments, signatures, objection, dispute and completion passed");
+foreach(var mode in new[]{FulfillmentType.ServiceOnly,FulfillmentType.DeliveryOnly}){
+project=new Project{Client=c,Name="next",Status=ProjectStatus.InProgress};
+b=new Booking{Request=new ProjectRequest{Project=project,Provider=p,Status=RequestStatus.Accepted},Offer=offer,Snapshot=offer.Content,Mode=mode,Starts=DateTime.UtcNow.AddHours(-1),Ends=DateTime.UtcNow};
+db.Bookings.Add(b);await db.SaveChangesAsync();
+if(mode==FulfillmentType.ServiceOnly) {
+    await Act("Provider","Sign agreement");
+    await Pay();
+    await Act("Client","Countersign");
+} else {
+    await Act("Provider","Sign agreement");
+    await Pay();
+}
+Check((b.Stage=="Confirmed" || b.Stage=="Awaiting client signature") && b.Due()==0 && b.Received==20 && b.Payments.Sum(p=>p.Amount)==35,"early payment and signatures");
+if(mode==FulfillmentType.ServiceOnly){await Act("Provider","Start service");await Act("Provider","Finish service");}
+else{await Act("Provider","Start delivery");await Act("Provider","Arrived");Check(b.Outbound()=="Arrived","arrival");
+await Act("Provider","Delivered / installed",80);await Act("Client","Countersign");}
+if(mode==FulfillmentType.ServiceOnly) await Sign(80);Check(b.Stage=="Completed","mode");Console.WriteLine(mode+" passed");
+}
+var pending=new ProviderProfile{User=new AppUser{DisplayName="Applicant",Email="applicant@example.invalid",EmailConfirmed=false},ServiceCategory="Decor",ApprovalStatus="Pending Approval",IsActive=false};
+var submitted=new ServiceOffer{ServiceCategory=offer.ServiceCategory,Provider=pending,Content=offer.Content};
+offer.ServiceCategory.FulfillmentType=FulfillmentType.DeliveryAndReturn;
+db.Offers.Add(submitted);await db.SaveChangesAsync();
+var previousRole=role;
+currentProvider=pending.UserId;
+role="IndividualProvider";
+var pendingPage=await Page("/Provider/Terms/Index");
+Check(pendingPage.Contains("Waiting for admin approval") && (await Page("/api/terms/review-status")).Contains("Pending Approval"),"pending dialog");
+if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string approvalDir)
+    await File.WriteAllTextAsync(Path.Combine(approvalDir,"pending.html"),pendingPage);
+var approval=new TEAMLY.Web.Areas.Admin.Controllers.ApprovalsController(db){ControllerContext=ctrl.ControllerContext};
+Check(await approval.Decide(pending.Id,submitted.Id,"Pending Approval","Rejected"," ") is BadRequestObjectResult,"reason required");
+await approval.Decide(pending.Id,submitted.Id,"Pending Approval","Rejected","Please correct the location");
+var rejectedPage=await Page("/Provider/Terms/Index");
+Check(rejectedPage.Contains("Please correct the location") && rejectedPage.Contains("Resubmit for review") &&
+    (await Page("/api/terms/review-status")).Contains("Please correct the location") &&
+    !(await Page("/api/notifications")).Contains("Please correct the location") &&
+    !rejectedPage.Contains("dialog class=\"approval-status\""),"rejection reason");
+var decisionEmails=db.Notifications.IgnoreQueryFilters(["InboxOnly"]).AsNoTracking()
+    .Where(n=>n.UserId==pending.UserId && n.Kind==Notification.ReviewEmail);
+Check(await decisionEmails.CountAsync(n=>n.EmailDue!=null && n.Body.Contains("Please correct the location"))==1,"queued rejection email");
+if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string rejectionDir)
+    await File.WriteAllTextAsync(Path.Combine(rejectionDir,"rejected.html"),rejectedPage);
+var revisions=new TEAMLY.Web.Areas.Provider.Controllers.TermsController(db){ControllerContext=new ControllerContext{
+    HttpContext=new DefaultHttpContext{User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier,pending.UserId)],"test"))}}};
+var revisionInput=new TEAMLY.Web.Areas.Provider.Controllers.TermsController.Revision(
+    [terms with {Override=FulfillmentType.DeliveryAndReturn}],"Applicant","Irbid","Updated profile","Rejected","0790000000",10,"photo",2);
+Check(await revisions.Submit(revisionInput) is OkObjectResult && pending.ApprovalStatus=="Pending Approval" &&
+    !pending.IsActive && pending.ReviewReason==null && pending.Location=="Irbid" && pending.User.PhoneNumber=="0790000000" && pending.PricingUnit=="photo" && pending.PricingQuantity==2 && submitted.State=="Rejected","resubmission");
+Check(await revisions.Submit(revisionInput) is ConflictObjectResult,"stale resubmission");
+Check(await db.Notifications.AnyAsync(n=>n.UserId==adminUser.Id && n.Title=="Provider application resubmitted"),"admin notified");
+Check(await db.ProviderDecisions.AnyAsync(d=>d.ProviderId==pending.Id && d.Reason=="Please correct the location"),"decision history");
+submitted=pending.Offers.Single(o=>o.State=="Pending");
+Console.WriteLine("Rejection reason, updated submission and admin notification passed");
+await approval.Decide(pending.Id,submitted.Id,"Pending Approval","Approved",null);
+Check(pending.IsActive && submitted.State=="Approved","approval");
+Check(!(await Page("/Provider/Terms/Index")).Contains("Waiting for admin approval") &&
+    (await Page("/api/terms/review-status")).Contains("Approved"),"approved status");
+Check(await decisionEmails.CountAsync(n=>n.EmailDue!=null)==2 &&
+    !await db.Notifications.AnyAsync(n=>n.UserId==pending.UserId && n.Kind==Notification.ReviewEmail) &&
+    !(await Page("/api/notifications")).Contains(Notification.ReviewEmail),"decision emails outside inbox");
+await db.Notifications.Where(n=>n.EmailDue!=null).ExecuteUpdateAsync(u=>u.SetProperty(n=>n.EmailDue,(DateTime?)null));
+await using(var deliveryScope=app.Services.CreateAsyncScope()){
+    var mail=deliveryScope.ServiceProvider.GetRequiredService<TeamlyEmailSender>();
+    await new WorkflowNotices(db,mail).Process(CancellationToken.None);
+}
+Check(await decisionEmails.CountAsync(n=>n.EmailAttempts==1 && n.EmailDue!=null)==2,"delivery worker picked up decision emails and scheduled retries");
+currentProvider=p.UserId;
+role=previousRole;
+Console.WriteLine("Pending popup, email-only decisions and retry queue passed");
+var service=new ProjectWorkflowService(db);
+async Task<ProjectRequest> Reserve(int days){
+    var pr=new Project{Client=c,Name="Multi day",Status=ProjectStatus.Open};
+    var slot=new ProviderSlotReservation{Provider=pending,Client=c,ScheduledFor=DateTime.UtcNow.Date.AddDays(days),DurationHours=48,ExpiresAt=DateTime.UtcNow.AddMinutes(10)};
+    db.Projects.Add(pr);db.ProviderSlotReservations.Add(slot);await db.SaveChangesAsync();
+    return await service.RequestAsync(c.Id,pr.Id,pending.Id,"test",slot.Id,slot.ScheduledFor,48,submitted.Id,packageCount:6);
+}
+var first=await Reserve(5);
+var second=await Reserve(6);
+await service.DecideAsync(pending.UserId,first.Id,true);
+Check(first.Booking?.Mode==FulfillmentType.DeliveryAndReturn && first.Booking.Ends-first.Booking.Starts==TimeSpan.FromDays(2) && second.Status==RequestStatus.Rejected,"multi-day conflict");
+Check(first.Booking!.Total==600 && first.Booking.Deposit==120 && first.Booking.Balance==600,"package totals");
+Check(first.Booking.Due()==210 && first.Booking.Terms.Commission(6)==90,"package commission");
+Check((await Page("/Client/Payment/Index?projectId="+first.ProjectId)).Contains("Review &amp; pay 210.00 JOD"),"accepted package checkout");
+var seven = terms with {Price=7};
+Check(seven.Commission(6)==6.30m && seven.Due(6)==8.40m && seven.Price*6-seven.Due(6)==33.60m,"six package split");
+Check((terms with {Fixed=true}).Due(6)==20,"fixed deposit");
+db.Roles.Add(new Microsoft.AspNetCore.Identity.IdentityRole("Client"));
+await db.SaveChangesAsync();
+using (var browser = new HttpClient { BaseAddress = http.BaseAddress })
+{
+    browser.DefaultRequestHeaders.Add("X-Teamly-Verification", "dialog");
+    var registration = new { email="mailtest@example.invalid", password="A9!" + Guid.NewGuid().ToString(), displayName="Sample Client", role="Client" };
+    foreach (var endpoint in new[] { "register", "login" })
+    {
+        var response = await browser.PostAsJsonAsync("/api/auth/" + endpoint, registration);
+        response.EnsureSuccessStatusCode();
+        var challenge = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Check(challenge.GetProperty("verificationRequired").GetBoolean() && challenge.GetProperty("delivery").GetString()=="pending", "dialog before SMTP");
+        var send = await browser.PostAsJsonAsync("/api/auth/resend-code", new {});
+        send.EnsureSuccessStatusCode();
+        Check((await send.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("delivery").GetString()=="failed", "delivery failure visible");
+    }
+    Console.WriteLine("Registration, login and session-based code delivery passed");
+}
+foreach (var providerRole in new[] { "IndividualProvider", "CompanyProvider" })
+{
+    db.Roles.Add(new IdentityRole(providerRole));
+    await db.SaveChangesAsync();
+    using var browser = new HttpClient { BaseAddress = http.BaseAddress };
+    var account = new { email=providerRole+"@example.invalid", password="A9!"+Guid.NewGuid(), displayName="Check provider",
+        role=providerRole, pricingUnit="photo", pricingQuantity=1, serviceCategory="Decor",
+        terms=new[]{terms with { Override=FulfillmentType.ServiceOnly }} };
+    foreach (var action in new[] { "register", "login" })
+    {
+        var response = await browser.PostAsJsonAsync("/api/auth/"+action, account);
+        response.EnsureSuccessStatusCode();
+        var providerResult = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Check(!providerResult.TryGetProperty("verificationRequired",out _) && providerResult.GetProperty("nextPage").GetString()=="/Provider/Terms/Index", "pending provider without code");
+        var id = providerResult.GetProperty("id").GetString()!;
+        if (action == "register")
+        {
+            Check(!await db.UserTokens.AnyAsync(t=>t.UserId==id && t.Name=="FirstLoginCodeRequired"), "no verification token");
+            db.UserTokens.Add(new IdentityUserToken<string>{UserId=id,LoginProvider="TEAMLY",Name="FirstLoginCodeRequired",Value="1"});
+            await db.SaveChangesAsync();
+        }
+    }
+    Check((await browser.PostAsJsonAsync("/api/auth/login",new {account.email,password="wrong"})).StatusCode==System.Net.HttpStatusCode.Unauthorized,"provider requires password");
+    Console.WriteLine(providerRole+" registration and legacy login without code passed");
+}
+await app.StopAsync();
+Console.WriteLine("Approval, two-day request and competing request rejection passed");
+} finally {if(db.Database.GetDbConnection().Database==name)await db.Database.EnsureDeletedAsync();}

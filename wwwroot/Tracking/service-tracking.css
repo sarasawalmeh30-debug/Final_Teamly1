@@ -1,0 +1,38 @@
+.flow.workspace:has(.service-tracker) {max-width:1500px;padding:clamp(24px,3.5vw,54px)}
+.service-tracker {--green:#345f3d;--line:#dde9db;font-size:15px}
+.tracker-title,.job-head,.job-name,.job-state,.job-actions,.job-meta,.job-actions form {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.tracker-title,.job-head,.job-actions {justify-content:space-between}
+.tracker-title {padding:0 0 22px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.tracker-title small {text-transform:uppercase;letter-spacing:.13em;font-size:12px;font-weight:800;color:#56825b}
+.tracker-title h1,.job-name h2 {font-family:"Segoe UI",sans-serif;margin:4px 0 0;line-height:1.2}
+.tracker-title span {background:white;padding:6px 14px;border-radius:24px;border:1px solid var(--line);font-weight:600;color:var(--green)}
+.service-tracker .flow-card {border-radius:22px;padding:clamp(18px,2.2vw,34px);box-shadow:0 12px 36px #355e3b0a;container-type:inline-size}
+.job-name {flex-wrap:nowrap;min-width:0}
+.job-name h2 {font-size:24px;letter-spacing:-.02em;font-weight:700}
+.job-name>i {flex:none;display:grid;place-items:center;width:54px;height:54px;color:var(--green);background:#e7f2e4;border-radius:16px;font-size:23px}
+.job-state {gap:6px}
+.job-state .pill {font-size:13px}
+.job-state .waiting {background:#fff4dc;color:#895914}
+.job-meta {margin:20px 0;gap:8px 24px;color:#526859;font-size:14px}
+.job-meta i {color:#64916a;margin-right:5px}
+.job-money {display:grid;grid-template-columns:repeat(4,1fr);background:#f5f9f3;border:1px solid #e4eee1;border-radius:15px;margin:20px 0;padding:18px 0;row-gap:16px}
+.job-money div {padding:0 18px;border-left:1px solid var(--line)}
+.job-money div:first-child {border:none}
+.job-money dt {color:#576e5c;font-size:13px}
+.job-money dd {margin:4px 0 0;font-size:17px;font-weight:700;color:#253b2a;font-variant-numeric:tabular-nums}
+.job-money div:last-child dd {color:#386c40}
+.job-next {flex:1 1 260px}
+.job-next small {display:block;margin-top:3px;font-size:13px}
+.job-actions .go,.job-actions button {margin:0;border-radius:12px}
+.job-actions form {flex:0 1 auto}
+.job-actions form p {font-size:13px;margin:0;max-width:34ch}
+@container(max-width:730px){
+    .job-money {grid-template-columns:1fr 1fr}
+    .job-money div:nth-child(odd) {border:none}
+    .job-money div {padding:0 12px}
+    .job-money dd {font-size:15px}
+}
+@container(max-width:470px){
+    .job-actions .go,.job-actions button {width:100%;text-align:center}
+}
+@media(max-width:720px){.flow.workspace:has(.service-tracker){padding:76px 14px 32px}}

@@ -1,0 +1,103 @@
+// Standalone local exercise. Never use the application's connection string or start mail workers.
+using System.Security.Claims;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using TEAMLY.Web.Controllers;
+using TEAMLY.Web.Data;
+using TEAMLY.Web.Models;
+
+var name="TeamlyReturnDemo"+Guid.NewGuid().ToString("N");
+var cs=$@"Server=(localdb)\MSSQLLocalDB;Database={name};Integrated Security=true;TrustServerCertificate=true";
+var builder=WebApplication.CreateBuilder(new WebApplicationOptions{WebRootPath=Path.GetFullPath("wwwroot")});
+builder.Logging.ClearProviders();
+builder.Services.AddControllersWithViews().AddApplicationPart(typeof(BookingsController).Assembly);
+builder.Services.AddDbContext<TeamlyDbContext>(o=>o.UseSqlServer(cs));
+builder.Services.AddIdentityCore<AppUser>().AddEntityFrameworkStores<TeamlyDbContext>();
+builder.Services.AddAuthorization();
+builder.Services.AddAntiforgery(o=>o.Cookie.Name="TeamlyReturnDemo.AntiForgery");
+await using var app=builder.Build();
+app.Urls.Clear();
+for(int port=5297;port<=5299;port++) app.Urls.Add("http://127.0.0.1:"+port);
+await using var scope=app.Services.CreateAsyncScope();
+var db=scope.ServiceProvider.GetRequiredService<TeamlyDbContext>();
+try {
+    await db.Database.MigrateAsync();
+    var c=new AppUser{DisplayName="Demo client"};
+    var p=new ProviderProfile{DisplayBusinessName="Demo Decor",User=new AppUser{DisplayName="Demo provider",EmailConfirmed=true}};
+    var admin=new AppUser{DisplayName="Demo admin"};
+    db.Users.Add(admin);
+    var terms=new Terms("Decoration",7,20,false,"Table and chair rental","Demo only","Demo only","","","","","",
+        [new("Chair","Missing","",20,6),new("Chair","Damaged","",10,6),new("Table","Missing","",30,1),new("Table","Damaged","",15,1)]);
+    var offer=new ServiceOffer{ServiceCategory=new ServiceCategory{Name="Decoration",Slug="decor"},Content=JsonSerializer.Serialize(terms),Provider=p,State="Approved"};
+    var project=new Project{Client=c,Name="Return practice",Status=ProjectStatus.InProgress};
+    var end=DateTime.UtcNow.AddMinutes(-5);
+    var b=new Booking{Request=new ProjectRequest{Project=project,Provider=p,Status=RequestStatus.Accepted,PackageCount=6},
+        Offer=offer,Snapshot=offer.Content,Mode=FulfillmentType.DeliveryAndReturn,Starts=end.AddHours(-2),Ends=end,
+        Location="Amman",DepositPaid=true,Received=42,Stage="In use",Version=1,
+        Inventory=JsonSerializer.Serialize(new Piece[]{new("Chair",6),new("Table",1)}),
+        Agreements=[new Agreement{Kind="Delivery agreement",Version=1,ProviderId=p.User.Id,ClientId=c.Id,ConfirmedAt=end.AddHours(-2),
+            SignedAt=end.AddHours(-2),Details="Simulated delivery for practice only. 6 chairs and 1 table."}]};
+    db.Bookings.Add(b);
+    await db.SaveChangesAsync();
+    var client="http://127.0.0.1:5297/Client/DeliveryTracking/Index";
+    var provider="http://127.0.0.1:5298/Bookings/Index";
+    var review="http://127.0.0.1:5299/Bookings/Index";
+    var toolbar="""
+        window.initializeSidebar=()=>{};
+        document.addEventListener("DOMContentLoaded",()=>{
+            const bar=document.createElement("div");
+            bar.style.cssText="background:#23482e;color:white;display:flex;align-items:center;gap:16px;justify-content:center;flex-wrap:wrap;padding:16px;font:600 15px Segoe UI";
+            bar.textContent="RETURN DEMO · No real payments";
+            for(const [i,name] of ["Client","Provider","Admin"].entries()){
+                const link=document.createElement("a");
+                link.textContent=name; link.href="http://127.0.0.1:"+(5297+i)+"/";
+                link.style.cssText="border-radius:20px;padding:8px 15px;color:white;text-decoration:none";
+                if(location.port==5297+i)link.style.cssText+=";background:#e8f5e8;color:#23482e";
+                bar.append(link);
+            }
+            document.body.prepend(bar);
+            document.querySelector("main").style.margin="auto";
+            document.querySelectorAll("a[href*='/Client/Payment/']").forEach(a=>a.href="/payment");
+            window.addEventListener("beforeprint",()=>bar.hidden=true);
+        });
+        """;
+    app.Use(async (ctx,next)=>{
+        var port=ctx.Connection.LocalPort;
+        if(ctx.Request.Host.Host!="127.0.0.1" || ctx.Request.Host.Port!=port){ctx.Response.StatusCode=400;return;}
+        var (user,role,home)=port switch {5297=>(c.Id,"Client",client),5298=>(p.User.Id,"IndividualProvider",provider),_=>(admin.Id,"Admin",review)};
+        ctx.User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier,user),new Claim(ClaimTypes.Role,role)],"ReturnDemo"));
+        var path=ctx.Request.Path.Value??"";
+        if(path=="/"){ctx.Response.Redirect(home);return;}
+        if(path is "/Provider/provider_sidebar.js" or "/admain/admin-sidebar.js" or "/sidebar_client/sidbar.js"){
+            ctx.Response.ContentType="application/javascript";await ctx.Response.WriteAsync(toolbar);return;
+        }
+        if(path is "/sidebar_client/sidbar.html" or "/js/teamly-client.js"){ctx.Response.ContentType="application/javascript";return;}
+        if(path=="/payment" && port==5297){
+            var data=ctx.RequestServices.GetRequiredService<TeamlyDbContext>();
+            var row=await data.Bookings.Include(x=>x.Request.Project).Include(x=>x.Request.Provider).SingleAsync();
+            if(row.Stage!="Compensation due"){ctx.Response.Redirect(home);return;}
+            var anti=ctx.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>();
+            if(HttpMethods.IsPost(ctx.Request.Method)){
+                await anti.ValidateRequestAsync(ctx);
+                await TEAMLY.Web.Services.Fulfillment.Paid(data,row,"demo-only");
+                await data.SaveChangesAsync();ctx.Response.Redirect(home);return;
+            }
+            ctx.Response.ContentType="text/html";
+            await ctx.Response.WriteAsync($"<form method='post' style='text-align:center;margin:12%;font:20px Segoe UI'>Return practice only. No money will be sent.<input type='hidden' name='__RequestVerificationToken' value='{anti.GetAndStoreTokens(ctx).RequestToken}'><p><button>Simulate {row.Claim} JOD compensation</button></p></form>");return;
+        }
+        if(!(path is "/Bookings/Index" or "/Bookings/Versions" or "/Client/DeliveryTracking/Index" or "/Client/ContractTracking/Index" ||
+            path.StartsWith("/Bookings/Details/") || path.StartsWith("/Bookings/Advance/") || path.StartsWith("/Bookings/Proof/") ||
+            Path.GetExtension(path) is ".css" or ".js" or ".woff2" or ".svg" or ".png")){ctx.Response.StatusCode=404;return;}
+        await next();
+    });
+    app.UseStaticFiles();
+    app.UseAuthorization();
+    app.MapControllerRoute("areas","{area:exists}/{controller=Home}/{action=Index}/{id?}");
+    app.MapControllerRoute("default","{controller=Home}/{action=Index}/{id?}");
+    await app.StartAsync();
+    Console.WriteLine("Demo ready: "+client);
+    using var timeout=new CancellationTokenSource(TimeSpan.FromHours(4));
+    await app.WaitForShutdownAsync(timeout.Token);
+} finally {
+    if(db.Database.GetDbConnection().Database==name) await db.Database.EnsureDeletedAsync();
+}

@@ -1,0 +1,209 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html><html lang="en">
+<head>
+    <base href="/needHelp/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teamly Support</title><link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../navbar/nav.css?v=logout-icon-static-20261121">
+<link rel="stylesheet" href="Help.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="../footer/footer.css">
+
+<script src="/js/teamly-client.js"></script></head>
+<body class="support-site">
+<div id="navbar-container"></div>
+
+<main class="support-page">
+
+    <header class="support-header">
+    <base href="/needHelp/">
+        <div>
+            <a class="support-back" href="/" id="supportBack"><i class="fa fa-arrow-left" aria-hidden="true"></i><span>Back</span></a>
+            <span class="page-label">HELP CENTER</span>
+            <h1>Teamly Support</h1>
+            <p>We're here to help you with your project.</p>
+        </div>
+
+     
+    </header>
+
+    <div class="support-layout">
+
+        <div class="support-main">
+
+            <section class="support-card">
+                <div class="section-heading">
+                    <div class="heading-icon">
+                        <i class="fa fa-commenting-o"></i>
+                    </div>
+
+                    <div>
+                        <h2>Tell us what happened</h2>
+                        <p>Describe the issue, and our support team will help you.</p>
+                    </div>
+                </div>
+
+                <form id="support-form">
+
+                    <div class="form-group">
+                        <label for="contact-email">Your Email <span>*</span></label>
+                        <input
+                            type="email"
+                            id="contact-email"
+                            name="email"
+                            placeholder="you@@example.com"
+                            autocomplete="email"
+                            required
+                        >
+                        <small class="email-requirement">Enter a valid email to choose an issue type.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="issue-type">Issue Type <span>*</span></label>
+
+                        <select id="issue-type" required disabled>
+                            <option value="">Select an issue type</option>
+                            <option value="Payment Issue">Payment Issue</option>
+                            <option value="Provider Issue">Provider Issue</option>
+                            <option value="Project Issue">Project Issue</option>
+                            <option value="Communication Issue">Communication Issue</option>
+                            <option value="Booking or Scheduling">Booking or Scheduling</option>
+                            <option value="Technical Issue">Technical Issue</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group hidden" id="other-subject-group">
+                        <label for="other-subject">Subject <span>*</span></label>
+                        <input
+                            type="text"
+                            id="other-subject"
+                            placeholder="Tell us what your issue is about"
+                            maxlength="100"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="problem-description">
+                            Description of Your Problem <span>*</span>
+                        </label>
+
+                        <textarea
+                            id="problem-description"
+                            rows="6"
+                            placeholder="Please explain what happened and how we can help..."
+                            maxlength="2000"
+                            required
+                        ></textarea>
+
+                        <div class="character-count">
+                            <span id="description-count">0</span>/2000 characters
+                        </div>
+                    </div>
+
+                    <div class="form-note">
+                        <i class="fa fa-info-circle"></i>
+                        Please provide enough details to help us understand your issue.
+                    </div>
+
+                    <button type="submit" class="submit-request-btn">
+                        <i class="fa fa-paper-plane"></i>
+                        Submit Support Request
+                    </button>
+
+                    <p id="form-message" class="form-message" role="status"></p>
+
+                </form>
+            </section>
+
+        </div>
+
+        <aside class="support-sidebar">
+            <section class="support-card next-steps-card">
+                <div class="side-card-heading">
+                    <i class="fa fa-list-alt"></i>
+                    <h2>What Happens Next?</h2>
+                </div>
+
+                <div class="timeline-step">
+                    <div class="timeline-number">1</div>
+                    <div>
+                        <h4>We review your issue</h4>
+                        <p>Our team reviews the details you submit.</p>
+                    </div>
+                </div>
+
+                <div class="timeline-step">
+                    <div class="timeline-number">2</div>
+                    <div>
+                        <h4>Support contacts you</h4>
+                        <p>A specialist will connect with you within 24 hours.</p>
+                    </div>
+                </div>
+
+                <div class="timeline-step">
+                    <div class="timeline-number">3</div>
+                    <div>
+                        <h4>We help you resolve it</h4>
+                        <p>We'll work with you to find a solution.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="support-card assigned-team-card">
+                <div class="section-heading">
+                    <div class="heading-icon">
+                        <i class="fa fa-users"></i>
+                    </div>
+                    <div>
+                        <h2>Your Teamly Support Team</h2>
+                        <p>Our team is ready to help you resolve your issue.</p>
+                    </div>
+                </div>
+
+                <div class="specialist-info">
+                    <div class="specialist-avatar">
+                        <i class="fa fa-headphones"></i>
+                    </div>
+                    <div class="specialist-details">
+                        <h3>Teamly Support Specialist</h3>
+                        <p>Your assigned support contact</p>
+                        <span class="specialist-status">
+                            <i class="fa fa-circle"></i>
+                            Support team available
+                        </span>
+                    </div>
+                </div>
+
+                <button type="button" id="support-chat-btn" class="support-chat-btn">
+                    <i class="fa fa-comments"></i>
+                    Start Support Chat
+                </button>
+                <p class="chat-note">Your support chat will be available when a support specialist connects with you.</p>
+            </section>
+
+            <div class="privacy-note">
+                <i class="fa fa-shield"></i>
+                <p>Your information is handled carefully by the Teamly support team.</p>
+            </div>
+
+        </aside>
+
+    </div>
+
+</main>
+
+<div id="footer-container"></div>
+
+<script src="../navbar/nav.js?v=mvc-account-links-20261203"></script>
+<script src="../footer/footer.js"></script>
+<script src="Help.js?v=workspace-back-2"></script>
+
+</body>
+</html>
+
+
+

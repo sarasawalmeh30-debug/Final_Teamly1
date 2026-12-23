@@ -1,0 +1,121 @@
+.flow.workspace:has(.agreement-page) {
+    max-width:1500px;
+    padding:clamp(24px,3.5vw,54px);
+}
+.agreement-page {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(330px,34%);
+    gap:20px;
+    align-items:start;
+    font-size:15px;
+    color:#28392e;
+    --rule:1px solid #e2ebdf;
+}
+.agreement-page nav,.agreement-head,.invoice dl div,.signatures a {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px 16px;
+}
+.agreement-page nav,.agreement-head {grid-column:1/-1}
+.agreement-page nav {font-size:14px;color:#637567}
+.agreement-page a {text-decoration:none}
+.agreement-page a:hover:not(.go) {text-decoration:underline}
+.agreement-head {
+    padding:26px clamp(20px,3vw,38px);
+    border-radius:24px;
+    border:1px solid #d2e4cf;
+    background:radial-gradient(circle at 86% -20%,#fff7 0 120px,#ffffff38 121px 154px,transparent 155px),linear-gradient(115deg,#fff,#e0efdc);
+    color:#426149;
+}
+.agreement-head small {letter-spacing:.13em;font-size:12px;font-weight:800}
+.agreement-head .pill {background:#fff;color:#315d3b;padding:9px 16px}
+.agreement-head h1 {margin:6px 0;font-size:clamp(26px,3vw,38px)}
+.agreement-main {display:grid;gap:18px;grid-column:1;grid-row:3;min-width:0}
+.agreement-page .flow-card {margin:0;min-width:0;box-shadow:0 10px 24px #27462c06}
+.agreement-page h2 {display:flex;align-items:center;gap:12px;margin:0 0 16px;font-size:20px}
+.agreement-page h2 i {display:grid;place-items:center;background:#eaf4e7;color:#42734a;width:38px;height:38px;border-radius:12px;font-size:17px}
+.agreement-page dl,.agreement-page dd {margin:0}
+.facts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:16px}
+.facts dt,.invoice p,.agreement-page small {color:#627565;font-size:14px}
+.facts dd {font-weight:600;padding-top:3px}
+.agreement-page .invoice {grid-column:2;grid-row:3;position:sticky;top:18px;font-variant-numeric:tabular-nums;padding:22px}
+.invoice dl div {padding:12px 0;border-bottom:var(--rule);font-size:14px}
+.invoice dd,.invoice .grand {font-weight:700;color:#2b5034}
+.invoice small,.signatures small {display:block;font-size:13px}
+.invoice .amount {margin-top:18px;background:#edf6eb;padding:16px;border-radius:14px;color:#355e3b}
+.amount strong {display:block;font-size:26px;line-height:1.4}
+.invoice .go,.invoice .delivery-link {display:block;width:100%;text-align:center;margin:14px 0 0}
+.invoice details {margin-top:16px;padding-bottom:0}
+.signatures a {padding:14px 0 6px;border-top:var(--rule)}
+.signatures a span {font-size:13px}
+.signatures small {margin-bottom:6px}
+.signatures .lines {background:#f6faf5;padding:16px;border-radius:12px;font-size:14px}
+.agreement-page .policies {padding:0;border:0}
+.agreement-page .service-terms{container-type:inline-size}
+.service-terms .policies summary{display:flex;gap:10px;align-items:center;list-style:none;font:700 16px/1.35 "Segoe UI",sans-serif;color:#203e2b}
+.service-terms summary::-webkit-details-marker{display:none}
+.service-terms summary i:first-child{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#eaf4e7;color:#42734a}
+.service-terms summary span{font-size:12px;color:#526d58;background:#f0f5ef;padding:3px 8px;border-radius:7px}
+.service-terms summary i:last-child{margin-left:auto;font-size:21px;color:#416b48}
+.service-terms details[open] summary i:last-child{transform:rotate(180deg)}
+.service-terms .policies dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}
+.service-terms .policies dl div{background:#f8faf7;border:1px solid #e5ede3;border-radius:12px;padding:12px 15px}
+.service-terms .policies dl div:last-child:nth-child(odd){grid-column:1/-1}
+.service-terms .policies dt{display:flex;align-items:center;gap:8px;font-weight:650;font-size:13px;color:#355f40}
+.service-terms dt i{width:16px;text-align:center;color:#528058}
+.service-terms .policies dd{margin:5px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.service-terms .policies>p{border-left:3px solid #91b58c;padding:6px 12px;overflow-wrap:anywhere}
+@container(max-width:510px){.service-terms .policies dl{grid-template-columns:minmax(0,1fr)}}
+.agreement-page .activity article {border:0;border-left:2px solid #dcebd9;padding:0 0 14px 20px;position:relative;margin-left:10px}
+.activity article:before {content:"";position:absolute;background:#63916a;width:10px;height:10px;border:4px solid #ecf4e9;border-radius:50%;left:-10px;top:3px}
+.activity article p {margin:3px 0}
+.agreement-page canvas {border:1px dashed #88ad88;margin-bottom:10px}
+@media(max-width:1150px), (max-height:730px) {
+    .agreement-page .invoice {position:static}
+}
+@media(max-width:1110px){
+    .agreement-page {grid-template-columns:100%}
+    .agreement-page .invoice,.agreement-main {grid-column:1;grid-row:auto}
+}
+@media(max-width:720px){
+    .flow.workspace:has(.agreement-page){padding:72px 14px 32px}
+    .agreement-page,.agreement-main {gap:14px}
+    .agreement-page .invoice {padding:16px}
+}
+
+.agreement-head .stage-actions {display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:14px}
+.agreement-page #signature-form,.agreement-page #payment-summary {scroll-margin-top:75px}
+
+.signature-entry{container-type:inline-size;border:1px solid #dce8dc;border-radius:14px;overflow:hidden;background:white}
+.signature-entry+.signature-entry{margin-top:12px}
+.signatures .signature-link{justify-content:flex-start;flex-wrap:nowrap;gap:9px;padding:10px 15px;background:#f5f9f4;border:0;color:#203e2b}
+.signatures .signature-link:hover:not(.go){background:#edf5eb;text-decoration:none}
+.signatures .signature-link:focus-visible{outline:2px solid #42754b;outline-offset:-3px}
+.signature-link>i{color:#407348;width:20px;text-align:center;font-size:16px}
+.signature-link strong{font:700 15px/1.3 "Segoe UI",sans-serif;overflow-wrap:anywhere}
+.signature-link .signature-version{border-radius:6px;background:#e3eee1;color:#416548;font-size:12px;padding:2px 7px;font-weight:600}
+.signature-link .signature-open{margin-left:auto;display:flex;align-items:center;gap:9px;color:#295d39;font-weight:650;white-space:nowrap}
+.signature-open i{font-size:17px}
+.signature-people{display:grid;grid-template-columns:1fr 1fr;padding:12px 16px;gap:14px}
+.signature-people>div{display:grid;align-content:center;justify-items:start;gap:3px}
+.signature-people>div+div{border-left:1px solid #e2ebe1;padding-left:18px}
+.signature-people time{font-size:12px;color:#5a6c60;padding-left:20px}
+.signature-label{font:650 13px/1.45 "Segoe UI",sans-serif;display:inline-flex;align-items:center;gap:7px;color:#606963}
+.signature-label.signed{color:#296338}
+.signature-label:is(.reported,.pending){border-radius:10px;padding:6px 10px}
+.signature-label.reported{background:#fff0eb;color:#ac402a}
+.signature-label.pending{background:#fff5df;color:#855308}
+.agreement-items{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px;border-top:1px solid #e2ebe1;padding-top:12px;font-size:13px}
+.agreement-items strong{flex-basis:100%;color:#284c32}
+.agreement-items i{margin-right:5px;color:#528058}
+.agreement-items span{display:inline-flex;align-items:center;gap:6px;background:white;border:1px solid #dae8d8;padding:5px 6px 5px 12px;border-radius:10px;overflow-wrap:anywhere}
+.agreement-items b{background:#e7f2e4;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.agreement-items b{color:#31653e;margin-left:5px}
+@container(max-width:500px){
+ .signatures .signature-link{padding:10px;display:grid;grid-template-columns:auto 1fr auto;gap:6px}
+ .signature-link .signature-open{grid-column:2/-1;margin:0}
+ .signature-people{grid-template-columns:1fr;padding:12px;gap:10px}
+ .signature-people>div+div{border:0;padding:0}
+}

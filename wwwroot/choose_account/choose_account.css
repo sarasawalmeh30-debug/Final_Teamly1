@@ -1,0 +1,117 @@
+@import url(../style.css);
+
+.account-page {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: clamp(28px, 5vw, 64px) 24px;
+    overflow: hidden;
+    position: relative;
+    isolation: isolate;
+    background:
+        radial-gradient(ellipse at 78% 18%, rgba(217, 164, 65, 0.13), transparent 31%),
+        radial-gradient(ellipse at 15% 88%, rgba(168, 201, 165, 0.18), transparent 35%),
+        var(--bg, #FAFCF9);
+}
+
+.account-container {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 0.78fr);
+    grid-template-areas: "back cards" "heading cards" "login cards";
+    column-gap: clamp(38px, 8vw, 112px);
+    align-items: center;
+    position: relative;
+    z-index: 1;
+}
+
+.account-container::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -190px;
+    right: -9%;
+    width: min(58vw, 650px);
+    height: calc(100% + 380px);
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 249, 220, 0.56) 0%, rgba(255, 241, 183, 0.4) 32%, rgba(255, 232, 147, 0.2) 72%, rgba(255, 225, 133, 0.07) 100%);
+    clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
+    filter: blur(17px);
+}
+
+.back-link-container { grid-area: back; display: flex; justify-content: flex-start; align-self: end; margin-bottom: 22px; }
+.back-link { display: inline-flex; align-items: center; gap: 10px; padding: 8px 0; border: 0; border-radius: 0; color: var(--primary-deep, #355E3B); background: transparent; font-size: 14px; font-weight: 700; transition: color .2s ease, transform .2s ease; }
+.back-link:hover { color: var(--primary-dark, #6F9B73); transform: translateX(-2px); }
+.back-link .fa { font-size: 13px; }
+.account-heading { grid-area: heading; text-align: left; margin-bottom: 0; transform: translateY(-54px); }
+.account-heading h1 { margin-bottom: 12px; }
+.question { color: #68736a; font-size: 17px; font-weight: 600; }
+
+.account-options { grid-area: cards; display: grid; grid-template-columns: 1fr; gap: 22px; align-self: center; }
+.account-card {
+    min-height: 246px;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.76), rgba(234, 244, 232, 0.56));
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 24px;
+    padding: 26px 28px;
+    box-shadow: 0 18px 48px rgba(53, 94, 59, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.account-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -115px;
+    left: 50%;
+    width: 250px;
+    height: 220px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse, rgba(255, 226, 143, 0.34) 0%, rgba(217, 164, 65, 0.13) 34%, transparent 72%);
+    filter: blur(12px);
+    pointer-events: none;
+}
+.account-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(145deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.08) 52%, rgba(168, 201, 165, 0.16)); pointer-events: none; }
+.account-card:hover { transform: translateY(-4px) scale(1.01); border-color: rgba(111, 155, 115, 0.55); box-shadow: 0 24px 56px rgba(53, 94, 59, 0.19), 0 0 30px rgba(217, 164, 65, 0.14); }
+
+.account-icon { width: 58px; height: 58px; display: flex; justify-content: center; align-items: center; border-radius: 18px; background: rgba(168, 201, 165, 0.28); color: var(--primary-deep, #355E3B); font-size: 25px; margin-bottom: 15px; }
+.account-card h2 { color: var(--primary-deep, #355E3B); font-size: 23px; font-weight: 700; margin-bottom: 9px; }
+.account-card p { color: var(--text-secondary, #6B756D); font-size: 15px; line-height: 1.65; min-height: 48px; margin-bottom: 17px; }
+.account-button { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 16px; border: 1px solid rgba(234, 244, 232, 0.65); border-radius: 12px; background: var(--action-button-gradient, linear-gradient(135deg, #6F9B73, #355E3B)); color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 700; transition: background 0.3s ease, transform 0.3s ease; }
+.account-button:hover { background: var(--action-button-gradient-hover, linear-gradient(135deg, #6F9B73, #355E3B)); border-color: #EAF4E8; color: #FFFFFF; }
+.account-button[aria-disabled="true"] { cursor: not-allowed; opacity: 0.72; }
+.account-button[aria-disabled="true"]:hover { background: var(--action-button-gradient, linear-gradient(135deg, #6F9B73, #355E3B)); border-color: rgba(234, 244, 232, 0.65); }
+.account-button .fa { font-size: 13px; }
+
+.login-prompt { grid-area: login; display: flex; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 6px; text-align: left; font-size: 15px; margin-top: 8px; transform: translateY(-64px); }
+.login-prompt p { color: #68736a; }
+.login-prompt a { color: var(--primary-deep, #355E3B); font-weight: 700; text-decoration: none; }
+.login-prompt a:hover { text-decoration: underline; }
+
+@media (max-width: 600px) {
+    .account-page { padding: 30px 18px 38px; }
+    .account-container { max-width: 430px; grid-template-columns: 1fr; grid-template-areas: "back" "heading" "cards" "login"; row-gap: 0; }
+    .account-container::before { top: 210px; right: -12%; width: 116%; height: 700px; background: linear-gradient(180deg, rgba(255, 249, 220, 0.54), rgba(255, 241, 183, 0.35) 55%, rgba(255, 225, 133, 0.08) 100%); clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%); filter: blur(17px); }
+    .back-link-container { justify-content: flex-start; margin-bottom: 22px; }
+    .account-heading { margin-bottom: 26px; text-align: center; transform: translateY(-10px); }
+    .account-options { gap: 18px; }
+    .account-card { min-height: 220px; padding: 25px 20px; }
+    .account-card p { min-height: auto; }
+    .login-prompt { justify-content: center; text-align: center; margin-top: 8px; transform: none; }
+}
+
+@media (min-width: 601px) and (max-width: 820px) {
+    .account-container { column-gap: 36px; grid-template-columns: minmax(0, 1fr) minmax(270px, 0.9fr); }
+    .account-card { min-height: 230px; padding: 24px 20px; }
+}

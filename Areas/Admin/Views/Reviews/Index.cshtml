@@ -1,0 +1,38 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <base href="/admain/">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reviews | TEAMLY Admin</title>
+    <link rel="icon" href="../img/logo2.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="admin-sidebar.css">
+    <link rel="stylesheet" href="reviews-admin.css?v=admin-reviews-laptop-layout-20261122d">
+    <script src="/js/teamly-client.js"></script>
+    <script src="reviews-admin.js?v=admin-reviews-laptop-layout-20261122d" defer></script>
+</head>
+<body class="admin-reviews-page">
+<div class="admin-layout">
+    <div id="admin-sidebar-container" class="admin-sidebar-container"></div>
+    <main class="admin-main reviews-admin-main">
+        <header class="reviews-admin-header">
+    <base href="/admain/">
+            <div><a class="reviews-back-link" href="/Admin/Dashboard/Index"><i class="fa fa-angle-left" aria-hidden="true"></i> Dashboard</a><span class="reviews-admin-kicker">CLIENT FEEDBACK</span><h1>Reviews</h1><p>Read ratings and feedback submitted for completed projects.</p></div>
+        </header>
+        <section class="reviews-admin-stats" id="review-stats" aria-label="Review summary"><article><span>Total reviews</span><strong>—</strong></article><article><span>Average rating</span><strong>—</strong></article><article><span>5-star reviews</span><strong>—</strong></article></section>
+        <section class="reviews-admin-card">
+            <div class="reviews-admin-card-head"><div><h2>All client reviews</h2><p id="review-count">Loading reviews…</p></div><div class="reviews-admin-controls"><label><span class="sr-only">Search reviews</span><i class="fa fa-search" aria-hidden="true"></i><input id="review-search" type="search" placeholder="Search client, provider, project"></label><select id="review-rating" aria-label="Filter by rating"><option value="all">All ratings</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></div></div>
+            <div id="admin-review-list" class="admin-review-list" aria-live="polite"><p class="admin-review-state">Loading reviews…</p></div>
+            <div id="admin-review-error" class="admin-review-error" role="alert" hidden></div>
+        </section>
+    </main>
+</div>
+<script src="/admain/pagination.js" asp-append-version="true"></script>
+<script src="admin-sidebar.js?v=assistant-mascot-20261206"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+@model Booking
+@using TEAMLY.Web.Services
+@{
+    var b = Model;
+    var steps = new[]{"Pending","Requested","Scheduled","On the way","Inspection","Signatures","Completed"};
+    var index = b.Stage switch {
+        "In use" or "Balance due" => 0,
+        "Pickup requested" => 1,
+        "Pickup scheduled" => 2,
+        "Collecting" => 3,
+        "Inspecting" => 4,
+        "Completed" => 6,
+        _ => 5
+    };
+    var status = b.Stage switch {
+        "In use" => DateTime.UtcNow < b.Ends ? "Rental in use" : "Waiting for pickup request",
+        "Collecting" => "On the way",
+        "Inspecting" => "Arrived · Inspect items",
+        "Return agreement" or "Compensation agreement" => "Awaiting provider signature",
+        _ => b.Stage
+    };
+    if(index==5 && b.Stage is "Claim review" or "Disputed" or "Evidence requested" or "Compensation due"){
+        steps[5]="Claim";
+    }
+}
+@if(b.Rental() && b.Outbound()=="Completed"){
+    <div class="return-trip">
+        <div class="return-head"><strong><i class="fa fa-undo" aria-hidden="true"></i> Return trip</strong>
+            <span class="pill">@status</span>
+        </div>
+        @if(b.PickupAt is DateTime pickup){
+            <small>Pickup · @pickup.AddHours(3).ToString("dd MMM yyyy · h:mm tt",System.Globalization.CultureInfo.InvariantCulture) Amman</small>
+        }
+        <ol class="trip-progress" aria-label="Return trip">
+            @for(var i=0;i<steps.Length;i++){
+                var done=i<index || index==6;
+                <li class="@(done?"passed":i==index?"now":"")" aria-current="@(i==index?"step":null)">
+                    <span>@(done?"✓":(i+1).ToString())</span>@steps[i]
+                </li>
+            }
+        </ol>
+        @if(b.Inspection!=null){
+            <a href="/Bookings/Details/@b.Id#inspection" data-panel="inspection">View inspection &amp; photos</a>
+            @if(b.Claim>0){<span> · Compensation @b.Claim.ToString("0.00") JOD @(b.ClaimPaid?"· Paid":"")</span>}
+        }
+    </div>
+}

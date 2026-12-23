@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <base href="/Provider/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7faf6">
+    <title>Provider Notifications | TEAMLY</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
+    <link rel="stylesheet" href="notifications.css?v=table-1">
+    <script src="provider_sidebar.js?v=counts-1" defer></script>
+    <script src="notifications.js?v=table-1" defer></script>
+<script src="/js/teamly-client.js"></script><link rel="stylesheet" href="/Provider/workspace.css">
+</head>
+<body>
+    <div class="provider-shell">
+        <div class="provider-sidebar-container" id="provider-sidebar-container"></div>
+        <div class="provider-main">
+            <main class="notifications-page">
+                <header class="page-heading provider-banner" data-scene="notifications">
+                    <div>
+                        <span class="eyebrow">PROVIDER UPDATES</span>
+                        <h1>Notifications</h1>
+                        <p>Updates on your requests, bookings and messages.</p>
+                    </div>
+                    <div class="heading-icon" aria-hidden="true"><i class="fa fa-bell-o"></i></div>
+                </header>
+
+                <div class="notifications-layout">
+                    <div class="notifications-main-column">
+                        <section class="recent-section" aria-labelledby="recent-heading">
+                            <div class="section-heading recent-heading">
+                                <div>
+                                    <h2 id="recent-heading">Recent activity</h2>
+                                    <p class="notification-summary" id="notification-summary">Loading notifications…</p>
+                                </div>
+                                <button class="mark-all-button" id="mark-all-read" type="button" disabled>
+                                    <i class="fa fa-check" aria-hidden="true"></i> Mark all as read
+                                </button>
+                            </div>
+                            <div class="recent-list" id="recent-list" aria-live="polite" aria-busy="true"></div>
+                            <p class="empty-recent" id="empty-recent" hidden>No recent activity is available.</p>
+                            <p class="notifications-error" id="notifications-error" role="alert" hidden></p>
+                        </section>
+                    </div>
+
+                </div>
+                <footer class="page-footer">&copy; TEAMLY · Provider workspace</footer>
+            </main>
+        </div>
+    </div>
+</body>
+</html>

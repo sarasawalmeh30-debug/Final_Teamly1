@@ -1,0 +1,35 @@
+@model List<ProjectRequest>
+<link rel="stylesheet" href="/Tracking/claims.css" asp-append-version="true">
+<script src="/Tracking/claims.js" asp-append-version="true" defer></script>
+<section class="clients-card claims-list dispute-list">
+    <div class="claims-tools clients-card-head">
+        <div><h2>Disputes &amp; claims</h2><p>Review each return, its evidence and any compensation requested.</p></div>
+        <div class="clients-controls"><label class="client-search"><i class="fa fa-search" aria-hidden="true"></i><input type="search" placeholder="Search cases" aria-label="Search bookings, clients or providers"></label>
+        <select class="form-control" aria-label="Filter by status"><option value="">All statuses</option>
+            @foreach(var status in Model.Select(r=>r.Booking!.Stage).Distinct().Order()){<option>@status</option>}
+        </select></div>
+    </div>
+    <div class="claims-scroll client-table-wrap">
+        <table class="client-table" aria-label="Disputes and compensation claims">
+            <thead><tr><th>Booking</th><th>Client</th><th>Provider</th><th>Compensation</th><th>Status</th><th>Manage</th></tr></thead>
+            <tbody>
+            @foreach(var r in Model.OrderByDescending(r=>r.Booking!.Stage=="Disputed")){
+                var b=r.Booking!;
+                var name = r.Project.Client.DisplayName?.Trim();
+                var initial = string.IsNullOrEmpty(name) ? "C" : System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant();
+                var tone=b.Stage switch {"Disputed"=>"urgent","Completed"=>"done",_=>"waiting"};
+                <tr data-booking="@b.Id" data-version="@b.Version" data-stage="@b.Stage">
+                    <td><strong>#@b.Id · <bdi>@r.Project.Name</bdi></strong><small>Project #@r.ProjectId · <bdi>@b.Terms.Service</bdi></small></td>
+                    <td><div class="client-name"><span class="client-avatar" aria-hidden="true">@initial</span><bdi>@(string.IsNullOrEmpty(name)?"Client":name)</bdi></div></td>
+                    <td><bdi>@(string.IsNullOrWhiteSpace(r.Provider.DisplayBusinessName) ? $"Provider #{r.Provider.Id}" : r.Provider.DisplayBusinessName)</bdi></td>
+                    <td><strong>@b.Claim.ToString("0.00") JOD</strong><small>@(b.ClaimPaid?"Paid":b.Claim==0?"No fee":b.Stage=="Compensation due"?"Due":"Under review")</small></td>
+                    <td><span class="client-status case-state @tone">@b.Stage</span></td>
+                    <td><a href="/Bookings/Details/@b.Id" data-panel="overview" class="client-action primary" aria-haspopup="dialog" aria-label="View details for booking @b.Id">Details</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <p id="claims-empty" hidden="@(Model.Count>0)">No matching cases.</p>
+    <p id="claim-count" class="clients-count" aria-live="polite"></p>
+</section>

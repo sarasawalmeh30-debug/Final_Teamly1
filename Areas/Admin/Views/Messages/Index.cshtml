@@ -1,0 +1,64 @@
+@model TEAMLY.Web.Areas.Admin.Controllers.AdminInbox
+@{
+    Layout = "~/Views/Shared/_Workflow.cshtml";
+    ViewData["Title"]="Contact & Messages";
+    ViewData["RecordDescription"]="Review support requests and conversations between clients and providers.";
+    ViewData["RecordStats"]=new Dictionary<string,int>{
+        ["Contact requests"]=Model.Contacts.Count,
+        ["New requests"]=Model.Contacts.Count(x=>x.Status=="New"),
+        ["Projects with chats"]=Model.Projects.Count,
+        ["Project messages"]=Model.Projects.Sum(x=>x.Count)
+    };
+    string Time(DateTime t)=>t.AddHours(3).ToString("dd MMM yyyy · h:mm tt",System.Globalization.CultureInfo.InvariantCulture);
+}
+<link rel="stylesheet" href="/admain/messages-admin.css" asp-append-version="true">
+<script src="/admain/messages-admin.js" asp-append-version="true" defer></script>
+@foreach(var chat in new[]{false,true}){
+    var title=chat?"Project Messages":"Contact & Support";
+    <section class="clients-card inbox-card" aria-label="@title">
+        <div class="clients-card-head">
+            <div><h2>@title</h2><p>@(chat?"Open a project to read all its conversations.":"Messages submitted through contact and support forms.")</p></div>
+            <div class="clients-controls"><label class="client-search"><i class="fa fa-search"></i>
+                <input type="search" id="@(chat?"chatSearch":"contactSearch")" placeholder="@(chat?"Search projects or messages":"Search contacts or subjects")" aria-label="Search @title">
+            </label></div>
+        </div>
+        <div class="client-table-wrap"><table class="client-table">
+            <thead><tr>
+                @foreach(var label in chat?new[]{"Project","Client","Chats","Messages","Latest · Amman","Manage"}:new[]{"Contact","Subject","Source","Status","Received · Amman","Manage"}){
+                    <th scope="col">@label</th>
+                }
+            </tr></thead>
+            <tbody>
+            @if(chat){
+                @foreach(var p in Model.Projects){
+                    <tr data-project="@p.Id">
+                        <td><div class="client-name"><span class="client-avatar"><i class="fa fa-comments-o"></i></span><span><bdi>@p.Name</bdi><small>Project #@p.Id</small></span></div></td>
+                        <td><bdi>@p.Client</bdi></td><td>@p.Rooms</td><td>@p.Count</td><td>@Time(p.Latest)</td>
+                        <td><button class="client-action primary" data-url="@Url.Action("Thread",new {id=p.Id})" data-title="@p.Name" aria-haspopup="dialog">Details</button></td>
+                    </tr>
+                }
+            }else{
+                @foreach(var c in Model.Contacts){
+                    <tr>
+                        <td><div class="client-name"><span class="client-avatar"><i class="fa fa-envelope-o"></i></span><span><bdi>@c.Name</bdi><small>@c.Email</small></span></div></td>
+                        <td><bdi>@c.Subject</bdi></td><td>@c.Source</td><td><span class="client-status">@c.Status</span></td><td>@Time(c.SubmittedAt)</td>
+                        <td><button class="client-action primary" data-title="@c.Subject" aria-haspopup="dialog">Details</button>
+                            <template><section class="detail-section"><h3><bdi>@c.Name</bdi> · @c.Email</h3>
+                                <small>@c.Source · @c.Status · @Time(c.SubmittedAt) Amman</small>
+                                <p dir="auto">@c.Body</p></section></template>
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table></div>
+        <div class="clients-empty" hidden>No matching records.</div>
+        <p class="clients-count" aria-live="polite"></p>
+    </section>
+}
+<dialog id="inbox-details" class="client-modal-card" aria-labelledby="inbox-title">
+    <div class="client-modal-head"><div><p class="eyebrow"></p><h2 id="inbox-title" dir="auto"></h2></div>
+        <form method="dialog"><button class="modal-close" aria-label="Close">×</button></form>
+    </div>
+    <div class="client-detail-content"></div>
+</dialog>

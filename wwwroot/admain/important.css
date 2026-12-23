@@ -1,0 +1,19 @@
+#important-inbox .fresh{background:#fff0eb;color:#af3726}
+#important-inbox .client-name{min-width:0}
+#important-inbox dialog{margin:auto;padding:0;width:min(690px,94vw);text-align:left;white-space:normal;color:#29362d}
+#important-inbox dialog::backdrop{background:#183d2866;backdrop-filter:blur(4px)}
+#important-inbox .detail-section p{margin:0;white-space:pre-wrap;text-align:start;font-size:15px;line-height:1.7}
+#important-inbox .detail-facts,#important-inbox form{margin:0}
+#important-inbox .modal-close{font-size:20px}
+#important-inbox .report-actions{display:flex;flex-wrap:wrap;gap:8px}
+#important-inbox .report-actions .client-action{font-size:12px;padding:10px 12px}
+#important-inbox .report-actions form{margin-left:auto}
+#important-inbox .report-actions button{color:white;background:#355e3b}
+@container(max-width:850px){
+ #important-inbox :is(th,td):is(:nth-child(2),:nth-child(3)){display:none}
+}
+@container(max-width:600px){
+ #important-inbox :is(th,td):nth-child(4),#important-inbox .client-avatar{display:none}
+ #important-inbox .report-actions :is(a,form,button){width:100%;text-align:center}
+ #important-inbox .detail-facts{grid-template-columns:1fr}
+}

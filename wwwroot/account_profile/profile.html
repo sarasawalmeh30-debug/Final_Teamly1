@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7faf6">
+    <title>My Profile | TEAMLY</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="../sidebar_client/sidbar.css">
+    <link rel="stylesheet" href="profile.css?v=profile-card2">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <script src="/js/teamly-client.js"></script>
+</head>
+<body>
+    <div class="client-profile-layout">
+        <div id="sidebar-container" aria-label="Client navigation"></div>
+        <main class="client-profile-main">
+            <header class="client-profile-heading">
+                <div>
+                    <h1>My Profile</h1>
+                    <p>Manage your personal details and the location shared with providers.</p>
+                </div>
+            </header>
+
+            <div class="profile-status" id="profileStatus" role="status" aria-live="polite" tabindex="-1" hidden></div>
+
+            <section class="client-profile-card" aria-labelledby="profileDetailsTitle">
+                <div class="profile-card-heading">
+                    <div class="profile-avatar" id="profileAvatar" aria-hidden="true">?</div>
+                    <div class="profile-identity">
+                        <h2 id="profileCardName" dir="auto">Your profile</h2>
+                        <p>Client account</p>
+                    </div>
+                    <button class="primary-button" id="editProfileButton" type="button"><i class="fa fa-pencil" aria-hidden="true"></i> Edit Profile</button>
+                </div>
+
+                <form id="clientProfileForm" novalidate aria-labelledby="profileDetailsTitle">
+                    <h2 class="sr-only" id="profileDetailsTitle">Personal information</h2>
+                    <div class="profile-fields">
+                        <div class="profile-field">
+                            <label for="displayName"><i class="fa fa-user-o" aria-hidden="true"></i> Full name</label>
+                            <span class="profile-value" dir="auto" id="displayNameValue"></span>
+                            <input id="displayName" name="displayName" type="text" maxlength="120" autocomplete="name" required hidden>
+                            <small class="field-error" id="displayNameError"></small>
+                        </div>
+                        <div class="profile-field">
+                            <span class="profile-label"><i class="fa fa-envelope-o" aria-hidden="true"></i> Email address</span>
+                            <span class="profile-value" dir="auto" id="emailAddressValue"></span>
+                            <small>Email can’t be edited here.</small>
+                        </div>
+                        <div class="profile-field">
+                            <label for="location"><i class="fa fa-map-marker" aria-hidden="true"></i> Location</label>
+                            <span class="profile-value" dir="auto" id="locationValue"></span>
+                            <input id="location" name="location" type="text" maxlength="160" autocomplete="address-level2" placeholder="City, Country" required hidden aria-describedby="locationHelp locationError">
+                            <small id="locationHelp">Required for provider requests.</small>
+                            <small class="field-error" id="locationError"></small>
+                        </div>
+                    </div>
+
+                    <div class="profile-actions" id="profileActions" hidden>
+                        <p class="edit-hint"><i class="fa fa-info-circle" aria-hidden="true"></i> Update your details, then save your changes.</p>
+                        <button class="secondary-button" id="cancelProfileEdit" type="button">Cancel</button>
+                        <button class="primary-button" id="saveProfile" type="submit"><i class="fa fa-check" aria-hidden="true"></i> Save Profile</button>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script src="profile.js?v=profile-redesign-20261121"></script>
+    <script src="../sidebar_client/sidbar.js?v=profile-text-values-20261121"></script>
+</body>
+</html>

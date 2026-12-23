@@ -1,0 +1,68 @@
+.cliq-method {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    margin-bottom: 18px;
+    border: 1px solid #d5e6d5;
+    border-radius: 18px;
+    background: linear-gradient(120deg, #edf6ec, #fafcf8);
+    color: #294d32;
+}
+.cliq-method > i {
+    padding: 14px;
+    border-radius: 16px;
+    background: #fff;
+    color: #396943;
+    font-size: 22px;
+    box-shadow: 0 3px 12px #274d3010;
+}
+.cliq-method strong { font-size: 18px; }
+.cliq-method p { margin: 5px 0 0; color: #506653; font-size: 14px; line-height: 1.6; }
+dialog.cliq-review {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    width: min(430px, 92vw);
+    max-height: 92dvh;
+    overflow: auto;
+    border: none;
+    border-radius: 24px;
+    background: white;
+    color: #203928;
+    box-shadow: 0 28px 90px #102b2452;
+    text-align: center;
+}
+.cliq-review::backdrop { background: #102d2366; backdrop-filter: blur(5px); }
+.cliq-review header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 21px 26px;
+    background: linear-gradient(120deg, #254932, #447950);
+    color: white;
+    font-size: 17px;
+    font-weight: 700;
+}
+.cliq-review header i { margin-right: 6px; }
+.cliq-review small { padding: 4px 11px; border-radius: 20px; background: #eff8e7; color: #355e3b; font-size: 12px; }
+.cliq-review section { padding: 28px; overflow-wrap: anywhere; }
+.cliq-review h2 { margin: 0; color: #233b2a; font-weight: 700; line-height: 1.3; font-family: inherit; font-size: 23px; }
+.cliq-review p { margin: 9px 0; color: #566659; font-size: 15px; line-height: 1.6; }
+.cliq-review .cliq-amount { display: block; margin: 20px 0; font-size: 34px; color: #315d38; }
+.cliq-review .cliq-note { padding: 13px; border-radius: 12px; background: #f1f6ef; font-size: 14px; }
+.cliq-review [role=status] { color: #a33228; font-size: 13px; }
+.cliq-review.cliq-success [role=status] { color: #326139; }
+.cliq-review button { width: 100%; padding: 14px; border: none; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; }
+.cliq-review .cliq-confirm { margin-top: 14px; background: #355e3b; color: white; }
+.cliq-review .cliq-confirm:hover { background: #274c30; }
+.cliq-review .cliq-cancel { margin-top: 6px; background: transparent; color: #49614d; }
+.cliq-review button:disabled { opacity: .65; cursor: wait; }
+.payments-layout [hidden], .cliq-review [hidden] { display: none; }
+.payments-main .payment-columns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.payments-main .payment-result { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+    .cliq-method, .cliq-review section { padding: 16px; }
+    .cliq-review .cliq-amount { font-size: 28px; }
+}

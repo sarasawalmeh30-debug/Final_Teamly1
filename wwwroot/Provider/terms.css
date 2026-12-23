@@ -1,0 +1,75 @@
+/* Scoped to the provider terms view. */
+.flow.workspace {container-type:inline-size}
+#review-summary,#revision {padding:clamp(16px,2.5cqw,26px);font:14px/1.5 "Segoe UI",sans-serif;color:#254330;box-shadow:0 5px 16px #233b2408}
+#review-summary [hidden],#revision [hidden] {display:none}
+#review-summary h2,#revision h2 {margin:0}
+.account-review,.saved-offer summary,#editor summary,#editor h4 {display:flex;align-items:center;gap:11px}
+.account-review {flex-wrap:wrap}
+.account-review a {margin-left:auto;border:1px solid #d7e5d6;padding:8px 13px;border-radius:10px;text-decoration:none;font-size:13px}
+.account-review a:hover {background:#eff6ed}
+.account-review a i {margin-left:6px}
+#review-summary .pill {font-size:12px;padding:5px 11px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+#review-summary .pill::before {content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+.pill[data-state^=Pending] {background:#fff4dd;color:#86550e}
+.pill:is([data-state=Rejected],[data-state=Suspended],[data-state="Changes Requested"]) {background:#fff0eb;color:#9b3525}
+#review-summary details {padding:0;margin-top:14px}
+#review-summary details+details {margin:0}
+.saved-offer summary {display:grid;grid-template-columns:1fr auto 100px 15px;gap:16px;padding:14px 0 0}
+.saved-offer:not(:last-child) summary {padding-bottom:14px}
+.saved-offer summary strong {font-variant-numeric:tabular-nums;font-weight:600}
+.saved-offer .pill {justify-self:start}
+.saved-offer .flow-grid {grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 16px;background:#f5f9f3;border-radius:12px;margin:12px 0}
+.saved-offer .flow-grid p {margin:0}
+#revision .profile-inputs,#editor .flow-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+#revision .profile-inputs {margin-top:20px}
+#revision label {min-width:0;margin:0;font-size:13px}
+#revision :is(input,select,textarea) {font:400 14px/1.45 "Segoe UI",sans-serif;color:#22382a;min-width:0;background:#fff;border-color:#cedecd}
+#revision textarea {resize:vertical;min-height:84px}
+#revision :is(input,textarea,select,button,summary):focus-visible,#review-summary summary:focus-visible {outline:2px solid #528158;outline-offset:2px}
+#editor > details.flow-card {padding:0;background:#fff;box-shadow:none;border-radius:14px;overflow:clip}
+#editor summary,.saved-offer summary {list-style:none}
+#editor summary::-webkit-details-marker,.saved-offer summary::-webkit-details-marker {display:none}
+#editor > details > summary {padding:15px 18px;background:linear-gradient(110deg,#eaf4e7,#f9fbf7);font-size:17px}
+#editor summary small {margin-left:auto;font:600 12px "Segoe UI",sans-serif;white-space:nowrap;color:#446448}
+#editor > details > summary small {background:white;border-radius:18px;padding:5px 10px}
+#editor details[open] > summary > i:last-child,.saved-offer[open] summary i {transform:rotate(180deg)}
+#editor > details > .flow-grid {padding:18px}
+#editor :is(h4,.full-row,.optional-terms,.deposit-help,.deposit-preview) {grid-column:1/-1}
+#editor h4 {margin:0;color:#234b33;font-size:16px}
+#editor h4:not(:first-child) {border-top:1px solid #e1eae0;padding-top:17px;margin-top:4px}
+#editor h4 i {color:#55805a}
+#editor label:has([required]) > span::after {content:" *";color:#ac4b39}
+.terms-money,.deposit-entry {position:relative}
+#editor .terms-money input {padding-right:58px}
+.terms-money b {position:absolute;right:14px;bottom:12px;color:#54735a}
+#editor .deposit-entry {display:grid;grid-template-columns:minmax(0,1fr) 88px;align-items:end;gap:7px}
+#editor .deposit-entry select {background:#f1f6ee;color:#234b33;font-weight:600}
+#editor .deposit-help.is-error {color:#a53227}
+.deposit-preview {display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f2f8ef;padding:14px 17px;border-radius:12px;font-size:13px}
+.deposit-preview > div:nth-child(2) {text-align:right}
+.deposit-preview strong {display:block;font-size:17px}
+.split-bar {grid-column:1/-1;height:6px;background:#d9e6d5;border-radius:10px;overflow:hidden}
+.split-bar span {display:block;height:100%;background:#45845d}
+#editor .optional-terms {padding:0;border:1px solid #e2ebe0;border-radius:11px}
+#editor .optional-terms summary {padding:12px 14px;background:#f7faf5;border-radius:11px;font-size:14px}
+#editor .optional-terms[open] summary i {transform:rotate(45deg)}
+#editor .optional-terms > label,#editor .fee-options > :not(summary) {margin:14px}
+#editor .fee-options {margin:0 18px 18px}
+#editor .rule {padding:14px 0 0}
+#editor .rule button {justify-self:start;color:#98362a;background:#fff0ed}
+#revision [role=alert]:empty {display:none}
+#submit-revision {display:block;margin:0 0 0 auto;background:#204e35}
+#submit-revision:hover {background:#143923}
+@container(max-width:620px) {
+    .account-review a {margin-left:0}
+    #revision .profile-inputs,#editor .flow-grid,.saved-offer .flow-grid {grid-template-columns:1fr}
+    .saved-offer summary {grid-template-columns:1fr auto 14px;gap:7px}
+    .saved-offer summary strong {grid-column:1;grid-row:2;font-size:13px}
+    #editor > details > .flow-grid {padding:12px;gap:12px}
+    #editor .fee-options {margin:0 12px 12px}
+    #editor > details > summary {padding:12px;font-size:15px}
+    #editor .optional-terms summary {flex-wrap:wrap;gap:6px}
+    .deposit-preview {padding:10px}
+    .deposit-preview strong {font-size:14px}
+    #submit-revision {width:100%}
+}

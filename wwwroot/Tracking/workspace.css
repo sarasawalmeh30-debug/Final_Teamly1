@@ -1,0 +1,55 @@
+body:has(.tracking-intro){background:radial-gradient(ellipse at 90% 5%,#edf5e9,transparent 50%),#f8faf7}
+.flow.workspace:has(.tracking-intro){container-type:inline-size;padding:clamp(24px,3.6vw,56px);max-width:1390px}
+.tracking-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.flow .tracking-intro h1{font-size:clamp(27px,4.1cqw,39px);letter-spacing:-.04em;line-height:1.14;margin:0 0 10px;color:#23372a}
+.flow .tracking-intro p,.flow .tracking-empty p,.flow .tracking-guide p{margin:0;color:#586b5e;font-size:15px}
+.tracking-empty{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:clamp(24px,5cqw,70px);padding:clamp(24px,4cqw,54px);background:linear-gradient(112deg,#e1f0dc 0%,#f4f9f1 48%,#fdfefb);border:1px solid #d7e7d2;border-radius:24px;box-shadow:0 12px 34px #1a452508}
+.tracking-empty:after{content:"";position:absolute;z-index:-1;right:-125px;bottom:-156px;border:1px solid #dcead6;width:300px;height:300px;border-radius:50%;box-shadow:0 0 0 28px #ebf3e77a,0 0 0 56px #ebf3e74d}
+.tracking-empty img{width:36%;max-width:315px;height:auto}
+.tracking-empty>div{max-width:440px}
+.flow .tracking-empty h2{font-size:clamp(22px,3cqw,29px);margin:0 0 10px;letter-spacing:-.035em}
+.flow .tracking-empty .go{display:inline-flex;align-items:center;gap:16px;margin:22px 0 0;font-size:14px;background:linear-gradient(115deg,#54845a,#305b38);box-shadow:0 6px 14px #31593522}
+.flow .tracking-empty .go:hover{background:#284d30}
+.tracking-guide{margin:32px 0}
+.flow .tracking-guide h2{font-size:20px;margin:0 0 18px}
+.tracking-guide ol{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:0;counter-reset:step}
+.tracking-guide li{counter-increment:step;border-radius:18px;padding:22px;background:white;border:1px solid #deeadb;box-shadow:0 6px 22px #264b2e06}
+.tracking-guide li:before{content:counter(step,decimal-leading-zero);float:right;font-size:20px;font-weight:700;color:#a5b5a6}
+.tracking-guide li span{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;background:#e6f1e3;color:#407544;font-size:19px}
+.tracking-guide li:nth-child(2) span{background:#fff3dc;color:#a06a1a}
+.tracking-guide li:nth-child(3) span{background:#eaf0fb;color:#536e97}
+.flow .tracking-guide h3{margin:16px 0 6px;font-size:17px}
+.flow .tracking-guide p{font-size:14px}
+.tracking-intro~.flow-card{border-radius:20px;padding:clamp(18px,3cqw,32px)}
+.tracking-intro~.flow-card .contract-signatures{padding:16px 0}
+.contract-signatures .signed{color:#336b40}
+.contract-signatures .unsigned{color:#925b15}
+.record-popup .delivery-route{border-radius:16px;background:#f6faf5;padding:20px 26px;margin:20px 0}
+.record-popup .delivery-route .reached:last-child{border-color:transparent}
+.record-popup .delivery-route .proof{margin:10px 10px 0 0;object-fit:cover}
+@media(max-width:768px){
+ body:has(.tracking-intro) #sidebar-container{width:0}
+ .flow.workspace:has(.tracking-intro){margin-left:0;padding:68px 16px 24px}
+}
+@container(max-width:700px){
+ .tracking-guide ol{grid-template-columns:1fr;gap:10px}
+ .tracking-guide li{position:relative;padding:18px 20px 18px 78px}
+ .tracking-guide li span{position:absolute;left:18px;top:18px}
+ .flow .tracking-guide h3{margin-top:0}
+ .tracking-guide li:before{font-size:15px;margin-left:10px}
+}
+@container(max-width:580px){
+ .tracking-empty{flex-direction:column;gap:15px;text-align:center;padding:24px 18px}
+ .tracking-empty img{width:185px}
+ .flow .tracking-empty p,.flow .tracking-intro p{font-size:14px}
+ .tracking-intro{margin-bottom:18px}
+ .tracking-guide{margin-top:24px}
+}
+
+.delivery-list .record-popup .record-body > a { display:block; margin-top:12px; }
+.delivery-list .record-popup .record-body > .go { color:white; width:fit-content; }
+.delivery-list .record-popup .trip-log { margin-top:14px; }
+.delivery-list .record-popup .delivery-route { padding-left:30px; }
+.delivery-list .record-popup [role=alert] { color:#a43528; }
+.delivery-list .record-popup .contract-top { flex-wrap:wrap; }
+.flow .delivery-list button.record-open { background:#355e3b; color:white; }

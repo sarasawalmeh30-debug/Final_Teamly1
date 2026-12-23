@@ -1,0 +1,139 @@
+@model List<ProjectRequest>
+@using TEAMLY.Web.Services
+@{
+    Layout = null;
+    int? selectedId = ViewBag.ProjectId;
+    var team = Model.Where(r => r.ProjectId == selectedId).OrderByDescending(r => r.Booking?.Due() > 0).ToList();
+    var project = team.FirstOrDefault()?.Project;
+    var due = team.Sum(r => r.Booking?.Due() ?? 0m);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TEAMLY | Payments</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/payment_client/payment.css" asp-append-version="true">
+    <link rel="stylesheet" href="/sidebar_client/sidbar.css">
+    <link rel="stylesheet" href="/js/jopacc.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <script src="/js/teamly-client.js"></script>
+    <script src="/js/jopacc.js"></script>
+    <script defer src="/js/fulfillment.js" asp-append-version="true"></script>
+    <script defer src="/sidebar_client/sidbar.js"></script>
+    <script defer src="/payment_client/payment.js" asp-append-version="true"></script>
+</head>
+<body>
+<div class="payments-layout">
+    <div id="sidebar-container"></div>
+    <main class="payments-main">
+        <header class="payments-header">
+            <img class="checkout-art" src="/payment_client/wallet.svg" alt="">
+            <h1>Payment</h1>
+            <p>Your first payment covers the provider deposit and TEAMLY’s 15% fee. Pay the remaining balance at delivery or completion.</p>
+        </header>
+        <section class="group-selector">
+            <div class="section-title"><div class="section-number"><i class="fa fa-folder-open-o"></i></div><h2>Project</h2></div>
+            @if(project == null){
+                <div class="checkout-empty">
+                    <div><strong>No payments due</strong><p>Your project will appear here as soon as a provider accepts.</p></div>
+                    <a href="/Client/Tracking/Index">Track requests <i class="fa fa-arrow-right"></i></a>
+                </div>
+            } else {
+                <select id="project-group-select" aria-label="Choose project">
+                    @foreach(var p in Model.Select(r=>r.Project).DistinctBy(p=>p.Id)){
+                        <option value="@p.Id" selected="@(p.Id==selectedId)">@p.Name · #@p.Id</option>
+                    }
+                </select>
+                <div class="payment-project-meta">
+                    <span><i class="fa fa-map-marker"></i> @project.Location</span>
+                    <span><i class="fa fa-calendar-o"></i> @(project.EventDate?.ToString("dd MMM yyyy") ?? "See provider dates")</span>
+                    <span><i class="fa fa-check-circle"></i> @team.Count accepted</span>
+                </div>
+            }
+        </section>
+        @if(project!=null){
+            <section class="payment-section">
+                <div class="section-title"><div class="section-number"><i class="fa fa-credit-card"></i></div><div><h2>Payment details</h2>
+                    <p>JoPACC · CliQ sandbox. Test payments do not transfer money.</p></div></div>
+                @foreach(var r in team){
+                    var b = r.Booking;
+                    <section class="payment-summary checkout-provider" id="payment-@b?.Id">
+                        <div class="summary-heading"><i class="fa fa-briefcase"></i><h2><bdi>@r.Provider.DisplayBusinessName</bdi></h2>
+                            @if(b!=null){<span class="pay-state @(b.Due()>0?"pay-due":"")">@(b.Due()>0?"Payment due":b.DepositPaid?"Deposit recorded":"No payment due")</span>}
+                        </div>
+                        @if(b==null){
+                            <p class="checkout-help">No service agreement is linked to this booking. Check payment history for earlier payments.</p>
+                        } else {
+                            <p class="summary-description">@b.Terms.Service · @b.Starts.AddHours(3).ToString("dd MMM yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture) Amman</p>
+                            var fee = b.DepositPaid ? b.Payments.Sum(p => p.Amount) : b.Terms.Commission(r.PackageCount);
+                            var later = b.DepositPaid ? b.Balance : b.Total - b.Deposit;
+                            var paymentTitle = b.DepositPaid ? b.Stage : "Deposit + TEAMLY fee";
+                            <div class="summary-row"><span>Service total · @r.PackageCount @(r.PackageCount==1?"package":"packages") × @b.Terms.Price.ToString("0.00") JOD</span><strong>@b.Total.ToString("0.00") JOD</strong></div>
+                            <div class="summary-row"><span>TEAMLY fee @(fee>0?"· 15%":"")</span><strong>@fee.ToString("0.00") JOD</strong></div>
+                            <div class="summary-row order-price"><span>Total including fee</span><strong>@((b.Total+fee).ToString("0.00")) JOD</strong></div>
+                            <div class="summary-row"><span>Provider deposit · @(b.Terms.Fixed?"Fixed":b.Terms.Deposit.ToString("0.##")+"%") @(b.DepositPaid?"· Recorded":"")</span><strong>@b.Deposit.ToString("0.00") JOD</strong></div>
+
+                            @if(b.Claim>0){<div class="summary-row"><span>Compensation · @(b.ClaimPaid?"Recorded":b.Stage)</span><strong>@b.Claim JOD</strong></div>}
+                            <div class="pay-split">
+                                <div><span>Due now</span><strong>@b.Due().ToString("0.00") JOD</strong>
+                                @if(b.Due()>0){<small>@paymentTitle</small>}</div>
+                                @if(b.Stage!="Balance due"){
+                                    <div><span>@(b.Mode==FulfillmentType.ServiceOnly?"At completion":"At delivery")</span><strong>@later.ToString("0.00") JOD</strong><small>Remaining service balance</small></div>
+                                }
+                            </div>
+                            @if(b.Due()>0){
+                                <button class="pay-button" data-pay="bookings/@b.Id/@b.Version" data-amount="@b.Due().ToString(System.Globalization.CultureInfo.InvariantCulture)" data-title="@paymentTitle · @r.Provider.DisplayBusinessName">Review &amp; pay @b.Due().ToString("0.00") JOD</button>
+                            }
+                            @if(b.Stage is "Booking agreement" or "Awaiting client signature"){
+                                <p class="checkout-help">@(b.Mode==FulfillmentType.ServiceOnly?"Both signatures are required before work starts.":"Delivery can start after payment. Both parties sign the delivery receipt after setup.")</p>
+                                <a class="back-link" href="/Bookings/Details/@b.Id">Review agreement →</a>
+                            }
+                        }
+                    </section>
+                }
+            </section>
+        }
+        <section class="checkout-guide">
+            <h2>What happens after payment?</h2>
+            <div class="after-payment-grid">
+                <a class="after-payment-item" href="/Client/Conversation/Index?projectId=@selectedId">
+                    <span class="after-payment-icon"><i class="fa fa-comments-o"></i></span>
+                    <h3>Team chat</h3><p>Keep chatting without a message limit once all deposits are confirmed.</p>
+                </a>
+                <a class="after-payment-item" href="/Client/ContractTracking/Index?projectId=@selectedId">
+                    <span class="after-payment-icon"><i class="fa fa-file-text-o"></i></span>
+                    <h3>Service agreements</h3><p>Review your signed terms and confirm completed work.</p>
+                </a>
+                <a class="after-payment-item" href="/Client/DeliveryTracking/Index?projectId=@selectedId">
+                    <span class="after-payment-icon"><i class="fa fa-truck"></i></span>
+                    <h3>Delivery updates</h3><p>Follow setup and arrange pickup for rented items.</p>
+                </a>
+            </div>
+        </section>
+    </main>
+    <aside class="selected-item-sidebar">
+        <div class="selected-item-card">
+            <div class="selected-item-heading"><h2>Project summary</h2><span class="selected-count">@team.Count</span></div>
+            <div class="checkout-project-name"><i class="fa fa-folder-open"></i><span>@(project?.Name ?? "No team selected")</span></div>
+            @foreach(var r in team){
+                <div class="selected-item">
+                    <div class="selected-item-avatar"><i class="fa fa-user"></i></div>
+                    <div class="selected-item-info"><strong>@r.Provider.DisplayBusinessName</strong><span>@(r.Booking?.Terms.Service ?? r.Provider.ServiceCategory)</span></div>
+                    <i class="fa fa-check-circle selected-check"></i>
+                </div>
+            }
+            @if(team.Any(r=>r.Booking!=null)){
+                <div class="summary-row"><span>Services</span><strong>@team.Sum(r=>r.Booking?.Total ?? 0m).ToString("0.00") JOD</strong></div>
+                <div class="summary-row"><span>TEAMLY fee due</span><strong>@team.Sum(r=>r.Booking is {DepositPaid:false} b ? b.Terms.Commission(r.PackageCount) : 0m).ToString("0.00") JOD</strong></div>
+            }
+            <div class="selected-item-total"><span>Total due now</span><strong>@due.ToString("0.00") JOD</strong></div>
+            <p class="sandbox-info"><i class="fa fa-info-circle"></i> Test mode · No money is transferred.</p>
+            <a href="/Client/PaymentHistory/Index" class="return-chat-link"><i class="fa fa-history"></i> Payment history</a>
+            @if(project!=null){<a href="/Client/Conversation/Index?projectId=@project.Id" class="return-chat-link">Return to chat →</a>}
+        </div>
+    </aside>
+</div>
+</body>
+</html>

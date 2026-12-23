@@ -1,0 +1,165 @@
+@model List<Booking>
+@using TEAMLY.Web.Services
+@{
+    Layout = "~/Views/Shared/_Workflow.cshtml";
+    ViewData["Title"] = "Delivery Tracking";
+    ViewData["ClientTracking"] = "delivery";
+    ViewData["ActionCount"] = Model.Count(b=>b.Actions("Client").Contains("Request pickup"));
+    var photos = (ILookup<int,int>)ViewBag.Photos;
+}
+<link rel="stylesheet" href="/Tracking/delivery.css" asp-append-version="true">
+@if (Model.Count == 0) {
+<partial name="~/Views/Shared/_ClientTrackingIntro.cshtml" model="Model.Count" />
+} else {
+<header class="tracking-intro dispatch-head">
+    <img class="dispatch-van" src="/Tracking/dispatch-van.png" alt="" asp-append-version="true">
+    <div class="dispatch-title"><h1>Delivery Tracking</h1><span class="pill" id="trip-count" aria-live="polite"></span></div>
+    <p>Follow deliveries, setup and pickups. All times are in Amman.</p>
+    <div class="dispatch-tabs" role="group" aria-label="Filter bookings">
+        <button type="button" aria-pressed="true" data-filter="all">All</button>
+        <button type="button" aria-pressed="false" data-filter="active">Active</button>
+        <button type="button" aria-pressed="false" data-filter="completed">Completed</button>
+    </div>
+    @if(ViewData["Filtered"] is true){<a href="/Client/DeliveryTracking/Index">All projects &rarr;</a>}
+</header>
+<partial name="~/Views/Shared/_DeliveryGuide.cshtml" />
+<p class="dispatch-none" hidden>No bookings match this filter.</p>
+<div class="records-scroll" role="region" aria-label="Delivery tracking" tabindex="0">
+<table class="client-records delivery-list" aria-label="Delivery tracking by booking">
+    <thead><tr><th scope="col"><i aria-hidden="true" class="fa fa-folder-open-o"></i>Project</th><th scope="col"><i aria-hidden="true" class="fa fa-user-o"></i>Provider</th><th scope="col"><i aria-hidden="true" class="fa fa-calendar-o"></i>Service date</th><th scope="col"><i aria-hidden="true" class="fa fa-truck"></i>Delivery status</th><th scope="col"><i aria-hidden="true" class="fa fa-undo"></i>Return trip</th><th scope="col"><i aria-hidden="true" class="fa fa-cog"></i>Actions</th></tr></thead>
+    <tbody>
+@foreach(var b in Model.OrderBy(x => x.Stage switch {
+    "On the way" or "Collecting" => 0,
+    "On site" or "Inspecting" => 1,
+    "Completed" => 3,
+    _ => 2
+}).ThenBy(x => x.Stage == "Completed" ? -x.Starts.Ticks : (x.PickupAt ?? x.Starts).Ticks)){
+    var r = b.Request;
+    var receipt=b.Agreements.Where(a=>a.Kind=="Delivery agreement").MaxBy(a=>a.Version);
+    var steps = new List<(string Action,string Label)> {
+        ("Start delivery","On the way"), ("Arrived","Arrived at venue"), ("Delivered / installed","Delivered or installed"),
+        ("Countersign","Delivery completed")
+    };
+    if(b.Rental()){
+        steps.AddRange(new (string,string)[]{("Request pickup","Pickup requested"),("Schedule pickup","Pickup scheduled"),
+            ("Start pickup","On the way for pickup"),("Arrived","Arrived for pickup"),("Record inspection","Return inspected")});
+    }
+    var last = 0;
+    var outbound = b.Outbound();
+    var pickup = b.Actions("Client").Contains("Request pickup");
+    var returnStatus = !b.Rental() ? "Not required" : outbound != "Completed" ? "After delivery" : pickup ? "Ready for pickup" : b.Stage switch {
+        "Collecting" => "On the way", "Inspecting" => "Inspection", "In use" => "Rental in use", _ => b.Stage
+    };
+    var finished = b.Stage == "Completed";
+    var returning = outbound == "Completed" && b.Rental();
+    var phase = finished ? 4 : returning ? 3 : outbound == "On the way" ? 1 : outbound == "Pending" ? 0 : 2;
+    <tr data-status="@(finished ? "completed" : "active")" data-phase="@phase" data-rental="@(b.Rental() ? "yes" : "no")"
+        data-stage="@b.Stage" data-end="@b.Ends.AddHours(3).ToString("dd MMM yyyy")"
+        data-pickup-date="@b.PickupAt?.AddHours(3).ToString("dd MMM yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture)"
+        id="delivery-@b.Id" data-booking="@b.Id" data-version="@b.Version" data-pickup="@(b.Stage=="In use" && b.Ends>DateTime.UtcNow ? b.Ends.ToString("s")+"Z" : "")">
+        <td data-label="Project"><strong><bdi>@r.Project.Name</bdi></strong><small><i class="fa fa-tag" aria-hidden="true"></i> Booking #@b.Id</small></td>
+        <td data-label="Provider"><bdi>@r.Provider.DisplayBusinessName</bdi><small>@b.Terms.Service</small></td>
+        <td data-label="Service date"><i class="fa fa-calendar-o" aria-hidden="true"></i><time>@b.Starts.AddHours(3).ToString("dd MMM yyyy")</time><small><i class="fa fa-clock-o" aria-hidden="true"></i> @b.Starts.AddHours(3).ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture) Amman</small></td>
+        <td data-label="Delivery"><span class="contract-state @(outbound == "Completed" ? "signed" : "waiting")">@outbound</span></td>
+        <td data-label="Return trip"><span class="@(finished && b.Rental() ? "contract-state signed" : "dispatch-return")">@returnStatus</span></td>
+        <td data-label="Actions">
+        <button type="button" class="record-open" aria-controls="trip-@b.Id" aria-haspopup="dialog">Details &nbsp;&rarr;</button>
+        @if(pickup){<small>Request pickup</small>}
+        else if(b.PendingSignature()!=null){<small>Review &amp; sign</small>}
+        <dialog class="record-popup" id="trip-@b.Id" aria-labelledby="trip-title-@b.Id">
+        <header>
+            <span class="trip-icon"><i class="fa fa-cube" aria-hidden="true"></i></span>
+            <div><small>Booking #@b.Id</small><h2 id="trip-title-@b.Id"><bdi>@r.Project.Name</bdi></h2></div>
+            <span class="contract-state @(outbound=="Completed"?"signed":"waiting")">Delivery · @outbound</span>
+        <button type="button" class="record-close" aria-label="Close">&times;</button></header>
+        <div class="record-body">
+        @{
+            var start = b.Starts.AddHours(3);
+            var end = b.Ends.AddHours(3);
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+        }
+        <dl class="trip-facts">
+            <div><dt><i class="fa fa-user-o" aria-hidden="true"></i>Provider</dt><dd><bdi>@r.Provider.DisplayBusinessName</bdi></dd></div>
+            <div><dt><i class="fa fa-briefcase" aria-hidden="true"></i>Service</dt><dd>@b.Terms.Service</dd></div>
+            <div><dt><i class="fa fa-map-marker" aria-hidden="true"></i>Location</dt><dd><bdi>@b.Location</bdi></dd></div>
+            <div><dt><i class="fa fa-calendar-o" aria-hidden="true"></i>Service time · Amman</dt><dd>@start.ToString("dd MMM yyyy",culture)<br>@start.ToString("h:mm tt",culture) – @end.ToString(start.Date==end.Date?"h:mm tt":"dd MMM yyyy h:mm tt",culture)</dd></div>
+        </dl>
+        <partial name="_ReturnTrip" model="b" />
+        @if(receipt!=null){
+            <section class="trip-cash">
+                <div><small>Cash at delivery</small><strong>@receipt.Cash.ToString("0.00") JOD</strong></div>
+                <span class="contract-state @(receipt.ConfirmedAt!=null?"signed":receipt.Objection!=null?"reported":"waiting")">@(receipt.ConfirmedAt!=null?"Signed by both parties":receipt.Objection!=null?"Problem reported":"Awaiting your signature")</span>
+                <a href="/Bookings/Details/@b.Id?agreement=@receipt.Id"><i class="fa fa-file-text-o" aria-hidden="true"></i> View receipt</a>
+            </section>
+        }
+        @if(b.PendingSignature()?.Kind=="Delivery agreement"){<a class="go" href="/Bookings/Details/@b.Id#signature-form">Review &amp; sign delivery →</a>}
+        <details class="trip-log"><summary><i class="fa fa-history" aria-hidden="true"></i> Trip history &amp; photos</summary>
+        <ol class="delivery-route">
+        <li class="reached"><strong>Pending</strong><small>@(b.DepositPaid?"Deposit confirmed":"Waiting for payment")</small></li>
+        @foreach(var step in steps){
+            if(step.Action=="Request pickup"){<li class="@(receipt?.ConfirmedAt!=null?"reached":"")"><strong>Return trip</strong><small>@(receipt?.ConfirmedAt!=null?b.Stage:"After delivery")</small></li>}
+            var e = b.Events.Where(x=>x.Version>last && x.Action==step.Action &&
+                (step.Action!="Countersign" || receipt!=null && receipt.ConfirmedAt!=null && x.Version>receipt.Version) &&
+                (step.Label!="Arrived for pickup" || b.Events.Any(y=>y.Action=="Start pickup" && y.Version<x.Version)))
+                .OrderBy(x=>x.Version).FirstOrDefault();
+            if(e!=null){last=e.Version;}
+            <li class="@(e==null?"":"reached")">
+                <strong>@step.Label</strong>
+                @if(e!=null){
+                    <small>@e.At.AddHours(3).ToString("dd MMM yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</small>
+                    @if(step.Action!="Record inspection" && !string.IsNullOrWhiteSpace(e.Note)){<p dir="auto">@e.Note</p>}
+                    @foreach(var photo in photos[e.Id]){<a href="/Bookings/Proof/@photo" target="_blank"><img class="proof" loading="lazy" alt="@step.Label" src="/Bookings/Proof/@photo"></a>}
+                }
+            </li>
+        }
+        </ol></details>
+        @{ async Task PickupForm(bool test) {
+            <form asp-area="" asp-controller="Bookings" asp-action="Advance" asp-route-id="@b.Id" method="post">
+                @if(test){<input type="hidden" name="SimulateEnd" value="true">}
+                <input type="hidden" name="Version" value="@b.Version">
+                <input type="hidden" name="ActionName" value="Request pickup">
+                <label>Pickup instructions (optional)<input name="Note" maxlength="1000" dir="auto"></label>
+                <div role="alert"></div>
+                <button>Request pickup →</button>
+            </form>
+        } }
+        @if(b.Actions("Client").Contains("Request pickup")){
+            await PickupForm(false);
+        } else if(((HashSet<int>)ViewBag.TestPickupIds).Contains(b.Id)){
+            <details class="test-pickup">
+                <summary><span>Simulate rental end</span><small>Sandbox</small></summary>
+                <p><strong>Rental ended in test mode.</strong> The agreed dates stay unchanged. Requesting pickup updates this booking and notifies your provider.</p>
+                @{ await PickupForm(true); }
+            </details>
+        } else if(b.Stage=="In use"){<p>Pickup opens when your rental ends.</p>}
+
+        else if(b.Due()>0){<a href="/Client/Payment/Index?projectId=@r.ProjectId#payment-@b.Id">View payment due →</a>}
+        else if(b.PendingSignature()?.Kind is "Return agreement" or "Compensation agreement"){
+            <a class="go" href="/Bookings/Details/@b.Id#signature-form">Review &amp; sign return →</a>
+        }
+        else if(b.Stage=="Claim review"){<a class="go" href="/Bookings/Details/@b.Id">Review compensation →</a>}
+        else if(b.Actions("Client").Length>0 && b.PendingSignature()?.Kind!="Delivery agreement"){<a href="/Bookings/Details/@b.Id">Review agreement →</a>}
+        <a class="trip-overview" data-panel="overview" href="/Bookings/Details/@b.Id">Booking details <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        </dialog>
+        </td>
+    </tr>
+}
+    </tbody>
+</table>
+</div>
+<script src="/Tracking/delivery.js" defer asp-append-version="true"></script>
+<script>
+    document.querySelector(".delivery-list").addEventListener("click", event => {
+        const trigger = event.target.closest(".record-open");
+        if (trigger) document.getElementById(trigger.getAttribute("aria-controls")).showModal();
+        event.target.closest(".record-close")?.closest("dialog").close();
+    });
+    function openLinkedTrip() {
+        const popup = document.getElementById(location.hash.slice(1))?.querySelector(".record-popup");
+        if (popup && !popup.open) popup.showModal();
+    }
+    openLinkedTrip();
+    window.addEventListener("hashchange", openLinkedTrip);
+</script>
+}

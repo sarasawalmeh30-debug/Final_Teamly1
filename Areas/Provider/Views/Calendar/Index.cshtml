@@ -1,0 +1,64 @@
+@model List<TEAMLY.Web.Models.ProviderBusyTime>
+@{
+    Layout = null;
+    var zone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
+    var today = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).ToString("yyyy-MM-dd");
+}
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Availability calendar | TEAMLY</title>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/Provider/provider_sidebar.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<script src="/js/teamly-client.js"></script><script defer src="/Provider/provider_sidebar.js"></script>
+<link rel="stylesheet" href="/Provider/calendar.css" asp-append-version="true"><link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
+<script defer src="/Provider/calendar.js" asp-append-version="true"></script>
+</head>
+<body><div class="provider-shell"><div id="provider-sidebar-container" class="provider-sidebar-container"></div><main class="provider-main"><div class="calendar-page">
+<header class="provider-banner" data-scene="calendar"><h1>Availability calendar</h1><p>Block dates or hours when you can’t take bookings.</p></header>
+@if (TempData["CalendarMessage"] is string message){<p role="status">@message</p>}
+<div class="availability">
+    <section class="month" hidden aria-labelledby="month-name">
+        <div class="month-tools">
+            <strong id="month-name" aria-live="polite"></strong>
+            <button type="button" id="today">Today</button>
+            <button type="button" id="prev" aria-label="Previous month">‹</button>
+            <button type="button" id="next" aria-label="Next month">›</button>
+        </div>
+        <div class="week" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div id="days"></div>
+        <div class="key"><span>Selected</span><span>Blocked hours</span><span>Blocked all day</span></div>
+    </section>
+    <section class="block-editor">
+        <div class="calendar-heading"><h2>Block time</h2><span>Amman time</span></div>
+        <form method="post" action="/Provider/Calendar/Block">
+            @Html.AntiForgeryToken()
+            <label class="date-field">Date<input type="date" name="date" min="@today" max="9998-12-31" value="@today" required></label>
+            <label class="all-day">All day<input type="checkbox" name="allDay" value="true"></label>
+            <label>From<select name="fromHour">
+                @for(int h=0;h<24;h++){<option value="@h" selected="@(h==9)">@DateTime.MinValue.AddHours(h).ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</option>}
+            </select></label>
+            <label>Until<select name="toHour">
+                @for(int h=1;h<=24;h++){<option value="@h" selected="@(h==10)">@DateTime.MinValue.AddHours(h).ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture)@(h==24?" (+1 day)":"")</option>}
+            </select></label>
+            <output id="duration" aria-live="polite"></output>
+            <button type="submit"><span aria-hidden="true">＋</span> Block time</button>
+        </form>
+    </section>
+</div>
+<section class="busy">
+    <div class="calendar-heading"><h2>Unavailable times</h2><span>@Model.Count</span></div>
+    @if(Model.Count==0){<p>No upcoming blocked times.</p>}
+    <ul>
+    @foreach(var block in Model){
+        var start = TimeZoneInfo.ConvertTimeFromUtc(block.StartUtc, zone);
+        var end = TimeZoneInfo.ConvertTimeFromUtc(block.StartUtc.AddHours(block.DurationHours), zone);
+        var iso = start.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        <li data-date="@iso" data-hours="@block.DurationHours">
+            <time datetime="@iso"><b>@start.ToString("dd")</b>@start.ToString("MMM",System.Globalization.CultureInfo.InvariantCulture)</time>
+            <strong>@start.ToString("dddd, d MMM yyyy",System.Globalization.CultureInfo.InvariantCulture)</strong>
+            <span>@(block.DurationHours == 24 ? "All day" : FormattableString.Invariant($"{start:h:mm tt} – {end:h:mm tt}") + (end.Date > start.Date ? " (next day)" : ""))</span>
+            <form method="post" action="/Provider/Calendar/Remove">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@block.Id"><button type="submit">Unblock</button></form>
+        </li>
+    }
+    </ul>
+</section></div></main></div></body></html>

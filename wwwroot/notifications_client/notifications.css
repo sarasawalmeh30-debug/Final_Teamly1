@@ -1,0 +1,117 @@
+@import url("/client-headers/headers.css");
+@import url("../style.css");
+
+:root {
+    --notice-green: #3f7048;
+    --notice-deep: #2d5636;
+    --notice-ink: #28362d;
+    --notice-muted: #768177;
+    --notice-line: #e3ebe1;
+}
+
+* { box-sizing: border-box; }
+body.client-notifications-page{min-width:320px;min-height:100vh;margin:0;background:radial-gradient(ellipse at 91% 12%,#e5ede4,transparent 31%),radial-gradient(ellipse at 19% 75%,#e8efe6,transparent 32%),#fafaf8;background-attachment:fixed;color:#24362a;font:15px/1.5 "Segoe UI",Tahoma,sans-serif}
+.notifications-main{position:relative;isolation:isolate;margin-left:var(--sidebar-width,250px);padding:clamp(28px,3vw,48px) clamp(26px,4.6vw,84px) 50px;min-height:100vh;overflow:clip}
+.notifications-main:before,.notifications-main:after{content:"";position:absolute;z-index:-1;pointer-events:none;background:url("../Tracking/delivery-leaves.svg") center/contain no-repeat;width:156px;height:235px;opacity:.23}
+.notifications-main:before{top:155px;right:-34px;transform:scaleX(-1) rotate(3deg)}
+.notifications-main:after{top:480px;left:-35px}
+.notifications-heading,.notifications-panel{width:min(100%,1350px);margin:auto}
+.notifications-heading,.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.notifications-heading{margin-bottom:27px}
+.notifications-kicker{font-size:12px;font-weight:600;color:#48644c;letter-spacing:.095em}
+.notifications-heading h1{font:700 clamp(33px,3.25vw,46px)/1.13 Georgia,serif!important;letter-spacing:-.035em;color:#1e3d29;margin:7px 0 9px}
+.notifications-heading p,.panel-heading p{margin:0;color:#59635d;font-size:15px}
+.heading-mark{display:grid;place-items:center;width:60px;height:60px;position:relative;flex:none;border-radius:50%;background:linear-gradient(135deg,#ffffffc9,#e4eee193);border:1px solid white;color:#2c5039;font-size:25px;box-shadow:0 9px 16px #283e2c24,inset 0 0 11px #fff9}
+.heading-mark.has-unread:after{content:"";position:absolute;top:1px;right:1px;width:12px;height:12px;background:#e5a756;border-radius:50%;border:2px solid #eff4ec}
+.notifications-panel{container-type:inline-size;overflow:hidden;border:1px solid #dfe8de;border-radius:20px;background:#ffffffdb;box-shadow:0 12px 28px #293e2c0c,0 2px 6px #293e2c05}
+.panel-heading{padding:22px;background:linear-gradient(105deg,#f9fbf8a6,#fff9);flex-wrap:wrap}
+.panel-heading h2{display:flex;align-items:center;gap:8px;margin:0 0 3px;font:italic 600 20px/1.35 Georgia,serif!important;color:#26462e}
+.panel-heading h2:after{content:"";width:19px;height:25px;transform:scaleX(-1) rotate(-15deg);background:url("../Tracking/delivery-leaves.svg") center/contain no-repeat}
+.panel-heading p{font-size:13px}
+.mark-all-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:9px 14px;margin:0;background:#fcfdfb;border:1px solid #c3d2c4;border-radius:9px;color:#2c4932;font:600 13px/1.3 "Segoe UI",sans-serif;box-shadow:0 2px 4px #2639280a;cursor:pointer}
+.mark-all-button:hover:not(:disabled) { transform: translateY(-1px); background: #edf5eb; }
+.mark-all-button:disabled { opacity: .5; cursor: default; }
+.notification-action { color: var(--notice-green); font-size: 10px; font-weight: 800; text-decoration: none; }
+.notification-action:hover { color: var(--notice-deep); text-decoration: underline; }
+.unread-dot { width: 8px; height: 8px; border-radius: 50%; background: #5f9b64; box-shadow: 0 0 0 4px #e9f4e7; }
+.mark-read-button { padding: 4px 0 4px 5px; border: 0; background: transparent; color: #7c887e; font: inherit; font-size: 10px; cursor: pointer; }
+.mark-read-button:hover { color: var(--notice-deep); }
+.notification-empty { padding: 64px 24px; text-align: center; }
+.empty-icon { display: grid; width: 54px; height: 54px; margin: 0 auto 14px; place-items: center; border-radius: 18px; background: #eef5ec; color: #739375; font-size: 21px; }
+.notification-empty h3 { margin: 0 0 7px; font-size: 16px; }
+.notification-empty p { max-width: 420px; margin: 0 auto; color: var(--notice-muted); font-size: 12px; line-height: 1.6; }
+.notification-error { margin: 18px 22px; padding: 14px 16px; border: 1px solid #efd4d1; border-radius: 12px; background: #fff6f5; color: #934c47; font-size: 12px; line-height: 1.5; }
+[hidden] { display: none !important; }
+
+
+.notifications-panel .notice-table{border:0;border-radius:0;box-shadow:none;min-width:0;background:transparent;color:#29372e}
+.notifications-panel .notice-table tr>:is(th,td){padding:16px clamp(12px,1.9cqw,24px);border:0;border-top:1px solid #e3eae3;vertical-align:middle}
+.notifications-panel .notice-table tr>th{font-size:13px;font-weight:600;background:#eef4ed;color:#26442f}
+.notifications-panel .notice-table tbody tr:nth-child(even):not(:target):not(:hover){background:#ffffff45}
+.notifications-panel .notice-table tbody tr:hover{background:#f5f9f3}
+.notifications-panel .notice-table td:first-child{position:relative;width:48%;padding-left:calc(clamp(12px,1.9cqw,24px) + 50px)}
+.notice-table td>i{position:absolute;left:clamp(12px,1.9cqw,24px);top:50%;transform:translateY(-50%);display:grid;place-items:center;width:35px;height:35px;font-size:17px;border-radius:50%;color:#36593e;background:linear-gradient(135deg,#e6eee4,#d6e4d5)}
+.notice-table bdi{font-size:15px;font-weight:550;color:#344838}
+.notice-table .unread bdi{font-weight:650;color:#182f21}
+.notice-table small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#56615a;margin-top:4px;font-size:13px;line-height:1.5}
+.notice-table td:nth-child(2){width:24%;font-variant-numeric:tabular-nums}
+.notice-table .contract-state{font-weight:600;font-size:13px;padding:5px 11px}
+.notice-table .waiting{color:#895412;background:#fff5e3}
+.notice-table button.record-open{border-radius:9px;background:linear-gradient(120deg,#30563a,#21472e);padding:8px 15px;font-size:13px;font-weight:600;box-shadow:0 3px 7px #22462a12}
+.notice-table button.record-open:hover{background:#173923}
+@media(max-width:768px){
+ .notifications-main{margin-left:0;padding:76px 14px 36px}
+ .notifications-heading{margin-bottom:20px}
+ .heading-mark{height:46px;width:46px;font-size:20px}
+ .notifications-heading p{font-size:13px}
+}
+@container(max-width:680px){
+ .panel-heading{padding:16px;gap:8px}
+ .panel-heading h2{font-size:17px!important}
+ .panel-heading .mark-all-button{font-size:12px;padding:8px}
+ .notifications-panel .notice-table,.notice-table tbody{display:block}
+ .notice-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .notice-table tbody tr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:14px;gap:10px;border-top:1px solid #e1eae1}
+ .notifications-panel .notice-table tbody tr>td{padding:0;border:0;width:auto}
+ .notifications-panel .notice-table tbody tr>td:first-child{width:100%;padding-left:43px}
+ .notice-table td>i{left:0;top:0;transform:none;width:32px;height:32px}
+ .notice-table td:nth-child(2){grid-area:2/1;font-size:12px;color:#56635a}
+ .notice-table td:nth-child(3){text-align:right;align-self:start}
+ .notice-table .contract-state{font-size:12px;padding:4px 8px}
+ .notice-table button.record-open{padding:6px 12px}
+}
+
+.notifications-panel .records-scroll{scroll-margin-top:65px}
+.notice-pages,.notice-pages div,.notice-meta,.notice-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.notice-pages{justify-content:space-between;gap:14px;padding:18px 22px;border-top:1px solid var(--notice-line);font-size:13px;color:#58685c}
+.notice-pages button{background:white;border-radius:10px;border:1px solid #dae5d9;color:#30593a;font:600 13px "Segoe UI",sans-serif;min-width:36px;height:36px;padding:0 10px;cursor:pointer}
+.notice-pages button:disabled{opacity:.48;cursor:default}
+.notice-pages button:hover:enabled{background:#edf5eb}
+.notice-pages button[aria-current],.notice-pages button[aria-current]:hover{background:#274f33;color:white;border-color:#274f33}
+#notice-details{width:min(93vw,550px);border:1px solid #dfe9dd;background:white;box-shadow:0 24px 85px #12281936}
+#notice-details header{justify-content:flex-start;gap:13px;background:linear-gradient(115deg,#f1f7ee,#fff);padding:23px}
+#notice-details header div{flex:1;min-width:0}
+#notice-details header small{margin:0 0 4px;letter-spacing:.09em;text-transform:uppercase;font:650 11px "Segoe UI",sans-serif;color:#57745d}
+#notice-details h2{font:700 21px/1.3 "Segoe UI",sans-serif!important;color:#193d26;overflow-wrap:anywhere}
+#notice-details .notice-symbol{display:grid;place-items:center;flex:none;border-radius:50%;background:#deecdc;width:48px;height:48px;color:#335d3d;font-size:22px}
+#notice-details .record-body{padding:20px 23px 22px}
+.notice-meta{color:#55695a;font-size:13px}
+.notice-meta .contract-state{margin-left:auto}
+#notice-details p{margin:18px 0 22px;padding:16px 18px;border:1px solid #e3ebe0;border-radius:13px;background:#f8faf7;color:#25392c;white-space:pre-wrap;line-height:1.7}
+#notice-details [role=alert]{color:#a43528}
+.notice-actions{justify-content:flex-end;gap:10px}
+.notice-actions button,.notice-actions a{display:inline-flex;justify-content:center;align-items:center;font:650 14px "Segoe UI",sans-serif;padding:11px 15px;border-radius:11px;min-height:42px}
+.notice-actions a{order:1;background:#274f33;color:white;gap:10px}
+.notice-actions a:after{content:"→"}
+.notice-actions a:hover{background:#183c24;color:white;text-decoration:none}
+@container(max-width:550px){
+ .notice-pages{padding:14px 7px;justify-content:center}
+ .notice-pages div{gap:4px;justify-content:center}
+ .notice-pages button{padding:0 6px;min-width:28px;font-size:12px}
+}
+@media(max-width:500px){
+ #notice-details header,#notice-details .record-body{padding:16px}
+ #notice-details h2{font-size:18px!important}
+ .notice-actions>*{width:100%}
+ .notice-actions a{order:-1}
+}

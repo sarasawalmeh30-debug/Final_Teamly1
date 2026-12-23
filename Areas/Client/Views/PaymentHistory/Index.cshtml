@@ -1,0 +1,126 @@
+@model IReadOnlyList<TEAMLY.Web.Areas.Client.Controllers.PaymentHistoryItem>
+@using System.Globalization
+@{
+    Layout = null;
+    var amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
+    var projects = Model.GroupBy(p => p.ProjectId).ToList();
+    string Money(decimal amount, string currency) => amount.ToString("N2", CultureInfo.InvariantCulture) + " " + currency;
+    var totals = Model.Where(p => !p.Simulated).GroupBy(p => p.Currency).OrderBy(g => g.Key);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <base href="/payment_client/">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Payment History | TEAMLY</title>
+    <link rel="stylesheet" href="/sidebar_client/sidbar.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="/payment_client/history.css" asp-append-version="true">
+    <script src="/js/teamly-client.js"></script>
+    <script src="/sidebar_client/sidbar.js" defer></script>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+    <main class="history">
+        <a class="checkout-link" href="/Client/Payment/Index"><i class="fa fa-angle-left" aria-hidden="true"></i> Payment</a>
+        <h1>Payment history</h1>
+        @if (Model.Count == 0)
+        {
+            <section class="empty-history">
+                <i class="fa fa-credit-card" aria-hidden="true"></i>
+                <h2>No payments yet</h2>
+                <p>Your project payments will appear here once confirmed.</p>
+            </section>
+        }
+        else
+        {
+            <div class="history-totals">
+                @foreach (var group in totals)
+                {
+                    <div>
+                        <span>Total paid in @group.Key</span>
+                        <strong>@group.Sum(p => p.Amount).ToString("N2", CultureInfo.InvariantCulture) @group.Key</strong>
+                        <span>@group.Count() @(group.Count() == 1 ? "payment" : "payments")</span>
+                    </div>
+                }
+                <input type="search" id="historySearch" placeholder="Search projects or payments" aria-label="Search projects or payments">
+            </div>
+            <table aria-label="Project payments">
+                <thead><tr><th>Project</th><th>Providers</th><th>Payments</th><th>Latest payment</th><th>Project total</th><th>Details</th></tr></thead>
+                <tbody>
+                @foreach (var group in projects)
+                {
+                    var latest = group.First();
+                    var date = TimeZoneInfo.ConvertTimeFromUtc(latest.CreatedAt, amman);
+                    var providers = group.SelectMany(p => p.Providers).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToArray();
+                    <tr>
+                        <td data-label="Project"><strong dir="auto">@latest.Project</strong><small>#@group.Key</small></td>
+                        <td data-label="Providers">
+                            @if (providers.Length == 0) { <span>Unavailable</span> }
+                            @foreach (var name in providers) { <bdi>@name</bdi> }
+                        </td>
+                        <td data-label="Payments">@group.Count()</td>
+                        <td data-label="Latest payment">@date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)<small>@date.ToString("h:mm tt", CultureInfo.InvariantCulture)</small></td>
+                        <td data-label="Project total">
+                            @foreach (var sum in group.GroupBy(p => p.Currency))
+                            {
+                                <strong>@Money(sum.Sum(p => p.Amount), sum.Key)</strong>
+                                @if (sum.Any(p => p.Simulated))
+                                {
+                                    <small class="simulated">Includes test payments · @Money(sum.Where(p => p.Simulated).Sum(p => p.Amount), sum.Key)</small>
+                                }
+                            }
+                        </td>
+                        <td><button type="button" class="history-details" aria-haspopup="dialog" aria-controls="payments-@group.Key">Details</button></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            <p id="historyEmpty" hidden>No projects match your search.</p>
+            @foreach (var group in projects)
+            {
+                <dialog id="payments-@group.Key" aria-labelledby="title-@group.Key" class="history-dialog">
+                    <header>
+                        <div><small>PROJECT #@group.Key · @group.Count() @(group.Count() == 1 ? "PAYMENT" : "PAYMENTS")</small>
+                        <h2 id="title-@group.Key" dir="auto">@group.First().Project</h2></div>
+                        <form method="dialog"><button aria-label="Close">&times;</button></form>
+                    </header>
+                    @foreach (var item in group)
+                    {
+                        var date = TimeZoneInfo.ConvertTimeFromUtc(item.CreatedAt, amman);
+                        var recipient = item.Kind == "TEAMLY fee" ? "TEAMLY" : string.Join(", ", item.Providers.Distinct());
+                        <article>
+                            <div class="line-heading"><strong>#@item.Id · @item.Kind</strong><strong>@Money(item.Amount, item.Currency)</strong></div>
+                            <p><span class="@(item.Simulated ? "simulated" : "paid")">@(item.Simulated ? "Test payment completed" : "Paid")</span> · @item.Method.Replace("sandbox", "", StringComparison.OrdinalIgnoreCase).Trim()</p>
+                            <p>@date.ToString("dd MMM yyyy · h:mm tt", CultureInfo.InvariantCulture) Amman</p>
+                            @if (!string.IsNullOrWhiteSpace(recipient)) { <p>Recipient · <bdi>@recipient</bdi></p> }
+                            @if (item.Balance is decimal balance) { <p>Service balance after payment · @Money(balance, item.Currency)</p> }
+                            @if (item.BookingId != null)
+                            {
+                                <a href="/Client/Payment/Index?projectId=@item.ProjectId#payment-@item.BookingId">View booking #@item.BookingId &rarr;</a>
+                            }
+                        </article>
+                    }
+                </dialog>
+            }
+        }
+    </main>
+    <script>
+        const rows = Array.from(document.querySelectorAll(".history-details"), button => {
+            const dialog = document.getElementById(button.getAttribute("aria-controls"));
+            button.addEventListener("click", () => dialog.showModal());
+            const row = button.closest("tr");
+            return {row, text: (row.textContent + " " + dialog.textContent).toLowerCase()};
+        });
+        document.getElementById("historySearch")?.addEventListener("input", event => {
+            const query = event.target.value.trim().toLowerCase();
+            for (const entry of rows) entry.row.hidden = !entry.text.includes(query);
+            document.getElementById("historyEmpty").hidden = rows.some(entry => !entry.row.hidden);
+        });
+        fetch("/sidebar_client/sidbar.html").then(response => response.text()).then(html => {
+            document.getElementById("sidebar-container").innerHTML = html;
+        });
+    </script>
+</body>
+</html>

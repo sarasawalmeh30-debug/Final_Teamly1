@@ -1,0 +1,40 @@
+@import url("scenes.css");
+/* Shared client page mastheads. The photograph stays outside the text column. */
+
+body main:is(.ai-main,.provider-main,.flow,.payments-main,.reviews-main,.notifications-main) :is(.chat-welcome,.page-header,.tracking-intro,.payments-header,.reviews-heading,.notifications-heading) h1,
+body main.history > h1 {
+    font: 800 clamp(28px, 3vw, 43px)/1.12 "Segoe UI",sans-serif !important;
+    letter-spacing: -.04em;
+    color: #113923;
+    margin: 0;
+}
+body main:is(.provider-main,.flow,.payments-main,.reviews-main,.notifications-main) :is(.page-header,.tracking-intro,.payments-header,.reviews-heading,.notifications-heading) p {
+    font: 400 15px/1.5 "Segoe UI",sans-serif;
+    color: #46584b;
+    margin: 8px 0 0;
+    max-width: none;
+}
+body .payments-main .payments-header .checkout-art,
+body .notifications-heading :is(.notifications-kicker,.heading-mark),
+body .reviews-main .reviews-heading > span,
+body .ai-main .chat-welcome::before { display:none; }
+body .flow .tracking-intro .agreement-count {
+    padding: 5px 12px;
+    border-radius: 18px;
+    color: #214f28;
+    background: #dfeeda;
+}
+body main.reviews-main .reviews-heading.reviews-heading { margin: 28px 2% 38px; }
+body main.ai-main .chat-section .chat-welcome {
+    margin: 0;
+    gap: 6px;
+}
+body .ai-layout .ai-main .chat-welcome h1 {font-family:"Segoe UI",sans-serif!important;font-size:clamp(24px,2.1vw,34px)!important}
+body .ai-layout .ai-main .chat-history-actions {flex-wrap:wrap;justify-content:start;align-self:start;margin-top:6px}
+body .ai-layout .ai-main .welcome-subtitle {order:-1}
+body .provider-main .page-header .search-box {margin-top:6px;max-width:100%}
+body main.history > h1 {margin-top: 8px}
+@media(max-width:760px) {
+    body main.reviews-main .reviews-heading.reviews-heading {margin: 16px 4% 36px;}
+    body .provider-main .page-header .search-box {width:100%}
+}

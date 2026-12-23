@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Choose Account Type | TEAMLY</title>
+
+<!-- Shared CSS -->
+<link rel="stylesheet" href="../style.css">
+
+<!-- Page CSS -->
+<link rel="stylesheet" href="choose_account.css">
+
+<!-- Font Awesome 4.7 -->
+<link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+
+<script src="/js/teamly-client.js"></script></head>
+<body>
+    <main class="account-page">
+
+    <section class="account-container">
+
+        <!-- Back link -->
+        <div class="back-link-container">
+            <a class="back-link" href="/">
+                <i class="fa fa-arrow-left" aria-hidden="true"></i>
+                <span>Back</span>
+            </a>
+        </div>
+
+        <!-- Heading -->
+        <div class="account-heading">
+            <h1 class="heading-h2">Create Your TEAMLY Account</h1>
+            <p class="question">How do you want to use TEAMLY?</p>
+        </div>
+
+        <!-- Login Link -->
+        <div class="login-prompt">
+            <p>Already have an account?</p>
+            <a href="/Client/Account/Login">Login</a>
+        </div>
+
+        <!-- Account Types -->
+        <div class="account-options">
+
+            <!-- Client Card -->
+            <div class="account-card">
+
+                <div class="account-icon">
+                    <i class="fa fa-user" aria-hidden="true"></i>
+                </div>
+
+                <h2>Client</h2>
+
+                <p>Find the right team for your project.</p>
+
+                <a href="/Client/Account/Register"
+                   class="account-button">
+                    Continue as Client
+                    <i class="fa fa-arrow-right" aria-hidden="true"></i>
+                </a>
+
+            </div>
+
+            <!-- Provider Card -->
+            <div class="account-card">
+
+                <div class="account-icon">
+                    <i class="fa fa-briefcase" aria-hidden="true"></i>
+                </div>
+
+                <h2>Provider</h2>
+
+                <p>Offer your services and join project teams.</p>
+
+                <a href="/Provider/Registration/Index"
+                   class="account-button">
+                    Continue as Provider
+                    <i class="fa fa-arrow-right" aria-hidden="true"></i>
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+<script src="choose_account.js"></script>
+
+</body>
+</html>

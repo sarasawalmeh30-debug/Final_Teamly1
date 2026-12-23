@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TEAMLY AI Chat</title>
+
+    <!-- Shared CSS -->
+    <link rel="stylesheet" href="../style.css">
+
+    <!-- AI Chat CSS -->
+    <link rel="stylesheet" href="ai_chat.css">
+    <link rel="stylesheet" href="/ai_chat/planner.css?v=summary3">
+<link rel="stylesheet" href="../sidebar_client/sidbar.css">
+    <!-- Font Awesome 4.7 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<script src="/js/teamly-client.js"></script></head>
+
+<body>
+
+    <div class="ai-layout">
+
+        <!-- Existing Sidebar -->
+        <div id="sidebar-container"></div>
+
+        <!-- Main Content -->
+        <main class="ai-main">
+
+            <!-- Chat Section -->
+            <section class="chat-section">
+
+                <!-- Welcome -->
+                <div class="chat-welcome">
+
+                    <h1>
+                        <span id="welcomeGreeting">Welcome to</span> <span id="welcomeName">TEAMLY</span><span class="wave">👋</span>
+                    </h1>
+
+                    <p class="welcome-description">
+                        Share your idea, budget and date to find your team.
+                    </p>
+
+                    <div class="chat-history-actions">
+                        <button type="button" class="history-action" id="newChatButton">
+                            <i class="fa fa-plus" aria-hidden="true"></i>
+                            <span>New Chat</span>
+                        </button>
+                        <button type="button" class="history-action" id="toggleHistoryButton" aria-expanded="false" aria-controls="chatHistoryPanel">
+                            <i class="fa fa-history" aria-hidden="true"></i>
+                            <span>Previous Chats</span>
+                        </button>
+                    </div>
+
+                </div>
+
+                <section class="chat-history-panel" id="chatHistoryPanel" aria-label="Previous conversations" hidden>
+                    <div class="chat-history-header">
+                        <div>
+                            <h2>Previous Chats</h2>
+                            <p>Open a conversation to continue where you left off.</p>
+                        </div>
+                        <button type="button" class="history-close" id="closeHistoryButton" aria-label="Close previous chats">
+                            <i class="fa fa-times" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="chat-history-list" id="chatHistoryList"></div>
+                    <p class="chat-history-empty" id="chatHistoryEmpty" hidden>No previous chats yet. Start a new conversation.</p>
+                </section>
+
+                <dialog class="delete-chat-dialog" id="deleteChatDialog" aria-labelledby="deleteChatTitle" aria-describedby="deleteChatDescription">
+                    <div class="delete-dialog-icon" aria-hidden="true"><i class="fa fa-trash-o"></i></div>
+                    <h2 id="deleteChatTitle">Delete this chat?</h2>
+                    <p id="deleteChatDescription">Are you sure you want to delete <strong id="deleteChatName">this chat</strong>? This conversation will be permanently removed.</p>
+                    <div class="delete-dialog-actions">
+                        <button type="button" class="delete-dialog-cancel" id="cancelDeleteChat">Cancel</button>
+                        <button type="button" class="delete-dialog-confirm" id="confirmDeleteChat">Delete chat</button>
+                    </div>
+                </dialog>
+
+                <!-- Conversation Messages -->
+                <div class="chat-messages"
+                     id="chatMessages"
+                     aria-live="polite"></div>
+
+                <!-- Chat Input -->
+                <div class="chat-bottom">
+                    <div class="planner-prompts" role="group" aria-label="Start with an idea">
+                        <button type="button" data-idea="I'm planning a wedding in "><i class="fa fa-heart-o" aria-hidden="true"></i> Wedding</button>
+                        <button type="button" data-idea="I want to plan a birthday party for "><i class="fa fa-birthday-cake" aria-hidden="true"></i> Birthday</button>
+                        <button type="button" data-idea="I need a team for a video shoot in "><i class="fa fa-video-camera" aria-hidden="true"></i> Video shoot</button>
+                    </div>
+
+                    <form class="chat-input-form" id="chatForm">
+
+                        <label for="chatInput" class="sr-only">
+                            Tell me about your project
+                        </label>
+
+                        <textarea
+                            id="chatInput"
+                            placeholder="Describe your project or ask a question..."
+                            rows="1"
+                            maxlength="2000"
+                            required
+                        ></textarea>
+
+                        <button
+                            type="button"
+                            class="cancel-edit-button"
+                            id="cancelEditButton"
+                            hidden
+                        >Cancel edit</button>
+
+                        <button
+                            type="submit"
+                            class="send-button"
+                            aria-label="Send message"
+                            title="Send message"
+                        >
+                             <i class="fa fa-arrow-right"
+                           aria-hidden="true"></i>
+                        </button>
+
+                    </form>
+
+                    <p class="chat-disclaimer">
+                        TEAMLY AI helps you plan your project and find
+                        services available through TEAMLY.
+                    </p>
+
+                </div>
+
+            </section>
+
+            <!-- Project Summary -->
+            <aside class="project-summary">
+
+                <div class="summary-header">
+                    <h2>Project Summary</h2>
+                </div>
+                <p id="summaryStatus" role="status" hidden></p>
+
+                <!-- Empty State -->
+                <div class="summary-empty" id="summaryEmpty">
+
+                    <div class="empty-summary-icon">
+                        <i class="fa fa-clipboard"
+                           aria-hidden="true"></i>
+                    </div>
+
+                    <h3>Your project starts here</h3>
+
+                    <p>
+                        Share your ideas with TEAMLY AI, and your
+                        project details will appear here.
+                    </p>
+
+                </div>
+
+                <!-- Summary Details -->
+                <div class="summary-details"
+                     id="summaryDetails"
+                     hidden>
+
+                    <!-- Project Type -->
+                    <div class="summary-item">
+
+                        <div class="summary-item-heading">
+                            <i class="fa fa-folder-open-o"
+                               aria-hidden="true"></i>
+                            <h3>Project Type</h3>
+                        </div>
+
+                        <p id="summaryType"></p>
+
+                    </div>
+
+                    <!-- Services Needed -->
+                    <div class="summary-item">
+
+                        <div class="summary-item-heading">
+                            <i class="fa fa-users"
+                               aria-hidden="true"></i>
+                            <h3>Services Needed</h3>
+                        </div>
+
+                        <p id="summaryServices"></p>
+
+                    </div>
+
+                    <!-- Project Details -->
+                    <div class="summary-item">
+
+                        <div class="summary-item-heading">
+                            <i class="fa fa-align-left"
+                               aria-hidden="true"></i>
+                            <h3>Project Details</h3>
+                        </div>
+
+                        <p id="summaryDescription"></p>
+
+                    </div>
+
+                    <!-- Date, Location and Budget in One Row -->
+                    <div class="summary-meta-row">
+
+                        <div class="summary-item">
+
+                            <div class="summary-item-heading">
+                                <i class="fa fa-calendar"
+                                   aria-hidden="true"></i>
+                                <h3>Date</h3>
+                            </div>
+
+                            <p id="summaryDate"></p>
+
+                        </div>
+
+                        <div class="summary-item">
+
+                            <div class="summary-item-heading">
+                                <i class="fa fa-map-marker"
+                                   aria-hidden="true"></i>
+                                <h3>Location</h3>
+                            </div>
+
+                            <p id="summaryLocation"></p>
+
+                        </div>
+
+                        <div class="summary-item">
+
+                            <div class="summary-item-heading">
+                                <i class="fa fa-money"
+                                   aria-hidden="true"></i>
+                                <h3>Budget</h3>
+                            </div>
+
+                            <p id="summaryBudget"></p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            </aside>
+
+        </main>
+
+    </div>
+
+    <script src="ai_chat.js?v=summary3"></script>
+
+</body>
+</html>

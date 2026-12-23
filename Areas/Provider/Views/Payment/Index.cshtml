@@ -1,0 +1,94 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <base href="/Provider/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7faf6">
+    <title>Complete Your Subscription | TEAMLY</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
+    <link rel="stylesheet" href="payment.css?v=20261013-1">
+    <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script>
+    <script src="subscription_plans.js?v=cliq2" defer></script>
+    <script src="payment.js?v=cliq2" defer></script>
+<script src="/js/teamly-client.js"></script><link rel="stylesheet" href="/js/jopacc.css?v=1">
+    <script src="/js/jopacc.js?v=1"></script><link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
+</head>
+<body>
+    <script>if (new URLSearchParams(location.search).get("onboarding") === "1") document.body.classList.add("provider-onboarding");</script>
+    <div class="provider-shell">
+        <div class="provider-sidebar-container" id="provider-sidebar-container"></div>
+        <div class="provider-main">
+            <main class="checkout-page">
+                <a class="back-to-plans" href="/Provider/Subscription/Index"><i class="fa fa-arrow-left" aria-hidden="true"></i> Back to plans</a>
+                <header class="checkout-heading provider-banner" data-scene="payment">
+    <base href="/Provider/">
+                    <span class="eyebrow">PROVIDER MEMBERSHIP</span>
+                    <h1>Complete Your Subscription</h1>
+                    <p id="checkout-subtitle">Review your selected subscription.</p>
+                </header>
+
+                <div class="checkout-feedback" id="checkout-feedback" role="status" aria-live="polite" hidden></div>
+                <form id="payment-form" novalidate>
+                    <div class="checkout-layout">
+                        <div class="checkout-main-column">
+                            <section class="selected-plan-card" aria-labelledby="selected-plan-title">
+                                <div class="selected-plan-icon" aria-hidden="true"><i class="fa fa-star-o"></i></div>
+                                <div class="selected-plan-copy">
+                                    <span class="card-eyebrow">YOUR SELECTED PLAN</span>
+                                    <h2 id="selected-plan-title">Professional</h2>
+                                    <p id="selected-plan-description">Designed for active providers who want more opportunities.</p>
+                                </div>
+                                <div class="selected-plan-price">
+                                    <strong id="selected-plan-price">—</strong>
+                                    <span id="selected-plan-billing">Monthly</span>
+                                </div>
+                            </section>
+
+                            <div class="cliq-method">
+                            <i class="fa fa-university" aria-hidden="true"></i>
+                            <div><strong>CliQ via JoPACC</strong>
+                                <p>Sandbox · Review the amount in JOD and confirm a test payment. No funds are transferred.</p>
+                            </div>
+                        </div>
+                        </div>
+
+                        <aside class="checkout-side-column">
+                            <section class="summary-card" aria-labelledby="summary-title">
+                                <div class="summary-heading">
+                                    <div>
+                                        <span class="card-eyebrow">ORDER SUMMARY</span>
+                                        <h2 id="summary-title">Payment Summary</h2>
+                                    </div>
+                                    <span class="summary-icon" aria-hidden="true"><i class="fa fa-file-text-o"></i></span>
+                                </div>
+                                <dl class="summary-lines">
+                                    <div><dt>Plan</dt><dd id="summary-plan">Professional</dd></div>
+                                    <div><dt>Billing</dt><dd id="summary-billing">Monthly</dd></div>
+                                </dl>
+                                <div class="summary-total"><span>Total</span><strong id="summary-total">—</strong></div>
+                                <button class="pay-subscribe-button" type="submit" id="pay-subscribe-button">Review CliQ payment</button>
+                                <a class="cancel-link" href="/Provider/Subscription/Index">Cancel and return to plans</a>
+                            </section>
+
+                            <section class="payment-notice" aria-labelledby="notice-title">
+                                <span class="notice-icon" aria-hidden="true"><i class="fa fa-info-circle"></i></span>
+                                <div>
+                                    <h2 id="notice-title">Before you continue</h2>
+                                    <p id="subscription-activation-note">A successful test activates the plan for one month in this development workspace.</p>
+                                </div>
+                            </section>
+                        </aside>
+                    </div>
+                </form>
+                <footer class="checkout-footer">&copy; TEAMLY · Provider workspace</footer>
+            </main>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,609 @@
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap');
+
+/* =====================================
+   TEAMLY - GLOBAL STYLES
+   Shared across all pages
+===================================== */
+
+/* 1. COLORS AND VARIABLES */
+
+:root {
+    --heading-font: 'Caveat', 'Segoe Print', cursive;
+    /* Brand Colors */
+    --primary: #A8C9A5;
+    --primary-dark: #6F9B73;
+    --primary-deep: #355E3B;
+    --primary-light: #EAF4E8;
+    --action-button-gradient: linear-gradient(135deg, rgba(111, 155, 115, 0.96), rgba(53, 94, 59, 0.96));
+    --action-button-gradient-hover: linear-gradient(135deg, #6F9B73, #355E3B);
+
+    /* Backgrounds */
+    --bg: #FAFCF9;
+    --bg-secondary: #F3F7F2;
+    --white: #FFFFFF;
+
+    /* Text */
+    --text: #26332A;
+    --text-secondary: #6B756D;
+    --text-light: #8A948B;
+
+    /* Borders */
+    --border: #DCE8DB;
+
+    /* Status Colors */
+    --success: #6F9B73;
+    --success-bg: #EAF4E8;
+
+    --pending: #D9A441;
+    --pending-bg: #FFF5D9;
+
+    --error: #D96C6C;
+    --error-bg: #FCEAEA;
+
+    --info: #6C94B8;
+    --info-bg: #EAF2FA;
+
+    /* Typography */
+    --font-family: Arial, Helvetica, sans-serif;
+
+    --font-xs: 12px;
+    --font-sm: 14px;
+    --font-md: 16px;
+    --font-lg: 20px;
+    --font-xl: 28px;
+    --font-2xl: 36px;
+
+    /* Border Radius */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+    --radius-xl: 28px;
+    --radius-full: 999px;
+
+    /* Shadows */
+    --shadow-sm: 0 2px 8px rgba(38, 51, 42, 0.05);
+    --shadow-md: 0 6px 20px rgba(38, 51, 42, 0.08);
+    --shadow-lg: 0 12px 32px rgba(38, 51, 42, 0.10);
+
+    /* Spacing */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+
+    /* Layout */
+    --navbar-height: 76px;
+    --sidebar-width: 250px;
+
+    /* Transitions */
+    --transition: 0.3s ease;
+}
+
+
+/* 2. RESET */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: var(--font-family);
+    font-size: var(--font-md);
+    line-height: 1.6;
+    color: var(--text);
+    background-color: var(--bg);
+}
+
+img {
+    max-width: 100%;
+    display: block;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input[type="button"]:focus-visible,
+input[type="submit"]:focus-visible,
+input[type="reset"]:focus-visible,
+[role="button"]:focus-visible {
+    outline: 3px solid rgba(111, 155, 115, 0.48);
+    outline-offset: 3px;
+}
+
+button:disabled,
+input[type="button"]:disabled,
+input[type="submit"]:disabled,
+input[type="reset"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    button:not(:disabled):hover,
+    input[type="button"]:not(:disabled):hover,
+    input[type="submit"]:not(:disabled):hover,
+    input[type="reset"]:not(:disabled):hover {
+        box-shadow: 0 6px 16px rgba(38, 51, 42, 0.12);
+    }
+}
+
+ul,
+ol {
+    list-style: none;
+}
+
+
+/* 3. TYPOGRAPHY */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    color: var(--text);
+    line-height: 1.3;
+    font-weight: 700;
+}
+
+h1 {
+    font-size: var(--font-2xl);
+}
+
+h2 {
+    color: var(--primary-deep) !important;
+    font-family: var(--heading-font) !important;
+    font-size: clamp(2.8rem, 5vw, 3.8rem);
+    font-weight: 700;
+    letter-spacing: .005em;
+    line-height: 1.12;
+}
+
+.heading-h2 {
+    color: var(--primary-deep) !important;
+    font-family: var(--heading-font) !important;
+    font-size: clamp(2.8rem, 5vw, 3.8rem);
+    font-weight: 700;
+    letter-spacing: .005em;
+    line-height: 1.12;
+}
+
+h3 {
+    font-size: var(--font-lg);
+}
+
+p {
+    color: var(--text-secondary);
+}
+
+.text-primary {
+    color: var(--primary-dark);
+}
+
+.text-secondary {
+    color: var(--text-secondary);
+}
+
+.text-center {
+    text-align: center;
+}
+
+
+/* 4. CONTAINERS */
+
+.container {
+    width: min(1200px, calc(100% - 40px));
+    margin-inline: auto;
+}
+
+.section {
+    padding: var(--space-8) 0;
+}
+
+.section-title {
+    margin-bottom: var(--space-3);
+}
+
+.section-description {
+    max-width: 650px;
+    margin-bottom: var(--space-6);
+}
+
+
+/* 5. SHARED BUTTONS */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+
+    padding: 12px 24px;
+
+    border: 1px solid transparent;
+    border-radius: var(--radius-full);
+
+    font-size: var(--font-sm);
+    font-weight: 600;
+
+    min-height: 44px;
+    box-shadow: 0 4px 12px rgba(38, 51, 42, 0.08);
+    transition: background-color var(--transition), color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+.btn-primary {
+    background-color: var(--primary-dark);
+    color: var(--white);
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-deep);
+    box-shadow: 0 8px 20px rgba(53, 94, 59, 0.22);
+    transform: translateY(-2px);
+}
+
+.btn-secondary {
+    background-color: var(--primary-light);
+    color: var(--primary-deep);
+}
+
+.btn-secondary:hover {
+    background-color: var(--primary);
+    box-shadow: 0 8px 20px rgba(53, 94, 59, 0.14);
+    transform: translateY(-2px);
+}
+
+.btn-outline {
+    background-color: transparent;
+    color: var(--primary-deep);
+    border-color: var(--border);
+}
+
+.btn-outline:hover {
+    background-color: var(--primary-light);
+    box-shadow: 0 8px 20px rgba(53, 94, 59, 0.12);
+    transform: translateY(-2px);
+}
+
+.btn-block {
+    width: 100%;
+}
+
+
+/* 6. SHARED CARDS */
+
+.card {
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+    box-shadow: var(--shadow-sm);
+    transition: var(--transition);
+}
+
+.card-hover:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-3px);
+}
+
+.card-title {
+    margin-bottom: var(--space-2);
+}
+
+.card-description {
+    font-size: var(--font-sm);
+}
+
+
+/* 7. FORMS */
+
+.form-group {
+    margin-bottom: var(--space-4);
+}
+
+.form-label {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-size: var(--font-sm);
+    font-weight: 600;
+    color: var(--text);
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px 14px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    background-color: var(--white);
+    color: var(--text);
+
+    outline: none;
+    transition: var(--transition);
+}
+
+.form-control::placeholder {
+    color: var(--text-light);
+}
+
+.form-control:focus {
+    border-color: var(--primary-dark);
+    box-shadow: 0 0 0 3px rgba(168, 201, 165, 0.25);
+}
+
+
+/* 8. STATUS BADGES */
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 5px 12px;
+    border-radius: var(--radius-full);
+
+    font-size: var(--font-xs);
+    font-weight: 600;
+}
+
+.badge-success {
+    background-color: var(--success-bg);
+    color: var(--success);
+}
+
+.badge-pending {
+    background-color: var(--pending-bg);
+    color: var(--pending);
+}
+
+.badge-error {
+    background-color: var(--error-bg);
+    color: var(--error);
+}
+
+.badge-info {
+    background-color: var(--info-bg);
+    color: var(--info);
+}
+
+
+/* 9. AVATARS */
+
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+
+    border-radius: 50%;
+    background-color: var(--primary-light);
+    color: var(--primary-deep);
+
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.avatar-sm {
+    width: 32px;
+    height: 32px;
+    font-size: var(--font-xs);
+}
+
+.avatar-lg {
+    width: 60px;
+    height: 60px;
+    font-size: var(--font-lg);
+}
+
+
+/* 10. SHARED UTILITIES */
+
+.flex {
+    display: flex;
+}
+
+.flex-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.grid {
+    display: grid;
+    gap: var(--space-5);
+}
+
+.hidden {
+    display: none !important;
+}
+
+.w-full {
+    width: 100%;
+}
+
+.mt-4 {
+    margin-top: var(--space-4);
+}
+
+.mb-4 {
+    margin-bottom: var(--space-4);
+}
+
+
+/* 11. RESPONSIVE */
+
+@media (max-width: 768px) {
+    h1 {
+        font-size: 30px;
+    }
+
+    h2 {
+        font-size: 24px;
+    }
+
+    .section {
+        padding: 48px 0;
+    }
+
+    .container {
+        width: calc(100% - 32px);
+    }
+}
+
+/* Keep primary action buttons on the same green gradient as navbar Get Started. */
+:where(
+    .btn-primary:not(.hero-actions .btn),
+    .btn-secondary:not(.hero-actions .btn),
+    .btn-outline:not(.hero-actions .btn),
+    .btn-cta,
+    .about-button,
+    .card-btn,
+    .start-ai-button,
+    .login-button,
+    .reset-submit,
+    .submit-button,
+    .submit-request-btn,
+    .send-button,
+    .search-team-button,
+    .pay-button,
+    .secure-payment-button,
+    .pay-subscribe-button,
+    .profile-button,
+    .primary-button,
+    .secondary-button,
+    .support-chat-btn,
+    .view-request-button,
+    .accept-button,
+    .unlock-button,
+    .project-payment-button,
+    .account-button
+) {
+    background: var(--action-button-gradient) !important;
+    border-color: rgba(255, 255, 255, 0.5) !important;
+    color: #FFFFFF !important;
+}
+
+:where(
+    .btn-primary:not(.hero-actions .btn),
+    .btn-secondary:not(.hero-actions .btn),
+    .btn-outline:not(.hero-actions .btn),
+    .btn-cta,
+    .about-button,
+    .card-btn,
+    .start-ai-button,
+    .login-button,
+    .reset-submit,
+    .submit-button,
+    .submit-request-btn,
+    .send-button,
+    .search-team-button,
+    .pay-button,
+    .secure-payment-button,
+    .pay-subscribe-button,
+    .profile-button,
+    .primary-button,
+    .secondary-button,
+    .support-chat-btn,
+    .view-request-button,
+    .accept-button,
+    .unlock-button,
+    .project-payment-button,
+    .account-button
+):hover {
+    background: var(--action-button-gradient-hover) !important;
+    color: #FFFFFF !important;
+}
+
+/* Show validation and form errors consistently across all pages. */
+:where(
+    .field-error,
+    .login-field-error,
+    .field-validation-error,
+    .validation-summary-errors,
+    .message.error,
+    .message[data-state="error"],
+    .reset-message.error
+) {
+    color: #C34C4C !important;
+}
+
+/* Client headings. Layered priorities override page-specific font shorthands. */
+@layer clientHeadings {
+    main:where(.ai-main, .ai-about-page, .provider-main, .profile-page, .tracking-main,
+            .payments-main, .history, .reviews-main, .notifications-main, .client-profile-main,
+            .settings-layout, .chat-main, .support-page, .flow:has(.tracking-intro, .dispatch-title)) {
+        --client-heading-color: #315a37;
+        --page-title-size: clamp(2.125rem, 1.75rem + 1.35vw, 3rem);
+        --section-title-size: clamp(1.5rem, 1.375rem + .45vw, 1.75rem);
+
+        & :where(h1, h2:not(.sr-only), #booking-options h3, #time-availability-title, .filter-heading h3,
+                .tracking-main h3:not(#providerName), .checkout-guide h3) {
+            color: var(--client-heading-color) !important;
+            font-family: var(--heading-font) !important;
+            font-weight: 700 !important;
+            letter-spacing: .005em !important;
+            font-size: var(--section-title-size) !important;
+            line-height: 1.16 !important;
+        }
+
+        & :is(h1 + p, .welcome-description, .dispatch-title + p, .tracking-intro h1 ~ p) {
+            color: #586b5d !important;
+        }
+
+        & h1 {
+            font-size: var(--page-title-size) !important;
+            line-height: 1.1 !important;
+        }
+
+        & :is(#provider-name, #profileCardName, #projectName) {
+            font-size: clamp(1.8125rem, 1.625rem + .7vw, 2.25rem) !important;
+        }
+
+        & :is(dialog, [role="dialog"]) h2, & :is(.checkout-guide, #booking-options) h3 {
+            font-size: clamp(1.375rem, 1.25rem + .35vw, 1.5625rem) !important;
+        }
+    }
+
+    main.ai-main .welcome-description {
+        font-size: 15px !important;
+        line-height: 1.5 !important;
+    }
+    main.chat-main {
+        --page-title-size: clamp(1.375rem, 1.25rem + .45vw, 1.6875rem);
+        --section-title-size: 1.375rem;
+    }
+}

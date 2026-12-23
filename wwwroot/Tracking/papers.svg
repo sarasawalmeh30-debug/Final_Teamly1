@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 208" fill="none">
+<defs>
+<linearGradient id="green" x2=".85" y2="1"><stop stop-color="#80af80"/><stop offset="1" stop-color="#356746"/></linearGradient>
+<linearGradient id="light" x2="1" y2=".9"><stop stop-color="#f3fae9"/><stop offset="1" stop-color="#b4d6a9"/></linearGradient>
+<linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#ffe5a0"/><stop offset="1" stop-color="#d5a153"/></linearGradient>
+</defs>
+<circle cx="160" cy="102" r="93" fill="#fff" opacity=".64"/>
+<ellipse cx="156" cy="183" rx="123" ry="8" fill="#396a45" opacity=".12"/>
+<path d="M56 58q1 12 12 13-11 1-12 13-1-12-12-13 11-1 12-13m214 44q1 11 11 12-10 1-11 12-1-11-11-12 10-1 11-12" fill="#e4b45f"/>
+<path d="M63 168q-39-4-39-35 29 3 39 35m-6-20q-23-20-11-43 22 10 11 43m208 28q-9-36 25-45-1 28-25 45" fill="#9dc19a"/>
+<g transform="rotate(-7 153 107)">
+<path d="M58 160V73q0-12 12-12h45l16 13h90q11 0 11 11v78q0 13-13 13H73q-15 0-15-16" fill="#295438"/>
+<rect x="85" y="37" width="124" height="132" rx="8" fill="url(#light)" transform="rotate(-7 147 100)"/>
+<rect x="99" y="23" width="120" height="145" rx="9" fill="white" stroke="#c6dec5" stroke-width="2"/>
+<path d="M116 44h42" stroke="#427955" stroke-width="7" stroke-linecap="round"/>
+<path d="M116 61h83m-83 12h70m-70 12h80" stroke="#cde0cc" stroke-width="4" stroke-linecap="round"/>
+<path d="M115 107q25-31 13 2t13-8q-2 13 8 2t7 3l18-1" stroke="#416c50" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M60 164l11-44q2-9 13-9h38l14 12h93q12 0 9 12l-9 34q-2 9-15 9H73q-16 0-13-14" fill="url(#green)"/>
+<path d="M87 135h28" stroke="#b9d6ac" stroke-width="5" stroke-linecap="round"/></g>
+<g transform="rotate(38 231 81)"><rect x="221" y="10" width="19" height="110" rx="8" fill="#244b35"/><path d="M221 32h19v72h-19z" fill="url(#green)"/><path d="M221 25h19v8h-19zm0 79h19l-9 26z" fill="url(#gold)"/><path d="M228 123h6l-3 8z" fill="#254735"/></g>
+<circle cx="216" cy="156" r="26" fill="url(#gold)" stroke="#fff" stroke-width="4"/>
+<path d="m205 156 7 7 14-15" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>

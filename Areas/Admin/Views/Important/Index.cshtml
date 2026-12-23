@@ -1,0 +1,85 @@
+@model List<TEAMLY.Web.Models.Notification>
+@{
+    Layout = "~/Views/Shared/_Workflow.cshtml";
+    ViewData["Title"] = "Important";
+    ViewData["ImportantInbox"] = true;
+    var unread = Model.Count(n => n.ReadAt == null);
+    ViewData["RecordDescription"]="Review agreement issues reported by clients.";
+    ViewData["RecordStats"]=new Dictionary<string,int>{
+        ["All reports"]=Model.Count,
+        ["Unread"]=unread,
+        ["Read"]=Model.Count-unread,
+        ["Reported today"]=Model.Count(n=>n.CreatedAt.AddHours(3).Date==DateTime.UtcNow.AddHours(3).Date)
+    };
+}
+<script src="/admain/important.js" asp-append-version="true" defer></script>
+<section class="clients-card" id="important-inbox" data-latest="@(Model.Count==0?0:Model.Max(n=>n.Id))" data-unread="@unread">
+    <div class="clients-card-head">
+        <div><h2>Client reports</h2><p>Open a report to review the message, agreement and photos.</p></div>
+        <div class="clients-controls">
+            <label class="client-search"><i class="fa fa-search" aria-hidden="true"></i><input type="search" placeholder="Search reports" aria-label="Search reports"></label>
+            <select class="form-control" aria-label="Filter by read status"><option value="">All statuses</option><option>Unread</option><option>Read</option></select>
+        </div>
+    </div>
+    <div class="client-table-wrap">
+    <table class="client-table" aria-label="Client reports">
+        <thead><tr><th>Agreement</th><th>Client</th><th>Provider</th><th>Reported · Amman</th><th>Status</th><th>Manage</th></tr></thead>
+        <tbody>
+    @foreach(var n in Model){
+        var lines = n.Body.Replace("\r\n","\n").Split('\n',3);
+        var parties = lines.Length==3 ? lines[1].Split(" → ",2) : Array.Empty<string>();
+        var structured = parties.Length==2;
+        if(structured){
+            if(string.IsNullOrWhiteSpace(parties[0])) parties[0]="Not provided";
+            if(string.IsNullOrWhiteSpace(parties[1])) parties[1]="Not provided";
+        }
+        var kind = n.Title.Split(" · ",2).Last();
+        var status=n.ReadAt==null?"Unread":"Read";
+        var date=n.CreatedAt.AddHours(3).ToString("dd MMM yyyy · h:mm tt",System.Globalization.CultureInfo.InvariantCulture);
+        <tr data-status="@status">
+            <td><div class="client-name"><span class="client-avatar"><i class="fa fa-file-text-o" aria-hidden="true"></i></span>
+                <span>@kind<small class="client-id"><bdi>@(structured?lines[0]:$"Report #{n.Id}")</bdi></small></span></div></td>
+            <td><bdi>@(structured?parties[0]:"—")</bdi></td>
+            <td><bdi>@(structured?parties[1]:"—")</bdi></td>
+            <td>@date</td>
+            <td><span class="client-status @(n.ReadAt==null?"fresh":"")">@status</span></td>
+            <td>
+                <button class="client-action primary" type="button" aria-haspopup="dialog" aria-controls="report-@n.Id" aria-label="Details for report @n.Id">Details</button>
+                <dialog class="client-modal-card" id="report-@n.Id" aria-labelledby="report-title-@n.Id">
+                    <div class="client-modal-head">
+                        <div><p class="eyebrow">REPORT #@n.Id · @status</p><h2 id="report-title-@n.Id">@kind</h2></div>
+                        <form method="dialog"><button class="modal-close" aria-label="Close">×</button></form>
+                    </div>
+                    <div class="client-detail-content">
+                        <div class="detail-section">
+                            <h3>@date Amman</h3>
+            @if(structured){
+                <dl class="detail-facts">
+                    <div><dt><i class="fa fa-folder-open-o"></i> Project</dt><dd dir="auto">@lines[0]</dd></div>
+                    <div><dt><i class="fa fa-user-o"></i> Client</dt><dd dir="auto">@parties[0]</dd></div>
+                    <div><dt><i class="fa fa-briefcase"></i> Provider</dt><dd dir="auto">@parties[1]</dd></div>
+                </dl>
+            }
+                        </div>
+                        <div class="detail-section">
+                            <h3>Client's message</h3>
+                            <p dir="auto">@(structured?lines[2]:n.Body)</p>
+                        </div>
+                        <div class="report-actions">
+                            <a class="client-action primary" aria-haspopup="dialog" href="@n.Link">Review agreement</a>
+                            <a class="client-action" aria-haspopup="dialog" data-panel="activity" href="@(n.Link?.Split('?')[0])#evidence">Activity &amp; photos</a>
+                            @if(n.ReadAt==null){
+                                <form method="post" asp-action="Read" asp-route-id="@n.Id"><button class="client-action"><i class="fa fa-check"></i> Mark as read</button></form>
+                            }
+                        </div>
+                    </div>
+                </dialog>
+            </td>
+        </tr>
+    }
+        </tbody>
+    </table>
+    </div>
+    <div class="clients-empty" hidden="@(Model.Count>0)">@(Model.Count==0?"No reports yet. New reports will appear automatically.":"No matching reports.")</div>
+    <p class="clients-count" aria-live="polite"></p>
+</section>

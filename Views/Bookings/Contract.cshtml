@@ -1,0 +1,102 @@
+@using TEAMLY.Web.Services
+@model Agreement
+@{
+    Layout="~/Views/Shared/_Workflow.cshtml";
+    ViewData["Title"]=$"{Model.Kind} · #{Model.BookingId} / {Model.Version}";
+    ViewData["ContractCopy"]=true;
+    var b=Model.Booking;
+    var r=b.Request;
+    var t=b.Terms;
+    var images=(ILookup<int,int>)ViewBag.Photos;
+    var active=b.PendingSignature()?.Id==Model.Id;
+    var status=Model.ClientSignature!=null?"Signed":Model.Objection!=null?"Problem reported":active?"Awaiting client signature":"Unsigned earlier version";
+    var reported=Model.ClientSignature==null && Model.Objection!=null;
+    string Stamp(DateTime at) => at.AddHours(3).ToString("dd MMM yyyy · h:mm tt",System.Globalization.CultureInfo.InvariantCulture);
+    string Money(decimal value) => value.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)+" JOD";
+    var mode=b.Mode switch { FulfillmentType.ServiceOnly=>"Service only", FulfillmentType.DeliveryOnly=>"Delivery", _=>"Delivery & return" };
+}
+<div class="contract-copy">
+    <div class="copy-tools">
+        <a href="/Bookings/Details/@b.Id">← Back to booking</a>
+        <button type="button" onclick="window.print()"><i class="fa fa-print" aria-hidden="true"></i> Print / Save PDF</button>
+    </div>
+    <article class="sheet">
+        <header>
+            <div><small><i class="fa fa-file-text-o" aria-hidden="true"></i> BOOKING #@b.Id &nbsp; / &nbsp; VERSION @Model.Version</small>
+                <h1>@Model.Kind</h1><bdi>@r.Project.Name</bdi> · <bdi>@t.Service</bdi>
+            </div>
+            <a class="pill @(reported?"copy-reported":Model.ClientSignature==null?"waiting":"")" href="#signatures"><i class="fa @(reported?"fa-exclamation-circle":Model.ClientSignature==null?"fa-clock-o":"fa-check-circle")" aria-hidden="true"></i> @status ↓</a>
+        </header>
+        <div class="document-body">
+        <section class="copy-service">
+            <h2><i class="fa fa-calendar-o" aria-hidden="true"></i> Service details</h2>
+            <dl class="copy-grid">
+                <div><dt>Provider</dt><dd><bdi>@r.Provider.DisplayBusinessName</bdi></dd></div>
+                <div><dt>Client</dt><dd><bdi>@r.Project.Client.DisplayName</bdi></dd></div>
+                <div><dt>Starts · Amman</dt><dd>@Stamp(b.Starts)</dd></div>
+                <div><dt>Ends · Amman</dt><dd>@Stamp(b.Ends)</dd></div>
+                <div><dt>Location</dt><dd dir="auto">@b.Location</dd></div>
+                <div><dt>Fulfillment</dt><dd>@mode</dd></div>
+                @if(!string.IsNullOrWhiteSpace(b.Notes)){<div class="copy-notes"><dt>Booking notes</dt><dd dir="auto">@b.Notes</dd></div>}
+            </dl>
+        </section>
+        <section>
+            <h2><i class="fa fa-list-ul" aria-hidden="true"></i> Terms &amp; conditions</h2>
+            <dl class="copy-grid policy-list">
+                @foreach(var (label,value) in new[]{("Scope",t.Description),("Cancellation",t.Cancellation),("Refunds",t.Refund),("Delivery",t.Delivery),("Returns",t.Returns),("Care",t.Care),("Late fees",t.Late),("Notes",t.Notes)}){
+                    if(!string.IsNullOrWhiteSpace(value)){<div><dt>@label</dt><dd dir="auto">@value</dd></div>}
+                }
+            </dl>
+            @foreach(var rule in t.Rules){
+                <p><strong><bdi>@rule.Item</bdi> · <bdi>@rule.Damage</bdi></strong> · <bdi>@rule.Description</bdi> · @Money(rule.Fee) per unit (max @rule.Quantity)</p>
+            }
+            <details open="@(Model.Kind!="Booking agreement")"><summary>Original agreement text</summary><p class="lines">@Model.Details</p></details>
+        </section>
+        </div>
+        <div class="document-side">
+        <section class="pricing">
+            <h2><i class="fa fa-credit-card" aria-hidden="true"></i> Service price</h2>
+            <dl class="copy-prices">
+                <div><dt>Quantity × unit price</dt><dd>@r.PackageCount × @Money(t.Price)</dd></div>
+                <div><dt>Deposit @(t.Fixed?"(fixed)":"("+t.Deposit.ToString("0.##")+"%)")</dt><dd>@Money(b.Deposit)</dd></div>
+                <div class="price-total"><dt>Service total</dt><dd>@Money(b.Total)</dd></div>
+            </dl>
+            @if(Model.Kind is "Delivery agreement" or "Completion agreement"){
+                <p>Cash on this receipt <strong>@Money(Model.Cash)</strong></p>
+            }
+        </section>
+        <section class="copy-signatures" id="signatures">
+            <h2><i class="fa fa-pencil" aria-hidden="true"></i> Signatures <bdi lang="ar">التوقيعات</bdi></h2>
+            <div class="copy-grid">
+                <div><strong>Provider <bdi lang="ar">مقدم الخدمة</bdi></strong>
+                    <p><bdi>@r.Provider.DisplayBusinessName</bdi></p>
+                    <small>Signed · @Stamp(Model.SignedAt) Amman</small>
+                    <img src="data:image/png;base64,@Convert.ToBase64String(Model.ProviderSignature)" alt="Provider signature">
+                </div>
+                <div class="@(reported?"copy-reported":Model.ClientSignature==null?"unsigned":"")"><strong>Client <bdi lang="ar">العميل</bdi></strong>
+                    <p><bdi>@r.Project.Client.DisplayName</bdi></p>
+                    @if(Model.ClientSignature!=null){
+                        @if(Model.ConfirmedAt is DateTime at){<small>Signed · @Stamp(at) Amman</small>}
+                        <img src="data:image/png;base64,@Convert.ToBase64String(Model.ClientSignature)" alt="Client signature">
+                    } else {
+                        <small>@status</small>
+                        @if(Model.Objection!=null){<p dir="auto">@Model.Objection</p>}
+                        else if(active && User.IsInRole("Client")){<a class="go" href="/Bookings/Details/@b.Id#signature-form">Review &amp; sign →</a>}
+                    }
+                </div>
+            </div>
+        </section>
+        </div>
+        <section class="copy-history">
+            <h2><i class="fa fa-history" aria-hidden="true"></i> Activity &amp; evidence</h2>
+            <ol>
+            @foreach(var e in b.Events.Where(e=>e.Version<=Model.Version).OrderBy(e=>e.Version)){
+                <li><strong>@(e.Action=="Object"?"Client reported a problem":e.Action)</strong><small>@Stamp(e.At) Amman</small>
+                    @if(!string.IsNullOrWhiteSpace(e.Note)){<p class="lines" dir="auto">@e.Note</p>}
+                    @foreach(var id in images[e.Id]){<img class="proof" src="/Bookings/Proof/@id" alt="Evidence">}
+                </li>
+            }
+            </ol>
+        </section>
+    </article>
+</div>

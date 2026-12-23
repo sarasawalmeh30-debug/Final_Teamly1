@@ -1,0 +1,281 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <base href="/chat_butween_Them/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TEAMLY | Group Chat</title>
+
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="/chat_butween_them/chat.css" asp-append-version="true">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<script src="/js/teamly-client.js"></script>
+</head>
+
+<body>
+
+<div class="chat-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <div id="sidebar-container"></div>
+
+
+    <!-- MAIN CHAT -->
+    <main class="chat-main">
+
+        <!-- Chat Header -->
+        <header class="chat-header">
+    <base href="/chat_butween_Them/">
+
+            <div class="group-info">
+
+                <div class="group-avatar">
+                    <i class="fa fa-users"></i>
+                </div>
+
+                <div>
+                    <h1 id="conversation-title">Project Chat</h1>
+                    <p id="conversation-subtitle">Conversations with your providers</p>
+                </div>
+
+            </div>
+
+            <div class="chat-header-actions">
+
+                <button class="header-action circle-action zoom-action"
+                        id="zoom-button"
+                        type="button"
+                        title="Start Zoom Meeting"
+                        aria-label="Start Zoom Meeting">
+
+                    <i class="fa fa-video-camera" aria-hidden="true"></i>
+
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <!-- Messages -->
+        <section class="messages-area" id="messages-area">
+
+        </section>
+
+
+        <!-- Message Limit -->
+        <div class="usage-container">
+
+            <div class="usage-info">
+                <span id="usage-text">Your free messages</span>
+                <span id="usage-count">0 / 4</span>
+            </div>
+
+            <div class="usage-track">
+                <div class="usage-progress" id="usage-progress"></div>
+            </div>
+
+        </div>
+
+
+        <!-- Composer -->
+        <form class="message-composer" id="message-form">
+
+            <div class="composer-pill">
+
+            <button type="button"
+                    class="attach-button"
+                    id="attach-button"
+                    title="Attach an image">
+
+                <i class="fa fa-plus"></i>
+
+            </button>
+
+            <input type="file"
+                   id="image-input"
+                   accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
+                   hidden>
+
+            <div class="message-input-wrapper">
+
+                <textarea
+                    id="message-input"
+                    placeholder="Write your message..."
+                    rows="1"
+                    maxlength="250"
+                    aria-label="Write your message"></textarea>
+
+                <span id="character-count">0 / 250</span>
+
+            </div>
+
+            <button type="submit"
+                    class="send-button"
+                    id="send-button"
+                    title="Send message">
+
+                <i class="fa fa-paper-plane"></i>
+
+            </button>
+
+            </div>
+
+        </form>
+
+
+        <!-- Payment Prompt -->
+        <div class="payment-prompt" id="payment-prompt" hidden>
+
+            <div class="payment-prompt-icon">
+                <i class="fa fa-lock"></i>
+            </div>
+
+            <div class="payment-prompt-text">
+
+                <strong>You've used all your free messages</strong>
+
+                <p>
+                    Upgrade your plan to continue chatting with your team.
+                </p>
+
+            </div>
+
+            <button type="button"
+                    id="unlock-chat-button"
+                    class="unlock-button">
+
+                <i class="fa fa-credit-card"></i>
+                Review deposits
+
+            </button>
+
+        </div>
+
+    </main>
+
+
+    <!-- RIGHT PROJECT DETAILS -->
+    <aside class="project-sidebar">
+
+        <section class="conversation-list" aria-labelledby="conversation-list-title" hidden>
+            <div class="conversation-list-heading">
+                <h2 id="conversation-list-title">Conversations</h2>
+                <span>0</span>
+            </div>
+
+            <button type="button" class="conversation-item" data-conversation="template" hidden>
+                <span class="conversation-avatar team-conversation-avatar"><i class="fa fa-users" aria-hidden="true"></i></span>
+                <span class="conversation-copy"><strong>Project</strong><small>Project conversation</small></span>
+                <i class="fa fa-angle-right conversation-arrow" aria-hidden="true"></i>
+            </button>
+        </section>
+
+        <div class="project-details-card" id="project-details-card" hidden>
+
+            <div class="project-heading">
+                <h2 id="details-heading-title">Project Details</h2>
+
+                <span class="project-status">
+                    <i class="fa fa-check-circle"></i>
+                    <span id="details-status-text">Team Confirmed</span>
+                </span>
+            </div>
+
+
+            <div class="project-name-area">
+
+                <div class="project-icon">
+                    <i class="fa fa-heart" id="details-project-icon"></i>
+                </div>
+
+                <div>
+                    <h3 id="details-name">Project</h3>
+                    <p id="details-subtitle"></p>
+                </div>
+
+            </div>
+
+
+            <div class="project-detail-row">
+                <span><i class="fa fa-money"></i> <span id="details-budget-label">Budget</span></span>
+                <strong id="details-budget">—</strong>
+            </div>
+
+            <div class="project-detail-row">
+                <span><i class="fa fa-map-marker"></i> <span id="details-location-label">Location</span></span>
+                <strong id="details-location">—</strong>
+            </div>
+
+            <div class="project-detail-row">
+                <span><i class="fa fa-calendar"></i> <span id="details-date-label">Event Date</span></span>
+                <strong id="details-event-date">—</strong>
+            </div>
+
+
+            <!-- Team Members -->
+            <div class="team-section" id="details-team-section">
+
+                <h3 id="details-members-title">Team Members</h3>
+
+                <div id="details-team-list"></div>
+
+            </div>
+
+
+            <!-- Project State -->
+            <div class="project-state">
+
+                <h3>Project State</h3>
+
+                <div class="state-line">
+                    <span class="state-dot completed"></span>
+
+                    <div>
+                        <strong>Team Confirmed</strong>
+                        <p>All providers have accepted.</p>
+                    </div>
+                </div>
+
+                <div class="state-line">
+                    <span class="state-dot pending"></span>
+
+                    <div>
+                        <strong>Payment</strong>
+                        <p>Review your payment details.</p>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- Payment Link -->
+            <button type="button"
+                    class="project-payment-button"
+                    id="project-payment-button">
+
+                <i class="fa fa-credit-card"></i>
+                View Payment
+
+                <i class="fa fa-arrow-right"></i>
+
+            </button>
+
+
+        </div>
+
+    </aside>
+
+</div>
+
+
+<script src="/chat_butween_them/chat.js" asp-append-version="true"></script>
+
+</body>
+</html>

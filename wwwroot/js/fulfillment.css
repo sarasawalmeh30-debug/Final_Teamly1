@@ -1,0 +1,56 @@
+body:has(.flow.workspace){margin:0;background:#f6f9f5;color:#23372b;font:16px/1.55 "Segoe UI",Tahoma,sans-serif}
+body:has(.flow.workspace) :is(#sidebar-container,#admin-sidebar-container,#provider-sidebar-container){position:fixed;inset:0 auto 0 0;width:260px;z-index:50}
+.flow.workspace{margin-left:260px;padding:clamp(20px,4vw,64px);max-width:1210px}
+.flow.workspace.limited{margin:auto;max-width:900px}
+.flow,.flow *{box-sizing:border-box;overflow-wrap:anywhere}
+.flow h1,.flow h2,.flow h3{font-family:inherit;letter-spacing:-.025em;line-height:1.25;margin:.45em 0;color:#24482e}
+.flow h1{font-size:clamp(26px,3vw,38px)}
+.flow h2{font-size:22px}
+.flow h3{font-size:18px}
+.flow small{color:#536e59}
+.flow a{color:#325e39;font-weight:650}
+.flow-card{background:white;padding:clamp(16px,2vw,30px);border:1px solid #dbe9d9;border-radius:20px;box-shadow:0 10px 34px #27452a08;margin:18px 0}
+.flow .flow-card .flow-card{padding:14px;background:#f7faf6}
+.flow p{line-height:1.6;margin:.65em 0}
+.flow .lines{white-space:pre-wrap}
+.flow article,.flow details{border-top:1px solid #deebde;padding:14px 0}
+.flow summary{cursor:pointer;color:#355e3b;font-weight:700}
+.flow .pill{display:inline-block;background:#e6f2e3;color:#315836;padding:6px 14px;border-radius:20px;font-size:14px;font-weight:700}
+.flow-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px 18px}
+.flow .rule{border-top:1px dashed #acc5a8;padding-block:14px}
+.flow label{display:block;margin-block:10px;font-size:14px;font-weight:600;color:#314737}
+.flow input:not([type=checkbox],[type=hidden]),.flow select,.flow textarea,.flow canvas{display:block;width:100%;background:white;color:#23372b;border:1px solid #c7dac5;border-radius:10px;margin-top:6px;padding:11px;font:inherit;min-height:44px}
+.flow canvas{touch-action:none;max-width:520px;cursor:crosshair;padding:0;background:linear-gradient(white 78%,#d4e2d2 79%,white 80%)}
+.flow button,.flow .go,.flow-signout{cursor:pointer;display:inline-block;border:0;background:#355e3b;color:white;border-radius:11px;padding:12px 20px;font:600 15px/1.4 "Segoe UI",sans-serif;margin:8px 5px 0 0;text-decoration:none}
+.flow button[type=button]{background:#ecf4e9;color:#355e3b}
+.flow button:hover,.flow .go:hover{background:#25492d;color:white}
+.flow button:disabled{opacity:.6}
+.flow [role=alert]{color:#ad3026}
+.flow .proof{height:120px;max-width:100%;border-radius:12px;margin:6px}
+.flow .signature{max-width:100%;width:280px}
+@media(max-width:720px){body:has(.flow.workspace) :is(#sidebar-container,#admin-sidebar-container,#provider-sidebar-container){width:0}.flow.workspace{margin:0;padding:70px 14px 28px}}
+@media print{body:has(.flow.workspace)>*:not(main),.flow button,.flow a:not(:has(img)){display:none!important}.flow.workspace{margin:0;padding:0}.flow-card{border:0;box-shadow:none}.flow .flow-grid,.flow .proof{break-inside:avoid}}
+.contract-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
+.contract-top>:first-child{margin-right:auto}
+.flow .contract-row h3{margin-top:22px}
+.flow .action-needed{background:#fff3d8;color:#84540f}
+.contract-money,.contract-signatures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:14px}
+.contract-money{background:#eff6ec;border-radius:14px;padding:18px;margin:16px 0 8px}
+.contract-money dt,.contract-signatures span{font-size:14px;color:#526853}
+.contract-money dd{margin:2px 0;color:#24482e;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.contract-signatures{border-top:1px solid #dde8db;align-items:center;padding:13px 0}
+@media(max-width:550px){.contract-money{grid-template-columns:1fr 1fr}.contract-signatures{grid-template-columns:1fr;gap:4px}}
+
+.delivery-route{list-style:none;margin:24px 8px;padding:0;color:#687569}
+.delivery-route li{position:relative;border-left:2px solid #dde7db;padding:0 0 20px 24px}
+.delivery-route li:last-child{border-color:transparent;padding-bottom:0}
+.delivery-route li::before{content:"";position:absolute;left:-9px;top:4px;width:12px;height:12px;border-radius:50%;border:2px solid #c5d6c2;background:white;box-sizing:content-box}
+.delivery-route .reached{color:#295c36;border-left-color:#7ca877}
+.delivery-route .reached::before{background:#438354;border-color:#d6ecd5}
+.delivery-route small{display:block}
+
+.flow .check-piece {border:1px solid #d5e6d2;border-radius:16px;padding:16px;min-width:0;margin:18px 0;background:#f8fbf7}
+.flow .check-piece legend {color:#305b38;font-weight:700;padding:0 8px}
+.flow .check-piece label[hidden] {display:none}
+.flow .check-piece output,.flow .inspection-sum {display:block;color:#345f3d;font-weight:650;background:#e9f4e6;border-radius:10px;padding:10px 14px}
+.flow .inspection-report .lines {font-size:15px;color:#38503d}

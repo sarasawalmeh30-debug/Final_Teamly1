@@ -1,0 +1,101 @@
+@model List<TEAMLY.Web.Areas.Client.Controllers.ContractRow>
+@using TEAMLY.Web.Services
+@{
+    Layout = "~/Views/Shared/_Workflow.cshtml";
+    ViewData["Title"] = "Contracts & Signatures";
+    ViewData["ClientTracking"] = "contracts";
+    ViewData["ActionCount"] = Model.Count(r => r.NeedsAction);
+}
+<link rel="stylesheet" href="/Tracking/contracts.css" asp-append-version="true">
+<partial name="~/Views/Shared/_ClientTrackingIntro.cshtml" model="Model.Count" />
+@if (Model.Count > 0)
+{
+    <section class="contract-tools" aria-label="Find agreements" hidden>
+        <div class="contract-filters" role="group" aria-label="Filter bookings">
+            <button type="button" data-filter="all" aria-pressed="true">All <span>@Model.Count</span></button>
+            <button type="button" data-filter="review" aria-pressed="false">Needs my signature <span></span></button>
+            <button type="button" data-filter="waiting" aria-pressed="false">Pending <span></span></button>
+            <button type="button" data-filter="signed" aria-pressed="false">Signed <span></span></button>
+            <button type="button" data-filter="reported" aria-pressed="false">Reported <span></span></button>
+        </div>
+        <label class="contract-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" id="contractQuery" placeholder="Search project or provider" aria-label="Search by project, number or provider">
+        </label>
+    </section>
+    <script defer src="/Tracking/contracts.js" asp-append-version="true"></script>
+    <div class="records-scroll agreement-scroll" role="region" aria-label="Booking agreements" tabindex="0">
+    <table class="client-records agreement-list" aria-label="Contracts and signatures by booking">
+        <colgroup><col><col><col><col><col><col></colgroup>
+        <thead>
+            <tr><th>Project</th><th>Provider</th><th>Latest agreement</th><th>Provider signature</th><th>Your signature</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var row in Model)
+        {
+            var latest = row.Agreements.FirstOrDefault();
+            var state = latest?.Objected == true ? "reported"
+                : row.Booking == null && row.Closed ? "archived"
+                : latest?.ClientSigned != null && row.Booking?.Stage.EndsWith(" agreement") != true ? "signed" : "waiting";
+            <tr data-status="@state" data-review="@(row.Booking?.Stage == "Awaiting client signature" && latest?.Objected != true ? "yes" : "no")" class="contract-@state" data-booking="@row.Booking?.Id" data-version="@row.Booking?.Version">
+                <td data-label="Project">
+                    <strong><bdi>@row.Project</bdi></strong>
+                    <small>Project #@row.ProjectId</small>
+                    @if (row.NeedsAction && row.Booking?.Stage != "Awaiting client signature") { <span class="contract-state waiting">Action needed</span> }
+                </td>
+                <td data-label="Provider">
+                    <bdi>@row.Provider</bdi>
+                    @if (row.Booking != null) { <small><bdi>@row.Booking.Terms.Service</bdi></small> }
+                </td>
+                @if (row.Booking is Booking b)
+                {
+                    var waiting = b.Stage.EndsWith(" agreement");
+                    var action = b.Stage switch {
+                        "Awaiting client signature" => "Review & sign",
+                        "Claim review" => "Review claim",
+                        _ => "Details"
+                    };
+                    <td data-label="Latest agreement">
+                        @if (latest != null)
+                        {
+                            <a href="/Bookings/Details/@b.Id?agreement=@latest.Id">@latest.Kind <span class="version-tag">v@(latest.Version)</span></a>
+                        }
+                        else { <em>Not issued yet</em> }
+                        <small>Service &middot; @b.Starts.AddHours(3).ToString("dd MMM yyyy")</small>
+                        @if (waiting) { <small>Waiting for provider · @b.Stage</small> }
+                    </td>
+                    <td data-label="Provider signature">
+                        @if (latest != null)
+                        {
+                            <span class="contract-state signed">Signed</span>
+                            <small>@latest.ProviderSigned.AddHours(3).ToString("dd MMM yyyy")</small>
+                        }
+                        else { <span class="contract-state waiting">Pending</span> }
+                    </td>
+                    <td data-label="Your signature">
+                        @if (latest?.Objected == true) { <span class="contract-state reported">Problem reported</span> }
+                        else if (latest?.ClientSigned is DateTime signed)
+                        {
+                            <span class="contract-state signed">Signed</span>
+                            <small>@signed.AddHours(3).ToString("dd MMM yyyy")</small>
+                        }
+                        else if (b.Stage == "Awaiting client signature") { <span class="contract-state waiting">Your turn</span> }
+                        else { <span class="agreement-muted">@(latest == null ? "Not ready" : "Unsigned earlier version")</span> }
+                    </td>
+                    <td data-label="Actions">
+                        <a class="record-open" data-panel="@(b.Stage == "Claim review" ? "actions" : "agreements")" href="/Bookings/Details/@b.Id">@action</a>
+                        @if (row.Agreements.Count > 1) { <small>@row.Agreements.Count versions</small> }
+                        @if (b.Due(row.Packages) > 0) { <small><a href="/Client/Payment/Index?projectId=@row.ProjectId#payment-@b.Id">View payment due</a></small> }
+                    </td>
+                }
+                else
+                {
+                    <td colspan="4" data-label="Status">@(row.LegacyPaid ? "Payment recorded under the previous booking system." : row.ProjectClosed ? "Completed before contract tracking." : "Waiting for the provider to prepare the agreement.")</td>
+                }
+            </tr>
+        }
+        </tbody>
+    </table>
+    <p class="contracts-no-results" role="status" hidden>No agreements match these filters.</p>
+    </div>
+}

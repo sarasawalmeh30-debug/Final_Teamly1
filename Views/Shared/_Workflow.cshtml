@@ -1,0 +1,101 @@
+@{
+    var admin = User.IsInRole("Admin");
+    var client = User.IsInRole("Client");
+    var tracking = ViewData["ImportantInbox"] is true || ViewData["ServiceTracking"] != null || ViewData["ClientTracking"] != null;
+    var records = admin && ViewData["RecordStats"] != null;
+    var limited = ViewData["Limited"] is true;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>@ViewData["Title"] · TEAMLY</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="@(admin ? "/admain/admin-sidebar.css" : client ? "/sidebar_client/sidbar.css" : "/Provider/provider_sidebar.css")">
+    <link rel="stylesheet" href="/js/fulfillment.css" id="flow-style" asp-append-version="true">
+    @if (ViewData["ClientTracking"] != null) { <link rel="stylesheet" href="/Tracking/client-records.css" asp-append-version="true"><link rel="stylesheet" href="/Tracking/workspace.css" asp-append-version="true"> }
+    @if (tracking || ViewData["BookingDetails"] != null) { <link rel="stylesheet" href="/js/booking-details.css" asp-append-version="true"> }
+    @if (tracking || ViewData["ContractCopy"] != null) { <link rel="stylesheet" href="/js/contract-copy.css" asp-append-version="true"> }
+    @if (ViewData["ServiceTracking"] != null || ViewData["ImportantInbox"] is true) { <link rel="stylesheet" href="/Tracking/service-tracking.css" asp-append-version="true"> }
+    @if(ViewData["ImportantInbox"] is true){<link rel="stylesheet" href="/admain/important.css" asp-append-version="true">}
+    <script src="/js/teamly-client.js"></script>
+    <script src="/js/fulfillment.js" defer asp-append-version="true"></script>
+    @if(tracking || admin && ViewData["BookingDetails"] is true){
+        <link rel="stylesheet" href="/Tracking/booking-dialog.css" asp-append-version="true">
+    }
+    @if(tracking){
+        <script src="/Tracking/booking-dialog.js" defer asp-append-version="true"></script>
+    }
+    <script src="/js/jopacc.js"></script>
+    <link rel="stylesheet" href="/js/jopacc.css">
+    @if(records){
+        <link rel="stylesheet" href="/admain/clients.css" asp-append-version="true">
+        <link rel="stylesheet" href="/admain/admin-kpi.css" asp-append-version="true">
+        <link rel="stylesheet" href="/admain/records.css" asp-append-version="true">
+    }
+    @if(ViewData["ProviderTerms"] is true || ViewBag.Actor=="Provider"){
+        <link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
+    }
+</head>
+<body class="@(records?"admin-layout":"")">
+@if (limited)
+{
+    <button class="flow-signout" onclick="TEAMLY.signOut().then(()=>location.assign('/Client/Account/Login'))">Sign out</button>
+}
+else if (admin)
+{
+    <div id="admin-sidebar-container" class="@(records?"admin-sidebar-container":"")"></div><script src="/admain/pagination.js" asp-append-version="true"></script><script src="/admain/admin-sidebar.js" asp-append-version="true"></script>
+}
+else if (client)
+{
+    <div id="sidebar-container"></div>
+    <script src="/sidebar_client/sidbar.js"></script>
+    <script>fetch('/sidebar_client/sidbar.html').then(r=>r.text()).then(s=>{
+        const side=document.getElementById('sidebar-container');
+        side.innerHTML=s.replaceAll('../home_page/', '/home_page/').replaceAll('../img/', '/img/');
+        initializeSidebar();
+    });</script>
+}
+else
+{
+    <div id="provider-sidebar-container"></div><script src="/Provider/provider_sidebar.js" asp-append-version="true"></script>
+}
+<main class="@(records?"admin-main clients-main records":limited?"flow workspace limited":"flow workspace")">
+    @if(records){
+        var users = Context.RequestServices.GetService<Microsoft.AspNetCore.Identity.UserManager<AppUser>>();
+        var name = users == null ? null : (await users.GetUserAsync(User))?.DisplayName;
+        if(string.IsNullOrWhiteSpace(name)) name="Admin";
+        <header class="clients-header">
+            <div><a class="back-link" href="/Admin/Dashboard/Index"><i class="fa fa-angle-left"></i> Dashboard</a>
+                <h1>@ViewData["Title"]</h1><p>@ViewData["RecordDescription"]</p></div>
+            <div class="clients-admin"><span class="avatar avatar-sm">@name[..1].ToUpperInvariant()</span>@name</div>
+        </header>
+        <div class="clients-stats tracking-intro">
+            @foreach(var stat in (Dictionary<string,int>)ViewData["RecordStats"]!){
+                <div class="client-stat"><span>@stat.Key</span><strong>@stat.Value</strong></div>
+            }
+        </div>
+    }
+    else if (ViewData["ProviderTerms"] is true) {
+        <header class="provider-banner" data-scene="terms"><h1>Service Terms</h1><p>Set your prices and policies and check their approval status.</p></header>
+    }
+    else if (ViewData["ImportantInbox"] is not true && ViewData["ClientTracking"] == null && ViewData["BookingDetails"] == null && ViewData["ContractCopy"] == null && ViewData["ServiceTracking"] == null) { <h1>@ViewData["Title"]</h1> }
+    @if (TempData["Error"] is string error) { <p role="alert">@error</p> }
+    @RenderBody()
+</main>
+@if(tracking){
+    <dialog class="flow booking-dialog" aria-labelledby="booking-title">
+        <div class="dialog-bar">
+            <button type="button" data-back hidden aria-label="Back">←</button>
+            <strong id="booking-title"></strong>
+            <button type="button" data-close aria-label="Close" autofocus>×</button>
+        </div>
+        <div class="dialog-nav" hidden></div>
+        <div class="dialog-content"></div>
+    </dialog>
+    <div class="booking-feedback" role="status"></div>
+}
+</body>
+</html>

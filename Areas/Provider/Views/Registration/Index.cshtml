@@ -1,0 +1,306 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <base href="/Provider/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#EAF4E8">
+    <title>Provider Registration | TEAMLY</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="Provider_Register.css?v=provider-units-1">
+    <script src="Provider_Register.js?v=swap1" defer></script>
+<script src="/js/teamly-client.js"></script></head>
+<body>
+<main class="provider-register-page">
+    <aside class="brand-panel">
+        <div class="brand-copy">
+            <span class="eyebrow">JOIN OUR COMMUNITY</span>
+            <h1>Share Your Talent<br>with the Right People</h1>
+            <div class="service-card-field" id="serviceOrbit" aria-hidden="true">
+                <div class="service-orbit-stage" id="serviceOrbitStage">
+                    <div class="service-glass-card is-featured" data-service="Photography"><i class="fa fa-camera" aria-hidden="true"></i><span>Photography</span></div>
+                    <div class="service-glass-card" data-service="Videography"><i class="fa fa-video-camera" aria-hidden="true"></i><span>Videography</span></div>
+                    <div class="service-glass-card" data-service="Event Staff"><i class="fa fa-users" aria-hidden="true"></i><span>Event Staff</span></div>
+                    <div class="service-glass-card" data-service="Event Planners"><i class="fa fa-calendar-check-o" aria-hidden="true"></i><span>Event Planners</span></div>
+                    <div class="service-glass-card" data-service="Favors &amp; Gifts"><i class="fa fa-gift" aria-hidden="true"></i><span>Favors &amp; Gifts</span></div>
+                    <div class="service-glass-card" data-service="Decoration"><i class="fa fa-pagelines" aria-hidden="true"></i><span>Decoration</span></div>
+                    <div class="service-glass-card" data-service="Catering"><i class="fa fa-birthday-cake" aria-hidden="true"></i><span>Catering</span></div>
+                    <div class="service-glass-card" data-service="Music &amp; DJ"><i class="fa fa-music" aria-hidden="true"></i><span>Music &amp; DJ</span></div>
+                    <div class="service-glass-card" data-service="Video Editing"><i class="fa fa-film" aria-hidden="true"></i><span>Video Editing</span></div>
+                    <div class="service-glass-card" data-service="Venues &amp; Halls"><i class="fa fa-university" aria-hidden="true"></i><span>Venues &amp; Halls</span></div>
+                    <div class="service-glass-card" data-service="Special Effects"><i class="fa fa-magic" aria-hidden="true"></i><span>Special Effects</span></div>
+                    <div class="service-glass-card company-services-card" id="companyServicesCard" hidden>
+                        <span class="company-services-list" id="companyServicesCardList"></span>
+                    </div>
+                    <div class="service-icon-rain" id="serviceIconRain"></div>
+                </div>
+            </div>
+        </div>
+        <span class="decor decor-one" aria-hidden="true"></span><span class="decor decor-two" aria-hidden="true"></span>
+    </aside>
+
+    <section class="form-panel" aria-labelledby="form-title">
+        <div class="form-shell">
+            <header class="form-heading">
+                <span class="form-eyebrow">PROVIDER REGISTRATION</span>
+                <h2 id="form-title" tabindex="-1">Choose your account type</h2>
+                <p>How will you offer your services on TEAMLY?</p>
+            </header>
+            <div class="registration-type" role="group" aria-label="Choose provider type">
+                <button type="button" class="registration-type-button" id="companyTypeButton" data-registration-type="company">
+                    <svg class="choice-art" viewBox="0 0 136 84" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="68" cy="42" r="40" fill="#e1efdc" stroke="none"/>
+                        <path d="M19 72h98M13 72h1m108 0h1" opacity=".65"/>
+                        <path d="M109 13v10m-5-5h10M26 28v6m-3-3h6" stroke="#be9040"/>
+                        <path d="M41 72V24l35-10v58Z" fill="#fff"/>
+                        <path d="M76 33h20v39H76z" fill="#a7cba5"/>
+                        <path d="M49 31h3m6 0h3m6 0h2M49 40h3m6 0h3m6 0h2M49 49h3m6 0h3m6 0h2M83 41h6m-6 8h6m-6 8h6" stroke-width="3"/>
+                        <path d="M54 72V59h10v13" fill="currentColor"/>
+                        <path d="M31 72v-9m75 9v-8"/><ellipse cx="31" cy="54" rx="6" ry="10" fill="#94bd8f"/><ellipse cx="106" cy="57" rx="6" ry="8" fill="#94bd8f"/>
+                    </svg>
+                    <strong>Register as a Company</strong>
+                    <span>Manage your team and offer multiple services under one business profile.</span>
+                    <b>Continue <i class="fa fa-arrow-right" aria-hidden="true"></i></b>
+                </button>
+                <button type="button" class="registration-type-button" id="individualTypeButton" data-registration-type="individual">
+                    <svg class="choice-art" viewBox="0 0 136 84" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="68" cy="42" r="40" fill="#e1efdc" stroke="none"/>
+                        <path d="M19 72h98M13 72h1m108 0h1" opacity=".65"/>
+                        <path d="M109 13v10m-5-5h10M26 28v6m-3-3h6" stroke="#be9040"/>
+                        <circle cx="65" cy="32" r="15" fill="#fff"/>
+                        <path d="M36 72c0-15 12-23 29-23s29 8 29 23Z" fill="#a7cba5"/>
+                        <path d="m55 51 10 11 10-11" fill="#fff"/>
+                        <circle cx="91" cy="57" r="15" fill="#fff"/>
+                        <path d="m91 48 2.6 5.6 6.2.7-4.6 4.2 1.3 6-5.5-3-5.5 3 1.3-6-4.6-4.2 6.2-.7Z" fill="#d7ac55" stroke="#b88a32" stroke-width="1.3"/>
+                    </svg>
+                    <strong>Register as an Individual</strong>
+                    <span>Show your work and take bookings directly from clients.</span>
+                    <b>Continue <i class="fa fa-arrow-right" aria-hidden="true"></i></b>
+                </button>
+            </div>
+            <ol class="registration-steps" aria-label="Registration progress" hidden>
+                <li>Account</li><li>Pricing</li><li>Services</li><li>Portfolio</li><li>Terms</li>
+            </ol>
+            <div id="individualRegistration" class="registration-panel" hidden>
+            <form id="providerRegisterForm" novalidate>
+                <div class="field-grid wizard-page">
+                    <div class="form-stage-heading"><span class="stage-number">01</span><div><h3>Account details</h3><p>Your name and contact information</p></div></div>
+                    <div class="field">
+                        <label for="fullName">Full Name</label>
+                        <div class="input-wrap"><i class="fa fa-user-o" aria-hidden="true"></i><input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Your full name" required aria-describedby="fullNameError"></div>
+                        <small class="field-error" id="fullNameError"></small>
+                    </div>
+                    <div class="field">
+                        <label for="email">Email Address</label>
+                        <div class="input-wrap"><i class="fa fa-envelope-o" aria-hidden="true"></i><input id="email" name="email" type="email" autocomplete="email" placeholder="you@@example.com" required aria-describedby="emailError"></div>
+                        <small class="field-error" id="emailError"></small>
+                    </div>
+                    <div class="field">
+                        <label for="providerPhone">Phone Number</label>
+                        <div class="input-wrap"><i class="fa fa-phone" aria-hidden="true"></i><input id="providerPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. +962 7X XXX XXXX" required aria-describedby="providerPhoneError"></div>
+                        <small class="pricing-help">One phone number can be used for one provider account only.</small>
+                        <small class="field-error" id="providerPhoneError"></small>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <div class="input-wrap"><i class="fa fa-lock" aria-hidden="true"></i><input id="password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required aria-describedby="passwordError"></div>
+                        <small class="field-error" id="passwordError"></small>
+                    </div>
+                    <div class="field">
+                        <label for="confirmPassword">Confirm Password</label>
+                        <div class="input-wrap"><i class="fa fa-lock" aria-hidden="true"></i><input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter your password again" required aria-describedby="confirmPasswordError"></div>
+                        <small class="field-error" id="confirmPasswordError"></small>
+                    </div>
+                    </div>
+                <div class="field-grid wizard-page" hidden>
+                    <div class="form-stage-heading"><span class="stage-number">02</span><div><h3>Pricing</h3><p>Set a clear starting rate for your service</p></div></div>
+                    <div class="field">
+                        <label for="pricingUnit">This price is for</label>
+                        <div class="input-wrap select-wrap"><i class="fa fa-tag" aria-hidden="true"></i><select id="pricingUnit" name="pricingUnit" required><option value="">Choose a pricing unit</option><option value="hour">Per hour</option><option value="photo">Per photo</option><option value="video">Per finished video</option><option value="favor">Per favor / giveaway</option><option value="item">Per item</option><option value="package">Per package</option></select><i class="fa fa-angle-down select-caret" aria-hidden="true"></i></div>
+                        <small class="pricing-help">Choose what one price unit means. For example, 30 JOD per hour.</small><small class="field-error" id="pricingUnitError"></small>
+                    </div>
+                    <div class="field">
+                        <label for="pricingQuantity">Quantity covered by this price</label>
+                        <div class="input-wrap"><i class="fa fa-cubes" aria-hidden="true"></i><input id="pricingQuantity" type="number" min="1" step="1" value="1" required></div>
+                        <small class="pricing-help">Example: enter 50 for 10 JOD per 50 favors.</small><small class="field-error" id="pricingQuantityError"></small>
+                    </div>
+                    <div class="field">
+                        <label for="startingPrice">Starting Price (JOD)</label>
+                        <div class="input-wrap"><i class="fa fa-money" aria-hidden="true"></i><input id="startingPrice" name="startingPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Price for the selected unit and quantity" required aria-describedby="startingPriceError"></div>
+                        <small class="pricing-help">Enter the starting amount for the unit and quantity above. For example, 30 JOD per hour or 10 JOD per 50 favors.</small>
+                        <small class="field-error" id="startingPriceError"></small>
+                    </div>
+                </div>
+
+                <div class="wizard-page" hidden>
+                <div class="form-stage-heading standalone-stage"><span class="stage-number">03</span><div><h3>Your service</h3><p>Tell clients what you offer and where you work</p></div></div>
+                <div class="field service-field">
+                    <label for="service">Service Offered</label>
+                    <div class="input-wrap select-wrap"><i class="fa fa-briefcase" aria-hidden="true"></i><select id="service" name="service" required aria-describedby="serviceError"><option value="">Choose your service</option><option>Photography</option><option>Videography</option><option>Event Staff</option><option>Event Planners</option><option>Favors &amp; Gifts</option><option>Decoration</option><option>Catering</option><option>Music &amp; DJ</option><option>Video Editing</option><option>Venues &amp; Halls</option><option>Special Effects</option></select><i class="fa fa-angle-down select-caret" aria-hidden="true"></i></div>
+                    <small class="field-error" id="serviceError"></small>
+                </div>
+                <div class="field service-field">
+                    <label for="providerLocation">Service Location(s)</label>
+                    <div class="input-wrap"><i class="fa fa-map-marker" aria-hidden="true"></i><input id="providerLocation" name="location" type="text" autocomplete="address-level2" placeholder="Type your service location(s)" required aria-describedby="providerLocationHint providerLocationError"></div>
+                    <small class="location-hint" id="providerLocationHint">Enter one or more cities, separated by commas.</small>
+                    <small class="field-error" id="providerLocationError"></small>
+                </div>
+
+                </div>
+                <section hidden class="wizard-page portfolio-section" aria-labelledby="portfolio-title">
+                    <div class="section-title"><div><h3 id="portfolio-title">Your portfolio</h3><p>Add at least one photo of your work. A video is optional.</p></div><span class="section-mark"><i class="fa fa-folder-open-o" aria-hidden="true"></i></span></div>
+                    <div class="portfolio-grid">
+                        <div class="field photo-field">
+                            <label for="photos">Upload Photos of Your Work <span class="required-mark">*</span></label>
+                            <div class="media-upload-frame">
+                            <label class="upload-zone" for="photos" id="dropZone" tabindex="0">
+                                <span class="upload-icon"><i class="fa fa-cloud-upload" aria-hidden="true"></i></span>
+                                <span class="upload-title">Drop your photos here</span>
+                                <span class="upload-hint">or <span class="browse-link">browse files</span></span>
+                                <span class="upload-formats">JPG, JPEG, PNG or WEBP · Up to 10 MB each</span>
+                            </label>
+                            <div class="preview-grid" id="photoPreviews" aria-live="polite"></div>
+                            </div>
+                            <input class="visually-hidden" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photosError">
+                            <small class="field-error" id="photosError"></small>
+                        </div>
+                        <div class="field video-field">
+                            <label for="videoFile">Upload a Video <span class="optional">Optional</span></label>
+                            <input class="visually-hidden" id="videoFile" name="videoFile" type="file" accept="video/mp4,video/quicktime,video/webm" aria-describedby="videoFileError">
+                            <div class="media-upload-frame video-upload-frame">
+                            <label class="upload-zone video-upload-zone" for="videoFile" id="videoDropZone" tabindex="0" role="button" aria-label="Drop your video here or browse files">
+                                <span class="upload-icon"><i class="fa fa-video-camera" aria-hidden="true"></i></span>
+                                <span class="upload-title">Drop your video here or <span class="browse-link">browse files</span></span>
+                                <span class="upload-formats">MP4, MOV, WEBM · Up to 50 MB</span>
+                            </label>
+                            <div class="selected-video" id="selectedVideo" hidden>
+                                <span class="selected-video-name" id="selectedVideoName"></span>
+                                <button class="remove-video" id="removeVideo" type="button" aria-label="Remove selected video"><i class="fa fa-times" aria-hidden="true"></i></button>
+                            </div>
+                            </div>
+                            <small class="field-error" id="videoFileError" aria-live="polite"></small>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="wizard-page wizard-terms" hidden>
+                    <div class="form-stage-heading"><span class="stage-number">05</span><div><h3>Service terms</h3><p>Set your deposit, policies and compensation conditions.</p></div></div>
+                    <div data-service-terms></div>
+                </div>
+                <div class="wizard-actions">
+                    <button type="button" class="wizard-back"><i class="fa fa-angle-left"></i> Back</button>
+                    <button class="submit-button" type="submit">Create Provider Account <i class="fa fa-arrow-right" aria-hidden="true"></i></button>
+                </div>
+                <p class="terms-note" hidden>By creating an account, you agree to TEAMLY's <a href="/Client/Settings/Index?role=provider&amp;view=terms&amp;from=provider-register">Terms &amp; Conditions</a> and <a href="/Client/Settings/Index?role=provider&amp;view=privacy&amp;from=provider-register">Privacy Policy</a>.</p>
+                <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+            </form>
+            </div>
+
+            <form id="companyRegistration" class="registration-panel company-registration" aria-labelledby="form-title" novalidate hidden>
+                
+                <div class="field-grid wizard-page">
+                    <div class="form-stage-heading"><span class="stage-number">01</span><div><h3>Company details</h3><p>Business and representative contact information</p></div></div>
+                    <div class="field"><label for="companyName">Company Name</label><div class="input-wrap"><i class="fa fa-building-o" aria-hidden="true"></i><input id="companyName" type="text" autocomplete="organization" placeholder="Your company name" aria-describedby="companyNameError"></div><small class="field-error" id="companyNameError"></small></div>
+                    <div class="field"><label for="companyRepresentative">Authorized Representative</label><div class="input-wrap"><i class="fa fa-user-o" aria-hidden="true"></i><input id="companyRepresentative" type="text" autocomplete="name" placeholder="Representative's full name" aria-describedby="companyRepresentativeError"></div><small class="field-error" id="companyRepresentativeError"></small></div>
+                    <div class="field"><label for="companyEmail">Business Email Address</label><div class="input-wrap"><i class="fa fa-envelope-o" aria-hidden="true"></i><input id="companyEmail" type="email" autocomplete="email" placeholder="you@@company.com" aria-describedby="companyEmailError"></div><small class="field-error" id="companyEmailError"></small></div>
+                    <div class="field"><label for="companyPhone">Phone Number</label><div class="input-wrap"><i class="fa fa-phone" aria-hidden="true"></i><input id="companyPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. +962 7X XXX XXXX" aria-describedby="companyPhoneError"></div><small class="pricing-help">One phone number can be used for one provider account only.</small><small class="field-error" id="companyPhoneError"></small></div>
+                    <div class="field"><label for="companyPassword">Password</label><div class="input-wrap"><i class="fa fa-lock" aria-hidden="true"></i><input id="companyPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters" aria-describedby="companyPasswordError"></div><small class="field-error" id="companyPasswordError"></small></div>
+                    <div class="field"><label for="companyConfirmPassword">Confirm Password</label><div class="input-wrap"><i class="fa fa-lock" aria-hidden="true"></i><input id="companyConfirmPassword" type="password" autocomplete="new-password" placeholder="Enter your password again" aria-describedby="companyConfirmPasswordError"></div><small class="field-error" id="companyConfirmPasswordError"></small></div>
+                    </div>
+                <div class="field-grid wizard-page" hidden>
+                    <div class="form-stage-heading"><span class="stage-number">02</span><div><h3>Pricing</h3><p>Set the unit, quantity, and starting amount</p></div></div>
+                    <div class="field"><label for="companyPricingUnit">This price is for</label><div class="input-wrap select-wrap"><i class="fa fa-tag" aria-hidden="true"></i><select id="companyPricingUnit" required><option value="">Choose a pricing unit</option><option value="hour">Per hour</option><option value="photo">Per photo</option><option value="video">Per finished video</option><option value="favor">Per favor / giveaway</option><option value="item">Per item</option><option value="package">Per package</option></select><i class="fa fa-angle-down select-caret" aria-hidden="true"></i></div><small class="pricing-help">Example: 30 JOD per hour, or 10 JOD per 50 favors.</small><small class="field-error" id="companyPricingUnitError"></small></div>
+                    <div class="field"><label for="companyPricingQuantity">Quantity covered by this price</label><div class="input-wrap"><i class="fa fa-cubes" aria-hidden="true"></i><input id="companyPricingQuantity" type="number" min="1" step="1" value="1" required></div><small class="pricing-help">Enter how many hours, photos, videos, favors, items, or packages the price covers.</small><small class="field-error" id="companyPricingQuantityError"></small></div>
+                    <div class="field"><label for="companyStartingPrice">Starting Price (JOD)</label><div class="input-wrap"><i class="fa fa-money" aria-hidden="true"></i><input id="companyStartingPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Price for the selected unit and quantity" aria-describedby="companyStartingPriceError"></div><small class="pricing-help">Enter the starting amount for the unit and quantity above. For example, 30 JOD per hour or 10 JOD per 50 favors.</small><small class="field-error" id="companyStartingPriceError"></small></div>
+                </div>
+                <div class="wizard-page" hidden>
+                <div class="form-stage-heading standalone-stage"><span class="stage-number">03</span><div><h3>Services &amp; introduction</h3><p>Choose everything your company provides</p></div></div>
+                <div class="field company-services">
+                    <label>Main Service Offered</label>
+                    <div class="company-service-dropdown" id="companyServiceDropdown">
+                        <button class="company-service-trigger" id="companyServiceTrigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="companyServiceMenu">
+                            <i class="fa fa-briefcase" aria-hidden="true"></i>
+                            <span id="companyServiceSelection">Choose your services</span>
+                            <i class="fa fa-angle-down company-service-caret" aria-hidden="true"></i>
+                        </button>
+                        <div class="company-service-menu" id="companyServiceMenu" role="group" aria-label="Main services offered" hidden>
+                            <label><input type="checkbox" name="companyServices" value="Photography"> Photography</label>
+                            <label><input type="checkbox" name="companyServices" value="Videography"> Videography</label>
+                            <label><input type="checkbox" name="companyServices" value="Event Staff"> Event Staff</label>
+                            <label><input type="checkbox" name="companyServices" value="Event Planners"> Event Planners</label>
+                            <label><input type="checkbox" name="companyServices" value="Favors & Gifts"> Favors &amp; Gifts</label>
+                            <label><input type="checkbox" name="companyServices" value="Decoration"> Decoration</label>
+                            <label><input type="checkbox" name="companyServices" value="Catering"> Catering</label>
+                            <label><input type="checkbox" name="companyServices" value="Music & DJ"> Music &amp; DJ</label>
+                            <label><input type="checkbox" name="companyServices" value="Video Editing"> Video Editing</label>
+                            <label><input type="checkbox" name="companyServices" value="Venues & Halls"> Venues &amp; Halls</label>
+                            <label><input type="checkbox" name="companyServices" value="Special Effects"> Special Effects</label>
+                        </div>
+                    </div>
+                    <small class="company-service-hint" id="companyServiceHint">Choose one or more services.</small>
+                </div>
+                    <div class="field service-field"><label for="companyLocation">Service Location(s)</label><div class="input-wrap"><i class="fa fa-map-marker" aria-hidden="true"></i><input id="companyLocation" name="companyLocation" type="text" autocomplete="address-level2" placeholder="Type your service location(s)" required aria-describedby="companyLocationHint companyLocationError"></div><small class="location-hint" id="companyLocationHint">Enter one or more cities, separated by commas.</small><small class="field-error" id="companyLocationError"></small></div>
+                <div class="field company-description-field">
+                    <label for="companyDescription">Company Description</label>
+                    <textarea id="companyDescription" rows="4" placeholder="Tell clients about your company and what makes your services special."></textarea>
+                    <small class="field-error" id="companyDescriptionError"></small>
+                </div>
+                </div>
+                <section hidden class="wizard-page company-portfolio" aria-labelledby="company-portfolio-title">
+                    <div class="section-title"><div><h3 id="company-portfolio-title">Company Portfolio</h3><p>Add at least one photo of your company’s work. A video is optional.</p></div><span class="section-mark"><i class="fa fa-folder-open-o" aria-hidden="true"></i></span></div>
+                    <div class="company-portfolio-grid">
+                        <div class="field company-portfolio-field">
+                            <label for="companyPortfolioPhotos">Upload Portfolio Photos <span class="required-mark">*</span></label>
+                            <div class="media-upload-frame">
+                                <label class="upload-zone" for="companyPortfolioPhotos" id="companyPhotoDropZone" tabindex="0">
+                                    <span class="upload-icon"><i class="fa fa-picture-o" aria-hidden="true"></i></span>
+                                    <span class="upload-title">Drop your photos here</span>
+                                    <span class="upload-hint">or <span class="browse-link">browse files</span></span>
+                                    <span class="upload-formats">JPG, PNG, WEBP · Up to 10 MB each</span>
+                                </label>
+                                <div class="preview-grid" id="companyPhotoPreviews" aria-live="polite"></div>
+                            </div>
+                            <input class="visually-hidden" id="companyPortfolioPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                            <small class="field-error" id="companyPhotosError" aria-live="polite"></small>
+                        </div>
+                        <div class="field company-portfolio-field">
+                            <label for="companyPortfolioVideo">Upload a Portfolio Video <span class="optional">Optional</span></label>
+                            <div class="media-upload-frame video-upload-frame">
+                                <label class="upload-zone video-upload-zone" for="companyPortfolioVideo" id="companyVideoDropZone" tabindex="0" role="button" aria-label="Drop a company portfolio video here or browse files">
+                                    <span class="upload-icon"><i class="fa fa-video-camera" aria-hidden="true"></i></span>
+                                    <span class="upload-title">Drop your video here or <span class="browse-link">browse files</span></span>
+                                    <span class="upload-formats">MP4, MOV, WEBM · Up to 50 MB</span>
+                                </label>
+                                <div class="selected-video" id="companySelectedVideo" hidden>
+                                    <span class="selected-video-name" id="companySelectedVideoName"></span>
+                                    <button class="remove-video" id="companyRemoveVideo" type="button" aria-label="Remove company portfolio video"><i class="fa fa-times" aria-hidden="true"></i></button>
+                                </div>
+                            </div>
+                            <input class="visually-hidden" id="companyPortfolioVideo" type="file" accept="video/mp4,video/quicktime,video/webm">
+                            <small class="field-error" id="companyVideoError" aria-live="polite"></small>
+                        </div>
+                    </div>
+                </section>
+                <div class="wizard-page wizard-terms" hidden>
+                    <div class="form-stage-heading"><span class="stage-number">05</span><div><h3>Service terms</h3><p>Set your deposit, policies and compensation conditions.</p></div></div>
+                    <div data-service-terms></div>
+                </div>
+                <div class="wizard-actions">
+                    <button type="button" class="wizard-back"><i class="fa fa-angle-left"></i> Back</button>
+                    <button class="submit-button" type="submit">Create Company Account <i class="fa fa-arrow-right" aria-hidden="true"></i></button>
+                </div>
+                <p class="terms-note" hidden>By creating an account, you agree to TEAMLY's <a href="/Client/Settings/Index?role=provider&amp;view=terms&amp;from=provider-register">Terms &amp; Conditions</a> and <a href="/Client/Settings/Index?role=provider&amp;view=privacy&amp;from=provider-register">Privacy Policy</a>.</p>
+                <p class="form-message" id="companyFormMessage" role="status" aria-live="polite"></p>
+            </form>
+            <p class="login-prompt">Already have an account? <a href="/Client/Account/Login">Login</a></p>
+        </div>
+    </section>
+</main>
+<script src="../js/teamly-auth.js?v=grid1"></script></body>
+</html>
+
+

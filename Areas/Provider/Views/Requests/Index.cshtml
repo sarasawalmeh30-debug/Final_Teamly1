@@ -1,0 +1,103 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <base href="/Provider/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7faf6">
+    <title>Provider Requests | TEAMLY</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
+    <link rel="stylesheet" href="requests.css?v=inbox-table-1">
+    <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script>
+    <script src="requests.js?v=inbox-table-1" defer></script>
+<script src="/js/teamly-client.js"></script><link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
+</head>
+
+<body>
+    <div class="provider-shell">
+        <div class="provider-sidebar-container" id="provider-sidebar-container"></div>
+        <div class="provider-main">
+    <div class="provider-dashboard">
+        <main class="page-content">
+            <section class="welcome-row provider-banner" data-scene="requests">
+                <div>
+                    <span class="eyebrow">PROVIDER WORKSPACE</span>
+                    <h1>Project Requests</h1>
+                    <p>Manage your project requests.</p>
+                    <a class="company-team-shortcut" id="company-team-shortcut" href="/Company/Team/Index" hidden><i class="fa fa-users" aria-hidden="true"></i> Manage company team</a>
+                </div>
+            </section>
+
+            <p class="free-request-alert">You have 1 free project request. After your free request is used, <a href="/Provider/Subscription/Index">choose a plan</a> to continue receiving new requests.</p>
+
+            <nav class="request-tabs" role="tablist" aria-label="Project requests">
+                <button class="request-tab is-active" id="tab-new" type="button" role="tab" aria-selected="true" aria-controls="requests-panel" data-tab="new">
+                    <i class="fa fa-inbox" aria-hidden="true"></i> New Requests <span class="tab-count" id="new-count">0</span>
+                </button>
+                <button class="request-tab" id="tab-previous" type="button" role="tab" aria-selected="false" aria-controls="requests-panel" data-tab="previous">
+                    <i class="fa fa-history" aria-hidden="true"></i> Previous Requests <span class="tab-count" id="previous-count">0</span>
+                </button>
+                <button class="request-tab" id="tab-expired" type="button" role="tab" aria-selected="false" aria-controls="requests-panel" data-tab="expired">
+                    <i class="fa fa-clock-o" aria-hidden="true"></i> Expired Requests <span class="tab-count" id="expired-count">0</span>
+                </button>
+            </nav>
+            <p class="action-announcement" id="action-announcement" role="status" aria-live="polite" hidden></p>
+
+            <section class="requests-layout" id="requests-panel" role="tabpanel" aria-labelledby="tab-new">
+                <div class="request-list-column">
+                    <div class="section-heading">
+                        <div>
+                            <h2 id="list-title">New Project Requests</h2>
+                        </div>
+                    </div>
+                    <div class="request-list" id="request-list" aria-live="polite"></div>
+                    <div class="empty-state" id="empty-state" hidden>
+                        <span class="empty-icon"><i class="fa fa-folder-open-o" aria-hidden="true"></i></span>
+                        <h3>No requests here yet</h3>
+                        <p>When a request appears in this category, it will show up here.</p>
+                    </div>
+                </div>
+
+            </section>
+
+            <section class="checkin-section" aria-labelledby="checkin-title">
+                <div class="checkin-heading">
+                    <span class="checkin-icon"><i class="fa fa-heart" aria-hidden="true"></i></span>
+                    <div>
+                        <h2 id="checkin-title">Project Check-In</h2>
+                        <p>We care about your experience. Let us know how things are going.</p>
+                    </div>
+                </div>
+                <h3 class="checkin-question">How is everything going so far?</h3>
+                <div class="feedback-options" role="group" aria-label="Project feedback">
+                    <button class="feedback-option" type="button" data-feedback="going-well" aria-pressed="false">
+                        <span class="feedback-emoji" aria-hidden="true">😊</span>
+                        <strong>Everything is going well</strong>
+                        <span class="feedback-option-description">My project is progressing smoothly.</span>
+                    </button>
+                    <button class="feedback-option" type="button" data-feedback="concern" aria-pressed="false">
+                        <span class="feedback-emoji" aria-hidden="true">🤔</span>
+                        <strong>I have a concern</strong>
+                        <span class="feedback-option-description">Something needs my attention.</span>
+                    </button>
+                    <button class="feedback-option" type="button" data-feedback="help" aria-pressed="false">
+                        <span class="feedback-emoji" aria-hidden="true">🆘</span>
+                        <strong>I need help</strong>
+                        <span class="feedback-option-description">I'd like assistance with my project.</span>
+                    </button>
+                </div>
+                <p class="feedback-message" id="feedback-message" role="status" aria-live="polite">Select one option.</p>
+            </section>
+        </main>
+
+        <footer class="page-footer">© TEAMLY · Provider workspace preview</footer>
+    </div>
+        </div>
+    </div>
+</body>
+</html>

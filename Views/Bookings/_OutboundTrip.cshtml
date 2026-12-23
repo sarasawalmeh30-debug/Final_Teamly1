@@ -1,0 +1,13 @@
+@model string
+@{
+    var steps=new[]{"Pending","On the way","Arrived","Signatures","Completed"};
+    var step=Model.StartsWith("Awaiting")?3:Array.IndexOf(steps,Model);
+}
+<ol class="trip-progress" aria-label="Outbound delivery">
+@for(int i=0;i<steps.Length;i++){
+    var done=i<step || step==4;
+    <li class="@(done?"passed":i==step?"now":"")" aria-current="@(i==step?"step":null)">
+        <span>@(done?"✓":(i+1).ToString())</span>@steps[i]
+    </li>
+}
+</ol>

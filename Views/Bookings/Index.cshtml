@@ -1,0 +1,95 @@
+@model List<ProjectRequest>
+@using TEAMLY.Web.Services
+@{
+    Layout = "~/Views/Shared/_Workflow.cshtml";
+    string actor=ViewBag.Actor;
+    ViewData["Title"]=ViewData["ClaimsTable"] is true?"Disputes & claims":"Service tracking";
+    ViewData["ServiceTracking"]=true;
+    if(actor=="Admin"){
+        var claims=ViewData["ClaimsTable"] is true;
+        ViewData["RecordDescription"]=claims?"Review return inspections, disputes and compensation decisions.":"Follow each booking from confirmation through delivery and return.";
+        ViewData["RecordStats"]=claims ? new Dictionary<string,int>{
+            ["Return inspections"]=Model.Count,
+            ["Disputed"]=Model.Count(r=>r.Booking?.Stage=="Disputed"),
+            ["Compensation due"]=Model.Count(r=>r.Booking?.Stage=="Compensation due"),
+            ["Completed"]=Model.Count(r=>r.Booking?.Stage=="Completed")
+        } : new Dictionary<string,int>{
+            ["All bookings"]=Model.Count,
+            ["Service only"]=Model.Count(r=>r.Booking?.Mode==FulfillmentType.ServiceOnly),
+            ["With delivery"]=Model.Count(r=>r.Booking!=null && r.Booking.Mode!=FulfillmentType.ServiceOnly),
+            ["Completed"]=Model.Count(r=>r.Booking?.Stage=="Completed" || r.Booking==null && r.Project.Status==ProjectStatus.Completed)
+        };
+    }
+    var offers=(List<ServiceOffer>)ViewBag.Offers;
+    var culture=System.Globalization.CultureInfo.InvariantCulture;
+}
+<div class="service-tracker">
+@if(ViewData["ClaimsTable"] is true){
+    <partial name="_ClaimsTable" model="Model" />
+} else if(actor=="Admin"){
+    <partial name="_ServiceTable" model="Model" />
+} else {
+    <header class="provider-banner" data-scene="tracking">
+        <div><h1>Service Tracking</h1><p>Follow bookings, deliveries and returns. Times are shown in Amman time.</p></div>
+    </header>
+    <section class="provider-jobs">
+        <header><h2>Bookings <span>@Model.Count</span></h2>
+            <input type="search" placeholder="Search bookings" aria-label="Search bookings" id="job-search">
+        </header>
+        <div class="job-scroll">
+        <table aria-label="Service bookings">
+            <thead><tr><th>Project</th><th>Client</th><th>Service</th><th>Start date</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            @foreach(var r in Model){
+                var b=r.Booking;
+                var start=(b?.Starts??r.ScheduledFor)?.AddHours(3);
+                var status=b?.Stage??(r.Project.Status==ProjectStatus.Completed?"Completed":"No agreement");
+                var tone=status switch {"Completed"=>"done", "Disputed"=>"issue", "On the way" or "In use" or "On site" or "Collecting"=>"active", _=>"waiting"};
+                <tr data-booking="@b?.Id" data-version="@b?.Version">
+                    <td><strong><bdi>@r.Project.Name</bdi></strong><small>Project #@r.ProjectId</small></td>
+                    <td><bdi>@r.Project.Client.DisplayName</bdi></td>
+                    <td><bdi>@(b?.Terms.Service??r.Provider.ServiceCategory)</bdi><small dir="auto">@b?.Location</small></td>
+                    <td>@(start?.ToString("dd MMM yyyy",culture)??"Not scheduled")<small>@start?.ToString("h:mm tt",culture)</small></td>
+                    <td><span class="job-badge @tone">@status</span></td>
+                    <td>
+                    @if(b!=null){
+                        <a href="/Bookings/Details/@b.Id" class="job-open" data-panel="overview" aria-haspopup="dialog">Details</a>
+                    } else {
+                        <button type="button" data-request="@r.Id" class="job-open" aria-haspopup="dialog">Details</button>
+                    }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+        <p class="jobs-empty" hidden="@(Model.Count>0)">@(Model.Count==0?"No bookings yet.":"No matching bookings.")</p>
+    </section>
+    @foreach(var r in Model.Where(r=>r.Booking==null)){
+        <dialog class="request-preview" id="request-@r.Id" aria-labelledby="request-heading-@r.Id">
+            <form method="dialog"><button aria-label="Close">×</button></form>
+            <h2 id="request-heading-@r.Id"><bdi>@r.Project.Name</bdi> · #@r.ProjectId</h2>
+            <p><bdi>@r.Project.Client.DisplayName</bdi> · @r.Provider.ServiceCategory</p>
+            <p>@(r.ScheduledFor?.AddHours(3).ToString("dd MMM yyyy · h:mm tt",culture)??"Not scheduled")</p>
+        @if(r.Project.Status==ProjectStatus.Completed || r.Project.Payments.Any(p=>p.BookingId==null && (p.Status=="Paid" || p.Status=="SimulatedCompleted")))
+        { <p>Legacy project · @r.Project.Status</p> }
+        else if(actor=="Provider" && offers.Count>0 && r.ScheduledFor!=null)
+        {
+            <form asp-action="AttachOffer" asp-route-id="@r.Id" method="post">
+                <p>@r.Message · Quantity @r.PackageCount</p>
+                <label>Approved terms for this request<select required name="offerId"><option value="">Select a service</option>
+                @foreach(var o in offers){<option value="@o.Id">@o.Terms.Service · @o.Terms.Price JOD</option>}
+                </select></label><button>Prepare agreement</button>
+            </form>
+        }
+        else
+        {
+            <p>Waiting for approved provider terms and a scheduled date.</p>
+            @if(actor=="Provider"){<a href="/Provider/Terms/Index">Submit terms →</a>}
+        }
+
+        </dialog>
+    }
+    <script src="/Provider/service-list.js" asp-append-version="true" defer></script>
+}
+</div>

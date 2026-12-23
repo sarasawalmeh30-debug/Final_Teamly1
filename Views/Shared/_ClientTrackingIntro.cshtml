@@ -1,0 +1,42 @@
+@model int
+@{
+    bool delivery = ViewData["ClientTracking"] as string == "delivery";
+    bool filtered = ViewData["Filtered"] is true;
+    int pending = (int)ViewData["ActionCount"]!;
+    var guide = new[] {
+        ("file-text-o", "Review the terms", "Check the service, dates, price and deposit for each booking."),
+        ("pencil", "Add your signature", "Once the provider signs, you can sign or raise an objection."),
+        ("download", "Keep a copy", "Open any version and choose Print to save it as a PDF.")
+    };
+}
+<header class="tracking-intro">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p>@(delivery ? "Follow deliveries, setup and pickups. All times are in Amman." : "Review your agreements and see who has signed each version.")</p>
+    </div>
+    @if(filtered){<a asp-area="Client" asp-controller="@(delivery?"DeliveryTracking":"ContractTracking")" asp-action="Index">All projects →</a>}
+    else if(!delivery && Model>0){<span class="agreement-count">@Model @(Model == 1 ? "booking" : "bookings")</span>}
+    else if(Model>0){<span class="pill @(pending>0?"action-needed":"")">@(pending>0 ? (delivery ? $"{pending} ready for pickup" : $"{pending} need your review") : $"{Model} bookings")</span>}
+</header>
+@if(Model==0){
+    <section class="tracking-empty">
+        <img src="@(delivery?"/Tracking/van.svg":"/Tracking/papers.svg")" alt="" asp-append-version="true">
+        <div>
+            <h2>@(delivery?"No deliveries yet":"No accepted bookings yet")</h2>
+            <p>@(delivery ? "Bookings that include delivery or pickup will appear here once the provider accepts and prepares the agreement." : "When a provider accepts your request, you’ll find the booking here. You can review the agreement as soon as it’s ready.")</p>
+            <a class="go" href="/Client/Tracking/Index">View request tracking <i class="fa fa-arrow-right"></i></a>
+        </div>
+    </section>
+    @if(delivery){
+        <partial name="~/Views/Shared/_DeliveryGuide.cshtml" />
+    } else {
+    <section class="tracking-guide">
+        <h2>How signing works</h2>
+        <ol>
+            @foreach (var (icon,title,copy) in guide){
+                <li><span><i class="fa fa-@icon" aria-hidden="true"></i></span><h3>@title</h3><p>@copy</p></li>
+            }
+        </ol>
+    </section>
+    }
+}

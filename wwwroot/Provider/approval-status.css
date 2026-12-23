@@ -1,0 +1,44 @@
+.approval-status {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: min(440px, 92vw);
+    max-height: 90dvh;
+    margin: auto;
+    padding: 36px 30px 28px;
+    border: 1px solid #dcead9;
+    border-radius: 24px;
+    background: linear-gradient(#f4faf1, white 55%);
+    box-shadow: 0 24px 75px #15342135;
+    color: #24492f;
+    text-align: center;
+    font: 16px/1.55 "Segoe UI", sans-serif;
+}
+.approval-status::backdrop { background: #102e216b; backdrop-filter: blur(5px); }
+.approval-status form { display: block; margin: 0; padding: 0; }
+.approval-status button[aria-label] {
+    position: absolute; inset: 12px 12px auto auto; padding: 0; width: 34px; height: 34px;
+    background: transparent; color: #41614a; border: none; font-size: 24px; cursor: pointer;
+}
+.approval-status .review-symbol {
+    display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 15px;
+    background: #e2f0dc; color: #39653f; font-size: 34px; border-radius: 50%;
+}
+.approval-status strong { font-size: 11px; letter-spacing: .15em; color: #507953; }
+.approval-status h2 { margin: 8px 0; font: 700 24px/1.25 "Segoe UI", sans-serif; color: #24492f; }
+.approval-status p { font: inherit; margin: 0 0 24px; color: #526757; }
+.approval-status .review-action:not([hidden]) {
+    display: block; width: 100%; box-sizing: border-box; text-decoration: none; cursor: pointer;
+    padding: 13px; border: none; border-radius: 12px; background: #345f3e; color: white; font: 600 16px "Segoe UI", sans-serif;
+}
+.approval-status [hidden] { display: none; }
+
+.approval-status blockquote, #review-summary .revision-note {
+    margin: 0 0 22px; padding: 16px; border-radius: 12px;
+    background: #fff5e7; color: #70441b; text-align: start;
+    overflow-wrap: anywhere; white-space: pre-line;
+}
+#review-summary .revision-note { margin-top: 16px; white-space: normal; }
+#review-summary .revision-note p { white-space: pre-line; }
+.approval-status[data-status="Rejected"] .review-symbol { background:#ffece6; color:#aa4126; }
+#revision { scroll-margin-top: 18px; }

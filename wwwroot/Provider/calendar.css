@@ -1,0 +1,75 @@
+.provider-shell {display:grid;grid-template-columns:258px minmax(0,1fr);min-height:100vh}
+.provider-main {min-width:0}
+.calendar-page {max-width:1220px;margin:auto;padding:clamp(24px,3vw,44px);color:#254330;container-type:inline-size;font:14px/1.45 "Segoe UI",sans-serif}
+.calendar-page [hidden]{display:none}
+.calendar-page .provider-banner p {max-width:40ch}
+.availability {display:grid;grid-template-columns:1.15fr 1fr;gap:18px;margin-bottom:18px}
+.availability:has(.month[hidden]) {grid-template-columns:1fr}
+.calendar-page section {background:white;border:1px solid #dce7da;border-radius:20px;padding:22px;box-shadow:0 5px 16px #233b2408;min-width:0}
+.calendar-page :is(h2,ul,p,form){margin:0;padding:0}
+.calendar-page :is([role=status],.busy p){padding:12px 16px;background:#edf5e9;border-radius:12px;margin:0 0 16px}
+.calendar-page button {cursor:pointer;border-radius:10px;color:#285438;background:white;border:1px solid #d7e4d5;padding:9px 14px;font:600 14px "Segoe UI",sans-serif}
+.calendar-page button:hover:not(:disabled) {background:#edf5e9}
+.calendar-page button:disabled {cursor:default;color:#a4afa7}
+.calendar-page :is(button,select,input):focus-visible {outline:2px solid #48865a;outline-offset:2px}
+.calendar-heading,.month-tools,.key,.all-day {display:flex;align-items:center;gap:8px}
+.calendar-heading,.month-tools {margin-bottom:17px}
+.calendar-heading span {margin-left:auto;border-radius:22px;background:#eaf4e7;color:#356041;padding:5px 11px;font-size:12px;font-weight:600}
+.month-tools strong {margin-right:auto;font-size:19px}
+.month-tools button {min-width:34px;padding:0 10px;height:34px}
+.month-tools button:not(#today){font-size:22px;line-height:1;padding:0}
+.month {display:flex;flex-direction:column}
+.week,#days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.week {color:#677c6e;font-size:12px;font-weight:600;margin-bottom:8px}
+#days {flex:auto;grid-auto-rows:minmax(37px,1fr)}
+#days button {position:relative;border:1px solid transparent;padding:0}
+#days [aria-current] {border-color:#81aa84}
+#days .full {background:#f9e9e2;color:#943c24}
+#days .partial {background:#fff4de;color:#895515}
+#days [aria-pressed=true] {background:#205237;color:white}
+#days :is(.partial,.full)::after {content:"";position:absolute;width:5px;height:5px;background:#e6a237;border-radius:50%;bottom:3px;left:calc(50% - 2.5px)}
+#days .full::after {background:#d5775b}
+.key {padding-top:14px;border-top:1px solid #e6eee4;margin-top:14px;gap:8px 18px;font-size:12px;color:#536956;flex-wrap:wrap}
+.key span::before {content:"";display:inline-block;width:8px;height:8px;margin-right:6px;background:#205237;border-radius:50%}
+.key span:nth-child(2)::before {background:#e6a237}
+.key span:last-child::before {background:#d5775b}
+.calendar-page .block-editor {background:linear-gradient(145deg,#f3f9f0,white 67%);display:flex;flex-direction:column}
+.block-editor form {flex:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:center}
+.block-editor label {font-size:13px;font-weight:600;min-width:0}
+.block-editor :is(select,input[type=date]) {display:block;width:100%;min-width:0;box-sizing:border-box;color:#233e2d;background:white;border:1px solid #ccddcb;padding:10px;border-radius:10px;margin-top:6px;font:14px "Segoe UI",sans-serif;min-height:43px}
+.block-editor select:disabled {opacity:.48}
+.date-field,.all-day {grid-column:1/-1}
+.all-day {justify-content:space-between;cursor:pointer}
+.all-day input {appearance:none;background:#cbd6cd;width:40px;height:23px;border-radius:20px;padding:3px;cursor:pointer;margin:0}
+.all-day input::before {content:"";display:block;background:white;width:17px;height:17px;border-radius:50%;box-shadow:0 1px 3px #0002}
+.all-day input:checked {background:#326741}
+.all-day input:checked::before {transform:translateX(17px)}
+.block-editor button[type=submit] {background:#205237;color:white;border-color:transparent;min-height:44px;align-self:end}
+.block-editor button[type=submit]:hover {background:#163f2a}
+#duration {font-weight:600;color:#49664f;align-self:end;line-height:44px}
+#duration::before {content:"Duration · ";font-weight:400}
+.busy li {display:grid;align-items:center;grid-template-columns:auto 1fr 1fr auto;gap:14px;border-top:1px solid #e4ece1;padding:15px 0}
+.busy li:last-child {padding-bottom:0}
+.busy time {display:grid;place-content:center;text-align:center;background:#edf5ea;border-radius:11px;min-width:48px;height:50px;font-size:11px;text-transform:uppercase;color:#346040}
+.busy b {font-size:18px;line-height:1.1}
+.busy li span {color:#516455}
+@container(max-width:790px) {
+    .availability {grid-template-columns:1fr}
+    .busy li {grid-template-columns:auto 1fr auto;gap:4px 10px}
+    .busy time,.busy form {grid-row:1/3}
+    .busy form {grid-column:3}
+}
+@container(max-width:480px) {
+    .calendar-page section {padding:14px}
+    .month-tools strong {font-size:16px}
+    .month-tools,.key,.week,#days {gap:4px}
+    .key {font-size:11px;justify-content:space-between}
+    .block-editor form {gap:12px 8px}
+    .busy li {font-size:12px}
+    .busy button {font-size:12px;padding:8px}
+    #duration::before {content:none}
+}
+@media(min-width:721px) and (max-width:1050px){.provider-shell{grid-template-columns:226px minmax(0,1fr)}}
+@media(max-width:720px){.provider-shell{display:block}.calendar-page{padding:74px 16px 32px}}
+#days button[aria-pressed=true]:hover {background:#19442c}
+#days button:disabled {cursor:default}

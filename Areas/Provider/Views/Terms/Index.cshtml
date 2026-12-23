@@ -1,0 +1,102 @@
+@model ProviderProfile
+@{
+    Layout = "~/Views/Shared/_Workflow.cshtml";
+    ViewData["ProviderTerms"] = true;
+    ViewData["Title"] = "Service terms & approval";
+    ViewData["Limited"] = Model.ApprovalStatus != "Approved";
+    var revisionNeeded = Model.ApprovalStatus is "Rejected" or "Changes Requested";
+    var names = Model.ServiceCategory.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var saved = names.Select(name => (object?)Model.Offers.OrderByDescending(o => o.Id).FirstOrDefault(o => o.Terms.Service == name)?.Terms ?? new { Service = name });
+}
+@if (Model.ApprovalStatus == "Pending Approval" || revisionNeeded)
+{
+    <link rel="stylesheet" href="/Provider/approval-status.css" asp-append-version="true">
+}
+@if (Model.ApprovalStatus == "Pending Approval")
+{
+    <dialog class="approval-status" data-provider="@Model.Id" data-status="@Model.ApprovalStatus" aria-labelledby="review-title" aria-describedby="review-message">
+        <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+        <span class="review-symbol" aria-hidden="true"><i class="fa fa-clock-o"></i></span>
+        <strong>PROVIDER REGISTRATION</strong>
+        <h2 id="review-title">Waiting for admin approval</h2>
+        <p id="review-message">We received your application. You can close this window. We’ll email you the admin’s decision.</p>
+        <form method="dialog"><button class="review-action">Got it</button></form>
+    </dialog>
+    <script src="/Provider/approval-status.js" defer asp-append-version="true"></script>
+}
+<link rel="stylesheet" href="/Provider/terms.css" asp-append-version="true">
+<section class="flow-card" id="review-summary">
+    <div class="account-review">
+        <h2 dir="auto">@Model.DisplayBusinessName</h2>
+        <span class="pill" data-state="@Model.ApprovalStatus">@Model.ApprovalStatus</span>
+        @if (Model.ApprovalStatus == "Approved") { <a href="/Provider/Subscription/Index">Manage subscription <i class="fa fa-angle-right" aria-hidden="true"></i></a> }
+    </div>
+    @if (Model.ApprovalStatus == "Pending Approval") { <p id="review-hint">Your application is under review. We’ll email you the admin’s decision.</p> }
+    <div class="revision-note" hidden="@(!revisionNeeded)">
+        <strong>@(Model.ApprovalStatus == "Rejected" ? "Reason for rejection" : "Requested changes")</strong>
+        <p dir="auto">@Model.ReviewReason</p>
+        <a href="#revision">Edit application ↓</a>
+    </div>
+    @if (!revisionNeeded && Model.ApprovalStatus != "Pending Approval" && !string.IsNullOrWhiteSpace(Model.ReviewReason)) { <p dir="auto">@Model.ReviewReason</p> }
+    @foreach (var offer in Model.Offers.Where(o => o.State == "Approved" || o.State == "Pending"))
+    {
+        <details class="saved-offer">
+            <summary><bdi>@offer.Terms.Service</bdi><strong>@offer.Terms.Price.ToString("0.00") JOD</strong>
+                <span class="pill" data-state="@offer.State">@offer.State</span><i class="fa fa-angle-down" aria-hidden="true"></i>
+            </summary>
+            <partial name="~/Views/Shared/_Terms.cshtml" model="offer.Terms" />
+        </details>
+    }
+</section>
+@if (Model.ApprovalStatus != "Suspended")
+{
+<form id="revision" class="flow-card" data-status="@Model.ApprovalStatus" tabindex="-1">
+    <h2>@(revisionNeeded ? "Edit application" : Model.ApprovalStatus == "Approved" ? "Edit service terms" : "Application details")</h2>
+    @if (Model.ApprovalStatus != "Approved")
+    {
+        <div class="profile-inputs">
+        <label>Name<input name="name" value="@Model.DisplayBusinessName" required maxlength="120"></label>
+        <label>Phone number<input type="tel" name="phone" value="@Model.User.PhoneNumber" maxlength="30" required></label>
+        <label>Starting price (JOD)<input type="number" name="startingPrice" min="0" max="100000000" step="0.01" value="@Model.StartingPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture)" required></label>
+        <label>Pricing unit<select name="pricingUnit">
+            @foreach (var unit in new[] { "hour", "photo", "video", "favor", "item", "package" })
+            {
+                <option value="@unit" selected="@(unit == Model.PricingUnit)">Per @unit</option>
+            }
+        </select></label>
+        <label>Quantity covered by this price<input type="number" name="pricingQuantity" min="1" value="@Model.PricingQuantity" required></label>
+        <label>Location<input name="location" value="@Model.Location" required maxlength="160"></label>
+        <label>Experience & description<textarea name="description">@Model.Description</textarea></label>
+        <label>Portfolio · @Model.Portfolio.Count files saved<input type="file" multiple accept="image/*,video/*" name="files"></label>
+        </div>
+    }
+    <div id="editor" data-service-terms></div><p role="alert"></p>
+    <button type="submit" id="submit-revision">@(revisionNeeded ? "Resubmit for review" : "Submit changes")</button>
+</form>
+<script src="/js/terms.js" asp-append-version="true"></script>
+<script>
+const revision = document.querySelector("#revision");
+const editor = document.querySelector("#editor");
+setupTerms(revision, editor, false, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(saved)));
+revision.addEventListener("invalid", event => {
+    for (let group = event.target.closest("details"); group; group = group.parentElement.closest("details")) group.open = true;
+}, true);
+revision.onsubmit = async event => {
+    event.preventDefault();
+    const button = revision.querySelector("#submit-revision");
+    button.disabled = true;
+    try {
+        const values = new FormData(revision);
+        const terms = editor.readTerms();
+        if (values.get("files")?.size) await TEAMLY.request("/api/providers/me/portfolio/upload", {method:"POST",body:values});
+        await TEAMLY.request("/api/terms/submit", {method:"POST",body:{
+            terms, previousStatus:revision.dataset.status, name:values.get("name") || "",
+            location:values.get("location") || "", description:values.get("description") || "",
+            phoneNumber:values.get("phone"), startingPrice:Number(values.get("startingPrice")),
+            pricingUnit:values.get("pricingUnit"), pricingQuantity:Number(values.get("pricingQuantity"))
+        }});
+        location.reload();
+    } catch (error) { revision.querySelector("[role=alert]").textContent = error.message; button.disabled=false; }
+};
+</script>
+}

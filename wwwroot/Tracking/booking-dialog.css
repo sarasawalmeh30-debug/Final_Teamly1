@@ -1,0 +1,246 @@
+body:has(.booking-dialog[open]) { overflow:hidden; }
+.booking-dialog {
+    width:min(760px,94vw); max-width:none; max-height:90dvh; margin:auto; padding:0;
+    border:1px solid #d8e5d7; border-radius:22px; background:#f6faf5; color:#23372b;
+    box-shadow:0 30px 90px #112a2140; font:15px/1.5 "Segoe UI",Tahoma,sans-serif;
+}
+.booking-dialog[open] {display:flex;flex-direction:column;overflow:hidden}
+.booking-dialog::backdrop {background:#112b20a1;backdrop-filter:blur(4px)}
+.booking-dialog [hidden] {display:none!important}
+.dialog-bar,.dialog-nav {display:flex;align-items:center;padding:14px 22px;gap:10px;background:white;border-bottom:1px solid #deebdc}
+.dialog-bar strong {font-size:19px;color:#25472d;flex:1}
+.dialog-bar button,.dialog-nav button {margin:0;min-width:36px;padding:5px 10px;border-radius:10px}
+.dialog-bar button[type=button] {font-size:22px;line-height:26px}
+.dialog-nav {gap:5px;padding-block:10px;flex-wrap:wrap}
+.dialog-nav button[type=button] {font-size:14px;background:transparent;color:#455b48;padding:8px 12px}
+.dialog-nav button[aria-pressed=true],.dialog-nav button:hover {background:#e6f1e4;color:#285332}
+.dialog-content {padding:18px;overflow:auto;overscroll-behavior:contain}
+.booking-dialog .agreement-page,.booking-dialog .contract-copy .sheet {display:flex;flex-direction:column;align-items:stretch;gap:14px}
+.booking-dialog .agreement-page .invoice {position:static;order:2}
+.booking-dialog .agreement-main {gap:14px}
+.booking-dialog .contract-copy header {padding:16px 20px;gap:10px}
+.booking-dialog .contract-copy h1 {font-size:23px}
+.booking-dialog .agreement-page .flow-card {padding:18px}
+.booking-dialog .agreement-page h2 {font-size:18px}
+.booking-dialog .copy-tools {justify-content:flex-end;margin:0 0 10px}
+.booking-dialog .document-side {display:flex;flex-direction:column;gap:14px}
+.booking-dialog .copy-history li small {margin:0;display:block}
+.booking-dialog .evidence-full {display:block;max-width:100%;max-height:70dvh;margin:auto;border-radius:12px}
+.booking-feedback:not(:empty) {position:fixed;bottom:25px;left:50%;transform:translateX(-50%);z-index:1100;padding:12px 22px;background:#264c31;color:white;border-radius:12px}
+.flow .trip-log {margin-top:16px}
+.flow .trip-overview {display:inline-block;margin:12px 0 0 8px}
+@media(max-width:600px){
+    .booking-dialog {width:100%;max-height:94dvh;margin:auto 0 0;border-radius:20px 20px 0 0}
+    .dialog-content,.dialog-bar,.dialog-nav {padding:12px}
+    .dialog-nav button[type=button] {font-size:13px;padding:7px 8px}
+    .booking-dialog .agreement-page .flow-card {padding:14px}
+}
+.print-booking {display:none}
+@media print{
+    body:has(.print-booking) > :not(.print-booking) {display:none!important}
+    body:has(.print-booking),main.print-booking {display:block!important;overflow:visible;margin:0;padding:0}
+    .booking-dialog::backdrop {background:transparent;backdrop-filter:none}
+}
+
+.return-trip {margin:18px 0;container-type:inline-size;--line:#dde9db;--green:#345f3d}
+.return-head {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.return-head strong {color:#315836}
+.return-head i {margin-right:6px}
+.trip-progress {display:flex;list-style:none;padding:22px 0;margin:0 0 20px;border-block:1px solid var(--line)}
+.trip-progress li {position:relative;display:grid;justify-items:center;align-content:start;gap:8px;text-align:center;flex:1;font:600 13px/1.35 "Segoe UI",sans-serif;color:#6a796d}
+.trip-progress li:not(:first-child):before {content:"";position:absolute;right:50%;width:100%;height:3px;top:15px;background:#e4ebe4}
+.trip-progress span {position:relative;z-index:1;display:grid;place-items:center;border:1px solid #d4e1d3;background:white;width:32px;height:32px;border-radius:50%;font-weight:700}
+.trip-progress .passed,.trip-progress .now {color:var(--green)}
+.trip-progress .passed span {background:#47794e;color:white;border-color:#47794e}
+.trip-progress .now span {border:2px solid #44734b;box-shadow:0 0 0 5px #e4f1df}
+.trip-progress li:is(.passed,.now):before {background:#7aa57b}
+
+@container(max-width:600px){
+    .trip-progress {display:grid;gap:12px}
+    .trip-progress li {display:flex;align-items:center;gap:12px}
+    .trip-progress li:not(:first-child):before {height:44px;top:-28px;left:15px;width:2px}
+}
+
+.flow-card .test-pickup { margin: 1rem 0; padding: .9rem 1rem; border: 1px dashed #91ae92; border-radius: 16px; background: #f5faf3; }
+.test-pickup summary { cursor: pointer; color: #305937; font-weight: 700; }
+.test-pickup summary small { display: inline-block; margin-inline-start: .6rem; padding: .15rem .55rem; border-radius: 1rem; background: #e3efdf; color: #426445; }
+.test-pickup[open] summary span::after { content: " · Close"; }
+.flow-card .test-pickup p { margin: .75rem 0; font-size: .92rem; color: #415744; }
+
+/* Booking workspace */
+.booking-dialog:has(.agreement-page){width:min(860px,95vw);background:#f5f8f4;container-type:inline-size}
+.booking-dialog .dialog-bar:has(+.dialog-nav:not([hidden])){padding-bottom:10px;border:0}
+.booking-dialog .dialog-nav{padding:4px 22px 15px;gap:6px}
+.booking-dialog .dialog-nav button[type=button]{display:flex;align-items:center;gap:8px;box-shadow:none;border:0;padding:10px 15px;font-weight:600;font-size:14px;line-height:1.35}
+.booking-dialog .dialog-nav button[aria-pressed=true]{background:#204e35;color:white}
+.booking-dialog .dialog-nav button:focus-visible{outline:2px solid #689570;outline-offset:2px}
+.booking-dialog .dialog-content:has(.agreement-page){padding:clamp(12px,2.5cqw,22px)}
+.booking-dialog .agreement-page{font-size:14px;gap:12px;overflow-wrap:anywhere}
+.booking-dialog .agreement-main{gap:12px}
+.booking-dialog .agreement-page .flow-card{border-radius:16px;border:1px solid #dee8dd;box-shadow:0 2px 5px #263b2605}
+.booking-dialog .agreement-page h2{font:700 16px/1.35 "Segoe UI",sans-serif!important;gap:9px;margin-bottom:13px}
+.booking-dialog .agreement-page h2 i{width:32px;height:32px;font-size:15px;border-radius:10px}
+.booking-dialog .facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.booking-dialog .facts dt{font-size:12px;color:#5d7364}
+.booking-dialog .facts dd{color:#203c29;font-size:14px;padding-top:2px}
+.booking-dialog .facts div:has(dd[dir]){grid-column:1/-1;border-top:1px solid #e7eee5;padding-top:11px}
+.booking-dialog .facts dd[dir]{font-weight:400;white-space:pre-wrap}
+.booking-dialog .invoice dl div{padding:8px 0}
+.booking-dialog .invoice .amount{padding:12px 16px;margin-top:12px}
+.booking-dialog .invoice .amount strong{font-size:21px}
+.booking-dialog .agreement-page .policies{padding:0;border:0}
+.booking-dialog .agreement-page .activity article{padding-bottom:20px}
+@container(max-width:620px){
+ .booking-dialog .dialog-nav{padding:4px 12px 12px;gap:4px}
+ .booking-dialog .dialog-nav button[type=button]{padding:9px 8px;font-size:12px;flex:auto;justify-content:center}
+ .booking-dialog .dialog-nav i{display:none}
+ .booking-dialog .agreement-page .flow-card{padding:14px}
+ .booking-dialog .facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .booking-dialog .facts dd{font-size:13px}
+}
+
+.booking-dialog .inspection-lines{display:grid;gap:7px}
+.booking-dialog .inspection-lines p{background:#f6f9f5;border:1px solid #e1eadf;padding:11px 14px;border-radius:10px;font-size:14px;margin:0;white-space:pre-wrap;color:#29432f}
+.booking-dialog .inspection-fee{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px;background:#eaf5e8;color:#255932;border-radius:11px;padding:12px 15px}
+.booking-dialog .inspection-fee.has-claim{background:#fff4df;color:#805415}
+.booking-dialog .inspection-fee strong{font-size:17px}
+.booking-dialog .inspection-time,.booking-dialog .activity-row time{color:#5a705f;font-size:12px}
+.booking-dialog .activity-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.booking-dialog .activity-row span{background:#eef5eb;color:#396343;padding:3px 9px;font-size:12px;font-weight:600;border-radius:14px}
+.booking-dialog .activity-row time{margin-left:auto}
+.booking-dialog .activity .activity-report strong{color:#ab4029}
+.booking-dialog .activity .activity-report:before{background:#be5439;border-color:#fbeae6}
+.booking-dialog .activity article .lines{padding:9px 12px;background:#f6f9f5;border-radius:8px;font-size:13px;margin:8px 0;color:#425847;white-space:pre-wrap}
+.booking-dialog .activity .activity-report .lines{background:#fff4ef}
+.booking-dialog .agreement-page .activity article:last-child{padding-bottom:0;border-color:transparent}
+.booking-dialog :is(.inspection-report,.activity) img.proof{width:100px;height:76px;border:1px solid #dbe8d9;border-radius:10px;object-fit:cover;margin:8px 6px 0 0}
+@container(max-width:560px){.booking-dialog .activity-row time{flex-basis:100%}}
+
+/* Provider service tracking: booking preview */
+.booking-dialog:has(.provider-overview) .dialog-nav {
+    padding:0 18px;gap:12px;
+}
+.booking-dialog:has(.provider-overview) .dialog-nav button[type=button] {
+    border-radius:0;border-bottom:3px solid transparent;background:transparent;
+    padding:9px 6px;color:#53685b;
+}
+.booking-dialog:has(.provider-overview) .dialog-nav button:is([aria-pressed=true],:hover) {
+    color:#174e32;border-color:#39764e;background:#f7faf6;
+}
+.booking-dialog .dialog-content:has(.provider-overview) {padding:14px}
+.booking-dialog .provider-overview .flow-card[data-section=overview] {padding:15px 18px;border-radius:14px}
+.booking-dialog .provider-overview .agreement-main > .return-trip {
+    background:linear-gradient(110deg,#f0f7ee,#fff 78%);
+}
+.provider-overview .agreement-main > .return-trip > h2 {margin:0 0 3px}
+.provider-overview .agreement-main > .return-trip > p {margin:0 0 0 41px;color:#526959;font-size:13px}
+.provider-overview .trip-progress {padding:18px 0 2px;margin:0;border:0}
+.provider-overview .trip-progress .now span {background:#205436;color:white;border-color:#205436;box-shadow:0 0 0 4px #dbeada}
+.provider-overview .return-trip .return-trip {margin:16px 0 0;border-top:var(--rule);padding-top:14px}
+.provider-overview .return-trip .trip-progress + a {display:inline-block;margin-top:12px}
+.provider-overview .booking-facts, .provider-overview .invoice {
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;
+}
+.booking-dialog .provider-overview :is(.booking-facts,.invoice) > h2 {margin:0;flex:auto;flex-wrap:wrap}
+.provider-overview .booking-facts > p,.provider-overview .invoice > .pill {
+    margin:0;padding:5px 10px;font-size:12px;font-weight:600;background:#edf5eb;color:#365b40;border-radius:10px
+}
+.booking-dialog .provider-overview .booking-facts .facts {
+    width:100%;border-top:var(--rule);padding-top:11px;gap:10px 16px;
+}
+.provider-overview .invoice h2 strong {margin-left:auto;font-size:14px;font-weight:600}
+.provider-overview .invoice .amount {width:100%;margin:0}
+.booking-dialog .provider-overview .invoice details {width:100%;margin:0;padding:10px 0 0}
+.provider-overview .invoice summary {font-size:13px}
+.provider-overview .invoice details p {margin:8px 0 0}
+@container (min-width:621px) {
+    .provider-overview .booking-facts .facts > div:nth-child(5) {grid-column:3;grid-row:1}
+}
+@container (max-width:620px) {
+    .booking-dialog:has(.provider-overview) .dialog-nav {padding:0 8px;gap:2px}
+    .booking-dialog:has(.provider-overview) .dialog-nav button[type=button] {padding:9px 3px;font-size:12px}
+    .booking-dialog .provider-overview .flow-card[data-section=overview] {padding:12px}
+    .provider-overview .invoice h2 strong {flex-basis:100%}
+    .provider-overview .trip-progress {padding:12px 0 0;gap:6px}
+}
+
+/* Provider agreements, activity and action forms */
+.booking-dialog .provider-overview .agreement-main > .flow-card:not([data-section=overview]) {
+    padding:16px 18px;border-radius:14px;min-width:0;
+}
+.booking-dialog .provider-overview :is(.signatures,.activity,.inspection-report,form) > h2 {
+    padding-bottom:12px;border-bottom:var(--rule);margin-bottom:14px;color:#214831;
+}
+.provider-overview .signature-entry {border-radius:12px;box-shadow:0 2px 6px #19342205}
+.provider-overview .signatures .signature-link {
+    padding:12px 14px;background:linear-gradient(110deg,#eff6ed,#fafcf9);
+    border-bottom:1px solid #e4ece1;text-decoration:none;
+}
+.provider-overview .signature-link .signature-open {
+    background:#245437;color:white;font-size:12px;line-height:1.4;
+    border-radius:8px;padding:7px 11px;gap:7px;
+}
+.provider-overview .signature-link:hover .signature-open {background:#143b27}
+.provider-overview .signature-version {background:white;border:1px solid #d8e5d6}
+.provider-overview .signature-people {padding:13px 14px}
+.provider-overview .signature-people time {padding-left:0;color:#546b5c}
+.provider-overview .signature-label {padding:4px 9px;border-radius:8px}
+.provider-overview .signature-label.signed {background:#eaf5e9}
+.provider-overview .signature-label.earlier {background:#f1f3f1}
+.provider-overview .service-terms .policies dl {gap:0 20px;border-top:var(--rule)}
+.provider-overview .service-terms .policies dl div {padding:12px 0;border:0;border-bottom:var(--rule);background:none;border-radius:0}
+.provider-overview .service-terms .policies dd {margin-top:3px}
+.provider-overview .agreement-items {border:0;padding:0}
+.provider-overview .agreement-items span {max-width:100%}
+.provider-overview .agreement-items bdi {min-width:0}
+.booking-dialog .provider-overview .activity article {padding:0 0 14px 19px;margin-left:8px}
+.provider-overview .activity article::before {box-sizing:border-box;width:16px;height:16px;left:-9px;top:7px;background:#457955}
+.provider-overview .activity article:first-of-type::before {background:#215338;box-shadow:0 0 0 2px #c9dfcb}
+.provider-overview .activity .activity-row {min-height:30px;color:#254832}
+.provider-overview .activity .activity-row strong {font-size:15px}
+.provider-overview .activity-row span {padding:3px 9px;background:#e9f2e7}
+.provider-overview .activity article:not(.activity-report) .lines {
+    background:#f6f9f5;border:1px solid #e8eee6;border-radius:10px;padding:10px 13px;color:#344f3e;
+}
+.provider-overview .inspection-lines p {border:0;border-left:3px solid #99b99a;border-radius:4px 10px 10px 4px}
+.provider-overview .agreement-main a:has(> img.proof) {
+    display:inline-block;margin:6px 6px 0 0;vertical-align:top;
+    overflow:hidden;border:1px solid #dbe6da;border-radius:11px;max-width:100%;
+}
+.booking-dialog .provider-overview .agreement-main img.proof {
+    display:block;width:clamp(94px,17cqw,138px);height:auto;aspect-ratio:4/3;
+    object-fit:cover;border:0;margin:0;border-radius:0;
+}
+.provider-overview .agreement-main a:has(> img.proof):is(:hover,:focus-visible) {outline:2px solid #457955;outline-offset:2px}
+.booking-dialog .provider-overview .agreement-main > form.flow-card {
+    background:radial-gradient(ellipse 75% 110px at top left,#eff7ec,transparent),white;
+}
+.provider-overview form > p:not([role=alert],.inspection-sum) {font-size:14px;line-height:1.55;color:#506658;margin:12px 0}
+.provider-overview form .flow-grid {gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr))}
+.provider-overview form label {min-width:0;margin-block:12px;font-size:13px}
+.provider-overview form :is(input:not([type=hidden],[type=checkbox]),textarea,select) {
+    font:400 14px/1.4 "Segoe UI",sans-serif;box-sizing:border-box;min-width:0;
+    padding:10px 12px;border-color:#cfded0;max-width:100%;
+}
+.provider-overview form :is(input,textarea,select,button):focus-visible {outline:2px solid #467c55;outline-offset:2px}
+.provider-overview form input[type=file] {background:#f7faf6;border:1px dashed #95b89b;padding:12px}
+.provider-overview form input::file-selector-button {
+    margin-right:10px;padding:8px 12px;color:#244d33;background:#e4efe1;
+    font-weight:600;border:0;border-radius:7px;cursor:pointer;
+}
+.provider-overview form label:has(input[type=checkbox]) {display:flex;align-items:flex-start;gap:9px;padding:12px;background:#eff6ec;border-radius:10px}
+.provider-overview form input[type=checkbox] {flex:none;width:17px;height:17px;margin:2px 0;accent-color:#245437}
+.provider-overview form h3 {font:650 14px/1.5 "Segoe UI",sans-serif;margin:14px 0 6px;color:#294e35}
+.provider-overview form canvas {max-width:100%;height:auto;aspect-ratio:720/208;border-style:dashed}
+.provider-overview form button[type=button] {font-size:13px;padding:8px 12px;margin-top:6px}
+.provider-overview form [role=alert]:empty {display:none}
+.provider-overview form [role=alert]:not(:empty) {background:#fff1eb;padding:10px 12px;color:#983525;border-radius:9px}
+.provider-overview form > button:last-child {display:block;margin:16px 0 0 auto;background:#204e35;padding:11px 21px;font-size:14px}
+.provider-overview form > button:last-child:hover {background:#143923}
+@container(max-width:620px) {
+    .booking-dialog .provider-overview .agreement-main > .flow-card:not([data-section=overview]) {padding:12px}
+    .provider-overview form > button:last-child {width:100%}
+    .provider-overview .activity .activity-row {gap:4px 8px}
+    .provider-overview .activity-row time {flex-basis:100%}
+    .provider-overview .signature-link .signature-open {justify-self:start}
+}

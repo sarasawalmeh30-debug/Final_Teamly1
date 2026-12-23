@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7faf6">
+    <title>Services | TEAMLY Admin</title>
+    <link rel="icon" href="../img/logo2.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="admin-sidebar.css">
+    <link rel="stylesheet" href="services.css?v=photos2">
+    <link rel="stylesheet" href="admin-kpi.css">
+<script src="/js/teamly-client.js"></script></head>
+<body>
+<div class="admin-layout services-layout">
+    <div id="admin-sidebar-container" class="admin-sidebar-container"></div>
+    <main class="services-main">
+        <a class="services-back" href="/Admin/Dashboard/Index"><i class="fa fa-angle-left" aria-hidden="true"></i> Dashboard</a>
+        <header class="services-header">
+            <div><span class="services-eyebrow">SERVICE DIRECTORY</span><h1>Services</h1><p>Manage the services providers can choose during registration.</p></div>
+            <label class="services-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search services or providers</span><input id="servicesSearch" type="search" placeholder="Search services or providers"></label>
+        </header>
+        <section class="services-stats" id="servicesStats" aria-label="Service summary"></section>
+        <section class="service-manage-panel" aria-labelledby="addServiceHeading">
+            <div><span class="services-eyebrow">SERVICE CATALOG</span><h2 id="addServiceHeading">Add a service</h2><p>The photo appears on the homepage and in provider registration.</p></div>
+            <form id="addServiceForm" class="service-add-form">
+                <label>Service name<input id="newServiceName" name="name" maxlength="80" required placeholder="e.g. Lighting"></label>
+                <label>Description <span>(optional)</span><input id="newServiceDescription" name="description" maxlength="400" placeholder="Short description"></label>
+                <label class="service-photo"><img hidden alt="Service preview"><span>Service photo · JPG, PNG or WEBP up to 5 MB</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label>
+                <button type="submit" class="service-action-button"><i class="fa fa-plus" aria-hidden="true"></i> Add service</button>
+            </form>
+            <p class="service-form-message" id="serviceFormMessage" role="status" aria-live="polite"></p>
+        </section>
+        <section class="service-directory" aria-label="Services and providers">
+            <div class="directory-heading"><h2>Service catalog</h2><span id="directoryCount" aria-live="polite"></span></div>
+            <div class="service-cards" id="serviceCards"><p class="services-state">Loading services…</p></div>
+        </section>
+        <div class="services-error" id="servicesError" role="alert" hidden></div>
+    </main>
+</div>
+<div class="service-modal-backdrop" id="deleteServiceModal" hidden>
+    <section class="service-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="deleteServiceTitle" aria-describedby="deleteServiceDescription">
+        <button class="service-modal-close" type="button" data-modal-cancel aria-label="Close"><i class="fa fa-times" aria-hidden="true"></i></button>
+        <span class="service-modal-icon"><i class="fa fa-trash-o" aria-hidden="true"></i></span>
+        <span class="services-eyebrow">SERVICE CATALOG</span>
+        <h2 id="deleteServiceTitle">Delete this service?</h2>
+        <p class="service-modal-name" id="deleteServiceName"></p>
+        <p id="deleteServiceDescription">This removes the service from provider registration. Existing project and provider records will be preserved.</p>
+        <div class="service-modal-actions">
+            <button class="service-modal-cancel" type="button" data-modal-cancel>Keep service</button>
+            <button class="service-modal-confirm" type="button" id="confirmDeleteService"><i class="fa fa-trash-o" aria-hidden="true"></i> Delete service</button>
+        </div>
+    </section>
+</div>
+<script src="Admin_data.js"></script>
+<script src="/admain/pagination.js"></script>
+<script src="admin-sidebar.js"></script>
+<script src="services.js?v=photos1"></script>
+</body>
+</html>

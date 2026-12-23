@@ -1,0 +1,60 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <base href="/reviews_client/">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7faf6">
+    <title>My Reviews | TEAMLY</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="../sidebar_client/sidbar.css">
+    <link rel="stylesheet" href="/Tracking/client-records.css?v=reviews2">
+    <link rel="stylesheet" href="reviews.css?v=reviews-4">
+    <script src="/js/teamly-client.js"></script>
+    <script src="reviews.js?v=reviews-4" defer></script>
+</head>
+<body class="client-reviews-page">
+    <div id="sidebar-container"></div>
+    <main class="reviews-main">
+        <header class="reviews-heading">
+            <div>
+                <h1 id="review-list-title">Reviews</h1>
+                <p>Share your experience after a provider completes your project.</p>
+            </div>
+            <span aria-hidden="true">Great events<br>start with great teams ♡</span>
+        </header>
+        <section class="reviews-panel" aria-labelledby="review-list-title">
+            <div class="reviews-panel-heading">
+                <div class="review-tabs" role="group" aria-label="Filter reviews">
+                    <button type="button" aria-pressed="true" data-reviewed="all"><i class="fa fa-star" aria-hidden="true"></i> My Reviews</button>
+                    <button type="button" aria-pressed="false" data-reviewed="rated"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> Projects I Reviewed</button>
+                </div>
+                <select id="review-project" aria-label="Filter by project"><option value="">All Projects</option></select>
+            </div>
+            <p id="reviews-summary" role="status">Loading your projects…</p>
+            <div class="records-scroll" role="region" aria-label="Provider reviews" tabindex="0">
+                <table class="client-records review-table" aria-labelledby="review-list-title" hidden>
+                    <thead><tr><th>Project</th><th>Provider</th><th>Event date</th><th>Project status</th><th>Your rating</th><th>Actions</th></tr></thead>
+                    <tbody id="review-list" aria-busy="true"></tbody>
+                </table>
+            </div>
+            <dialog id="review-dialog" class="record-popup" aria-labelledby="review-title">
+                <header><h2 id="review-title" dir="auto"></h2><button type="button" class="record-close" aria-label="Close">&times;</button></header>
+                <div class="record-body"></div>
+                <div class="review-error" role="alert" hidden></div>
+            </dialog>
+            <div class="review-empty" id="review-empty" hidden>
+                <span><i class="fa fa-commenting-o" aria-hidden="true"></i></span>
+                <h3>No provider reviews yet</h3>
+                <p>Once a provider accepts one of your projects, it will appear here. You can review them after marking the project complete.</p>
+                <a href="/Client/Tracking/Index">View project tracking</a>
+            </div>
+            <div class="review-error" id="review-error" role="alert" hidden></div>
+        </section>
+    </main>
+</body>
+</html>

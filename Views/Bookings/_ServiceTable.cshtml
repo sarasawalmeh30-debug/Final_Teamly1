@@ -1,0 +1,61 @@
+@model List<ProjectRequest>
+@using TEAMLY.Web.Services
+@{
+    string Status(ProjectRequest r) {
+        if(r.Booking is not Booking b)
+            return r.Project.Status==ProjectStatus.Completed ? "Completed" : "No agreement";
+        if(b.Mode==FulfillmentType.ServiceOnly || b.Outbound()=="Completed") return b.Stage;
+        return "Delivery · "+b.Outbound();
+    }
+    string Time(DateTime? utc) => utc?.AddHours(3).ToString("dd MMM yyyy · h:mm tt",System.Globalization.CultureInfo.InvariantCulture) ?? "Not scheduled";
+}
+<link rel="stylesheet" href="/Tracking/claims.css" asp-append-version="true">
+<script src="/Tracking/claims.js" asp-append-version="true" defer></script>
+<section class="clients-card claims-list service-list">
+    <div class="claims-tools clients-card-head">
+        <div><h2>Service bookings</h2><p id="claim-count" aria-live="polite"></p></div>
+        <div class="clients-controls"><label class="client-search"><i class="fa fa-search" aria-hidden="true"></i><input type="search" placeholder="Search bookings" aria-label="Search bookings, clients or providers"></label>
+        <select class="form-control" aria-label="Filter by status"><option value="">All statuses</option>
+            @foreach(var status in Model.Select(Status).Distinct().Order()){<option>@status</option>}
+        </select></div>
+    </div>
+    <div class="claims-scroll">
+        <table class="client-table" aria-label="Service bookings">
+            <thead><tr><th>Project &amp; service</th><th>Client</th><th>Provider</th><th>Start · Amman</th><th>Status</th><th>Manage</th></tr></thead>
+            <tbody>
+            @foreach(var r in Model){
+                var b=r.Booking;
+                var status=Status(r);
+                var tone=status switch {"Completed"=>"done","Disputed"=>"urgent","Delivery · On the way" or "Collecting" or "In use" or "In progress"=>"active",_=>"waiting"};
+                <tr data-booking="@b?.Id" data-version="@b?.Version" data-stage="@status">
+                    <td><strong><bdi>@r.Project.Name</bdi></strong><small>Project #@r.ProjectId · <bdi>@(b?.Terms.Service??r.Provider.ServiceCategory)</bdi></small></td>
+                    <td><bdi>@r.Project.Client.DisplayName</bdi></td>
+                    <td><bdi>@(string.IsNullOrWhiteSpace(r.Provider.DisplayBusinessName) ? $"Provider #{r.Provider.Id}" : r.Provider.DisplayBusinessName)</bdi></td>
+                    <td>@Time(b?.Starts??r.ScheduledFor)<small dir="auto">@b?.Location</small></td>
+                    <td><span class="case-state @tone">@status</span></td>
+                    <td>
+                        @if(b!=null){
+                            <a href="/Bookings/Details/@b.Id" data-panel="overview" class="client-action primary" aria-haspopup="dialog" aria-label="View details for booking #@b.Id">Details</a>
+                        }else{
+                            <button type="button" aria-controls="request-@r.Id" class="client-action primary" aria-haspopup="dialog">Details</button>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <p id="claims-empty" hidden="@(Model.Count>0)">No matching bookings.</p>
+</section>
+@foreach(var r in Model.Where(r=>r.Booking==null)){
+    <dialog class="flow request-summary" id="request-@r.Id" aria-labelledby="request-title-@r.Id">
+        <h2 id="request-title-@r.Id">@r.Project.Name · Project #@r.ProjectId</h2>
+        <p>Client · <bdi>@r.Project.Client.DisplayName</bdi></p>
+        <p>Provider · <bdi>@r.Provider.DisplayBusinessName</bdi></p>
+        <p>@Time(r.ScheduledFor) · Amman · @r.PackageCount package(s)</p>
+        <p dir="auto">@r.Message</p>
+        <p>Project status · @r.Project.Status</p>
+        <p>No booking agreement or trip history is available for this request.</p>
+        <form method="dialog"><button>Close</button></form>
+    </dialog>
+}

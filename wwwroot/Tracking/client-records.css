@@ -1,0 +1,48 @@
+.client-records {
+    width:100%; border:1px solid #dae8d8; border-collapse:separate; border-spacing:0;
+    overflow:hidden; border-radius:20px; background:white; box-shadow:0 12px 32px #25492c08;
+    text-align:left; color:#304337; font-size:14px; line-height:1.45;
+}
+.client-records th, .client-records td { padding:18px clamp(10px,1.5cqw,22px); vertical-align:middle; overflow-wrap:anywhere; }
+.client-records th { background:#f0f6ee; color:#496550; font-size:13px; }
+.client-records td { border-top:1px solid #e6eee4; }
+.client-records tbody tr:hover { background:#fafcf9; }
+.client-records small { display:block; margin-top:4px; font-size:12px; }
+.client-records :is(th,td):last-child:not([colspan]) { text-align:right; }
+.client-records .fa-external-link { font-size:11px; }
+.contract-state { display:inline-block; border-radius:16px; padding:5px 10px; font-size:12px; font-weight:650; }
+.contract-state.signed { background:#e8f4e6; color:#2e693c; }
+.contract-state.waiting { background:#fff3dc; color:#875711; }
+.contract-state.reported { background:#ffede8; color:#a43528; }
+.client-records small + .contract-state { margin-top:6px; }
+.client-records .record-open { border:0; margin:0; cursor:pointer; font:650 13px/1.45 "Segoe UI",sans-serif; display:inline-block; padding:9px 15px; background:#355e3b; color:white; border-radius:10px; text-decoration:none; white-space:nowrap; font-size:13px; }
+.client-records .record-open:hover { background:#23472b; }
+@container (max-width: 840px) {
+    .client-records:where(:not(.records-scroll > table)), .client-records:where(:not(.records-scroll > table)) tbody, .client-records:where(:not(.records-scroll > table)) tr { display:block; }
+    .client-records:where(:not(.records-scroll > table)) thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+    .client-records:where(:not(.records-scroll > table)) tr { padding:12px 16px; }
+    .client-records:where(:not(.records-scroll > table)) tr + tr { border-top:1px solid #dce8db; }
+    .client-records:where(:not(.records-scroll > table)) td { display:block; border:0; padding:7px 0; text-align:right; }
+    .client-records:where(:not(.records-scroll > table)) td::before { content:attr(data-label); float:left; margin-right:12px; color:#596c5f; font-size:13px; }
+}
+
+.client-records .record-open:focus-visible { outline:3px solid #78a67a; outline-offset:3px; }
+.client-records tr:target { background:#eff7ed; }
+.record-popup { box-sizing:border-box; width:min(92vw,740px); max-height:86dvh; margin:auto; padding:0; border:none; border-radius:20px; color:#273b2c; background:white; text-align:left; white-space:normal; box-shadow:0 24px 90px #14291733; overscroll-behavior:contain; }
+.record-popup:not([open]) { display:none; }
+.record-popup::backdrop { background:#193b2880; backdrop-filter:blur(4px); }
+.record-popup > header { position:sticky; top:0; z-index:3; background:#f4faf2; border-bottom:1px solid #dce8db; display:flex; align-items:center; justify-content:space-between; gap:14px; padding:18px 24px; }
+.record-popup > header h2 { margin:0; color:#25452f; font:700 20px/1.3 "Segoe UI",sans-serif; overflow-wrap:anywhere; }
+.record-popup button.record-close { flex:none; width:36px; height:36px; border-radius:10px; font:22px/1 "Segoe UI",sans-serif; padding:0; margin:0; background:white; color:#325e39; border:1px solid #d5e4d4; cursor:pointer; }
+.record-popup .record-body { padding:clamp(16px,3vw,26px); font-size:15px; overflow-wrap:anywhere; }
+body:has(.record-popup[open]) { overflow:hidden; }
+
+.records-scroll { width:100%; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
+.records-scroll:focus-visible { outline:2px solid #507952; outline-offset:-2px; }
+.records-scroll .delivery-list { min-width:740px; }
+.records-scroll .notice-table { min-width:580px; }
+.records-scroll .client-records th { white-space:nowrap; }
+.records-scroll .client-records :is(th,td) + :is(th,td) { border-left:1px solid #e6eee4; }
+.records-scroll .client-records th { padding-block:14px; background:#e8f2e6; color:#345d3b; }
+.records-scroll .client-records td { padding-block:14px; }
+.records-scroll .client-records tbody tr:nth-child(even):not(:target):not(:hover) { background:#f9fcf8; }

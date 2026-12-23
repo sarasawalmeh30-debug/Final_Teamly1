@@ -1,0 +1,46 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <base href="/Provider/">
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7faf6"><title>Company Team | TEAMLY</title>
+    <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-3"><link rel="stylesheet" href="company-team.css?v=reply-cards-1">
+    <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script><script src="company-team.js?v=reply-cards-1" defer></script><script src="/js/teamly-client.js"></script>
+<link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
+</head>
+<body><div class="provider-shell"><div class="provider-sidebar-container" id="provider-sidebar-container"></div><div class="provider-main">
+<main class="company-team-page">
+    <header class="team-header provider-banner" data-scene="team">
+    <base href="/Provider/"><span class="eyebrow">COMPANY WORKSPACE</span><h1>Company Team</h1><p>Add your employees, assign them to client requests, and wait for everyone's approval before confirming a booking.</p></header>
+    <div id="team-feedback" class="team-feedback" role="status" aria-live="polite" hidden></div>
+    <section class="team-panel" aria-labelledby="employees-title">
+        <div class="panel-heading"><div><span class="panel-kicker">YOUR PEOPLE</span><h2 id="employees-title">Employees</h2><p>TEAMLY sends each task email on your behalf. Employee replies go to your company email.</p></div><span class="heading-icon"><i class="fa fa-users" aria-hidden="true"></i></span></div>
+        <form id="employee-form" class="employee-form">
+            <label>Employee name<input name="name" maxlength="120" required placeholder="Full name"></label>
+            <label>Employee email<input name="email" type="email" maxlength="256" required placeholder="name@@example.com"></label>
+            <label>Role / position<input name="position" maxlength="100" required placeholder="Photographer, coordinator…"></label>
+            <button class="primary-button" type="submit"><i class="fa fa-plus" aria-hidden="true"></i> Add employee</button>
+        </form>
+        <div id="employee-list" class="employee-list" aria-live="polite"></div>
+    </section>
+    <section class="team-panel requests-panel" aria-labelledby="company-requests-title">
+        <div class="panel-heading"><div><span class="panel-kicker">TEAM APPROVAL</span><h2 id="company-requests-title">Incoming requests</h2><p>Choose the employees who will work on each project. Every selected employee must approve before you accept it for the client.</p></div><span class="heading-icon"><i class="fa fa-inbox" aria-hidden="true"></i></span></div>
+        <section aria-labelledby="task-replies-heading">
+            <h3 id="task-replies-heading">Employee task replies</h3>
+            <div id="task-replies" class="company-request-list"></div>
+        </section>
+        <div id="company-request-list" class="company-request-list" aria-live="polite"></div>
+        <div id="requests-empty" class="empty-state" hidden><i class="fa fa-check-circle-o" aria-hidden="true"></i><strong>No pending company requests</strong></div>
+    </section>
+<dialog id="direct-task" aria-labelledby="task-title"><form>
+        <h2 id="task-title">Send task email</h2><p data-recipient></p>
+        <label>Project name<input name="project" maxlength="160" required autofocus></label>
+        <label>Role on this project<input name="role" maxlength="100" required></label>
+        <label>Instructions (optional)<textarea name="note" maxlength="1000"></textarea></label>
+        <p role="status" aria-live="polite"></p><div><button type="submit" class="primary-button">Send email</button>
+        <button type="button" data-close>Cancel</button></div>
+    </form></dialog></main></div></div></body></html>

@@ -1,0 +1,290 @@
+@using TEAMLY.Web.Services
+@model Booking
+@{
+    Layout="~/Views/Shared/_Workflow.cshtml";
+    var b=Model;
+    var r=b.Request;
+    string actor=ViewBag.Actor;
+    ViewData["Title"]=r.Project.Name+" · #"+b.Id;
+    var images=(ILookup<int,int>)ViewBag.Photos;
+    var items=b.Pieces();
+    var current=b.PendingSignature();
+    ViewData["BookingDetails"]=true;
+    var t=b.Terms;
+    var fee=b.DepositPaid ? b.Payments.Where(p=>p.PaymentType=="TEAMLY fee" && (p.Status=="Paid" || p.Status=="SimulatedCompleted")).Sum(p=>p.Amount) : t.Commission(r.PackageCount);
+    var remaining=b.DepositPaid ? b.Balance : b.Total-b.Deposit;
+    var mode=b.Mode switch { FulfillmentType.ServiceOnly=>"Service only", FulfillmentType.DeliveryOnly=>"Delivery", _=>"Delivery & return" };
+    string Stamp(DateTime date) => date.AddHours(3).ToString("dd MMM yyyy · h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
+    string Money(decimal value) => value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)+" JOD";
+}
+<div class="agreement-page" data-booking="@b.Id" data-version="@b.Version" data-pickup="@(b.Stage=="In use" && b.Ends>DateTime.UtcNow ? b.Ends.ToString("s")+"Z" : "")">
+<nav>
+@if(actor=="Client"){<a href="/Client/ContractTracking/Index">← Contracts &amp; signatures</a>}
+else {<a href="/Bookings/Index">← All bookings</a>}
+<span>Booking #@b.Id</span>
+</nav>
+<header class="agreement-head">
+    <div><small><i class="fa fa-file-text-o"></i> SERVICE AGREEMENT</small>
+    <h1 dir="auto">@r.Project.Name</h1>
+    <bdi>@t.Service</bdi> &nbsp;·&nbsp; @mode</div>
+    <div class="stage-actions">
+        @if(b.Mode!=FulfillmentType.ServiceOnly){<span class="pill">Delivery · @b.Outbound()</span>}
+        @if(b.Mode==FulfillmentType.ServiceOnly || b.Stage is not ("On the way" or "On site" or "Confirmed" or "Preparing" or "Completed") && b.Outbound()!=b.Stage){
+                <span class="pill">@b.Stage</span>
+            }
+        @if(b.Actions(actor).Contains("Delivered / installed")){<a href="#signature-form">Upload proof &amp; sign ↓</a>}
+        @if(b.Actions(actor).Contains("Start delivery")){<a href="#dispatch">Start delivery ↓</a>}
+        @if(b.Actions(actor).Any(action=>action is "Sign agreement" or "Countersign")){
+            <a href="#signature-form">Go to signature ↓</a>
+        } else if(actor=="Client" && b.Due()>0){
+            <a href="#payment-summary">Review payment ↓</a>
+        }
+    </div>
+</header>
+<aside class="flow-card invoice" id="payment-summary">
+    <h2><i class="fa fa-credit-card"></i> Payment summary</h2>
+    <p>@r.PackageCount × @Money(t.Price)</p>
+    <dl>
+        <div><dt>Service total</dt><dd>@Money(b.Total)</dd></div>
+        <div><dt>TEAMLY fee @(fee>0?"(15%)":"")</dt><dd>@Money(fee)</dd></div>
+        <div class="grand"><dt>Total including fee</dt><dd>@Money(b.Total+fee)</dd></div>
+        <div><dt>Provider deposit @(t.Fixed?"":"("+t.Deposit.ToString("0.##")+"%)")<small>@(b.DepositPaid?"Recorded":"Included in amount due")</small></dt><dd>@Money(b.Deposit)</dd></div>
+        <div><dt>@(b.Mode==FulfillmentType.ServiceOnly?"At completion":"At delivery")</dt><dd>@Money(remaining)</dd></div>
+    </dl>
+    @if(b.Due()>0){
+        <div class="amount"><span>Due now</span><strong>@Money(b.Due())</strong>
+        <small>@(b.DepositPaid?b.Stage:"Provider deposit + TEAMLY fee")</small></div>
+        @if(actor=="Client"){<a class="go" href="/Client/Payment/Index?projectId=@r.ProjectId#payment-@b.Id">Go to payment →</a>}
+    } else {<p class="pill">No payment due now</p>}
+    @if(actor=="Client" && b.Mode!=FulfillmentType.ServiceOnly){
+        <a class="delivery-link" href="/Client/DeliveryTracking/Index?projectId=@r.ProjectId#delivery-@b.Id"><i class="fa fa-truck"></i> Delivery tracking →</a>
+    }
+    @if(b.Payments.Any()){
+        <details><summary>Payment records</summary>
+        @foreach(var p in b.Payments.OrderByDescending(p=>p.Id)){
+            <p><strong>@p.PaymentType · @Money(p.Amount)</strong><small>@p.Method · @p.Status</small><small>@Stamp(p.CreatedAt) Amman</small></p>
+        }</details>
+    }
+</aside>
+<div class="agreement-main">
+@if(actor=="Provider" && b.Mode!=FulfillmentType.ServiceOnly){
+    <section class="flow-card return-trip" data-section="overview">
+        <h2>Trip tracking</h2>
+        <p>@r.Project.Name · @t.Service · @b.Stage</p>
+        <partial name="_OutboundTrip" model="b.Outbound()" />
+        <partial name="_ReturnTrip" model="b" />
+    </section>
+}
+@if(actor=="Admin" && b.Mode!=FulfillmentType.ServiceOnly){
+    <section class="flow-card case-tracking return-trip" data-section="overview">
+        <h2><i class="fa fa-truck"></i> Trip tracking</h2>
+        <p>Delivery · @b.Outbound() · Project #@r.ProjectId</p>
+        <partial name="_OutboundTrip" model="b.Outbound()" />
+        <partial name="_ReturnTrip" model="b" />
+        @if(b.Inspection!=null && b.Claim==0){<p>Compensation · 0.00 JOD</p>}
+        @foreach(var e in b.Events.Where(e=>e.Action is "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence").OrderByDescending(e=>e.Version)){
+            <details open="@(e.Action=="Dispute")"><summary>@e.Action · @Stamp(e.At) Amman</summary><p dir="auto">@e.Note</p></details>
+        }
+    </section>
+}
+<section class="flow-card">
+    <h2><i class="fa fa-calendar-o"></i> Booking details</h2>
+    @if(b.Mode!=FulfillmentType.ServiceOnly && b.Outbound()=="Pending"){
+        <p>@(b.DepositPaid?"Deposit confirmed.":"Waiting for the client to pay the deposit and TEAMLY fee.")</p>
+    }
+    <dl class="facts">
+        <div><dt>Provider</dt><dd><bdi>@r.Provider.DisplayBusinessName</bdi></dd></div>
+        <div><dt>Client</dt><dd><bdi>@r.Project.Client.DisplayName</bdi></dd></div>
+        <div><dt>Starts · Amman</dt><dd>@Stamp(b.Starts)</dd></div>
+        <div><dt>Ends · Amman</dt><dd>@Stamp(b.Ends)</dd></div>
+        <div><dt>Location</dt><dd><bdi>@b.Location</bdi></dd></div>
+        @if(b.PickupAt!=null){<div><dt>Pickup · Amman</dt><dd>@Stamp(b.PickupAt.Value)</dd></div>}
+        @if(!string.IsNullOrWhiteSpace(b.Notes)){<div><dt>Notes</dt><dd dir="auto">@b.Notes</dd></div>}
+    </dl>
+</section>
+<section class="flow-card signatures" data-section="agreements">
+    <h2><i class="fa fa-pencil"></i> Signatures</h2>
+    @if(!b.Agreements.Any()){<p>@(b.Mode==FulfillmentType.ServiceOnly?"The provider signs first.":"The provider uploads setup photos and signs the receipt on delivery.") The client then reviews and signs the same document.</p>}
+    @foreach(var a in b.Agreements.OrderByDescending(a=>a.Id)){
+        var icon = a.Kind switch { "Return agreement" => "undo", "Delivery agreement" => "truck", "Booking agreement" => "calendar-o", _ => "file-text-o" };
+        var state = a.ConfirmedAt!=null ? "signed" : a.Objection!=null ? "reported" : current?.Id==a.Id ? "pending" : "earlier";
+        <div class="signature-entry">
+            <a class="signature-link" href="/Bookings/Details/@b.Id?agreement=@a.Id">
+                <i class="fa fa-@icon" aria-hidden="true"></i>
+                <strong>@a.Kind</strong><span class="signature-version">v@(a.Version)</span>
+                <span class="signature-open">Review &amp; print <i class="fa fa-angle-right" aria-hidden="true"></i></span>
+            </a>
+            <div class="signature-people">
+                <div><span class="signature-label signed"><i class="fa fa-check-circle" aria-hidden="true"></i> Provider signed</span>
+                    <time>@Stamp(a.SignedAt) Amman</time>
+                </div>
+                <div>
+                    @if(a.ConfirmedAt is DateTime signed){
+                        <span class="signature-label signed"><i class="fa fa-check-circle" aria-hidden="true"></i> Client signed</span>
+                        <time>@Stamp(signed) Amman</time>
+                    } else {
+                        <span class="signature-label @state"><i class="fa @(state=="reported"?"fa-exclamation-circle":"fa-clock-o")" aria-hidden="true"></i>
+                            @(state=="reported"?"Client reported a problem":state=="pending"?"Awaiting client signature":"Unsigned earlier version")
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+    @if(current!=null){
+        @if(current.Kind=="Delivery agreement"){
+            <h3>Delivery receipt · @current.Cash.ToString("0.00") JOD received on site</h3>
+            @foreach(var id in images[b.Events.Where(e=>e.Action=="Delivered / installed").OrderByDescending(e=>e.Version).Select(e=>e.Id).FirstOrDefault()]){
+                <a href="/Bookings/Proof/@id" target="_blank"><img class="proof" src="/Bookings/Proof/@id" alt="Delivery evidence"></a>
+            }
+        }
+        <p class="lines">@current.Details</p>
+    }
+</section>
+<section class="flow-card service-terms">
+    <details class="policies" open="@(b.Stage=="Booking agreement" || current?.Kind=="Booking agreement")">
+        <summary>
+            <i class="fa fa-file-text-o" aria-hidden="true"></i> Service terms
+            <span>#@b.OfferId</span><i class="fa fa-angle-down" aria-hidden="true"></i>
+        </summary>
+        <dl>
+        @foreach(var (label,value,icon) in new[]{
+            ("What's included",t.Description,"check-square-o"),("Cancellation",t.Cancellation,"calendar-times-o"),
+            ("Refunds",t.Refund,"money"),("Delivery",t.Delivery,"truck"),
+            ("Returns & pickup",t.Returns,"undo"),("Item care",t.Care,"shield"),
+            ("Late fees",t.Late,"clock-o"),("Additional notes",t.Notes,"sticky-note-o")}){
+            if(!string.IsNullOrWhiteSpace(value)){
+                <div><dt><i class="fa fa-@icon" aria-hidden="true"></i>@label</dt><dd dir="auto">@value</dd></div>
+            }
+        }
+        </dl>
+        @foreach(var rule in t.Rules){
+            <p><bdi>@rule.Item</bdi> · <bdi>@rule.Damage</bdi> · <bdi>@rule.Description</bdi> · @Money(rule.Fee) per unit (max @rule.Quantity)</p>
+        }
+    </details>
+    @if(items.Length>0){
+        <div class="agreement-items"><strong><i class="fa fa-cubes" aria-hidden="true"></i> Items &amp; quantities</strong>
+        @foreach(var i in items){<span><bdi>@i.Item</bdi> <b>× @i.Quantity</b></span>}
+        </div>
+    }
+</section>
+@if(b.Inspection!=null){
+    <section id="inspection" class="flow-card inspection-report" data-section="inspection">
+        <h2><i class="fa fa-check-square-o"></i> Return inspection</h2>
+        <div class="inspection-lines">
+            @foreach(var line in b.Inspection.Split('\n',StringSplitOptions.RemoveEmptyEntries)){
+                <p dir="auto">@line</p>
+            }
+        </div>
+        <div class="inspection-fee @(b.Claim>0 && !b.ClaimPaid?"has-claim":"")">
+            <span><i class="fa fa-balance-scale" aria-hidden="true"></i> Compensation @(b.ClaimPaid?"· Paid (sandbox)":"")</span>
+            <strong>@Money(b.Claim)</strong>
+        </div>
+        @foreach(var e in b.Events.Where(x=>x.Action=="Record inspection")){
+            <p class="inspection-time"><i class="fa fa-clock-o" aria-hidden="true"></i> @Stamp(e.At) Amman</p>
+            @foreach(var id in images[e.Id]){
+                <a href="/Bookings/Proof/@id" target="_blank"><img class="proof" src="/Bookings/Proof/@id" alt="Return inspection photo"></a>
+            }
+        }
+    </section>
+}
+@foreach(var next in b.Actions(actor).Where(x=>x!="Request pickup")){
+    var installation = next=="Delivered / installed";
+    <form class="flow-card" id="@(next is "Sign agreement" or "Countersign" || installation ? "signature-form" : next=="Start delivery"?"dispatch":null)" asp-action="Advance" asp-route-id="@b.Id" method="post" enctype="multipart/form-data">
+        @if(next=="Object"){
+            <h2 style="color:#a63729"><i class="fa fa-exclamation-triangle"></i> I disagree – Report a problem</h2>
+            <p>This agreement will stay unsigned. TEAMLY admins and the provider will be notified.</p>
+            <label>What is wrong? (required)
+                <textarea name="Note" dir="auto" rows="3" required maxlength="2000" placeholder="Describe the issue with the items, amount or agreement"></textarea>
+            </label>
+        } else {
+            <h2><i class="fa fa-pencil-square-o"></i> @(next=="Countersign"?"I agree – Review & sign":next)</h2>
+        }
+        <input type="hidden" name="Version" value="@b.Version">
+        <input type="hidden" name="ActionName" value="@next">
+        @if(next=="Start delivery" && current?.Kind=="Booking agreement"){
+            <p>Starting the trip keeps the unsigned booking version for reference. The client will sign the delivery receipt after setup.</p>
+        }
+        @if(installation){<p>Upload a setup photo and sign the cash receipt. The client must confirm the same amount before it is recorded. Remaining balance: @Money(b.Balance).</p>}
+        @if(next=="Schedule pickup")
+        {
+            <div class="flow-grid">
+                <label>Pickup date · Amman<input type="date" data-day required></label>
+                <label>Hour<select data-hour required><option value="">Hour</option>
+                    @for(int h=1; h<=12; h++){<option value="@h">@h</option>}
+                </select></label>
+                <label>Minute<select data-minute>
+                    @for(int m=0; m<60; m++){<option>@m.ToString("00")</option>}
+                </select></label>
+                <label>AM / PM<select data-period required><option value="">Select</option><option>AM</option><option>PM</option></select></label>
+            </div>
+            <input name="Pickup" type="hidden">
+        }
+        @if(installation || next=="Decide claim" || next=="Sign agreement" && (b.Stage=="Delivery agreement" || b.Stage=="Completion agreement")){
+            <label>@(next=="Decide claim"?"Approved compensation (0 to reject)":"Cash received now, excluding deposit") · JOD
+                <input type="number" name="Amount" step="0.01" min="0" max="@(next=="Decide claim"?b.Claim:b.Balance)" value="@(installation?null:"0")" placeholder="Enter 0 if none" required>
+            </label>
+        }
+        @if(next=="Delivered / installed" && b.Rental()){
+            <p>List the delivered pieces using the item names in the terms.</p>
+            <datalist id="known-pieces">@foreach(var name in b.Terms.Rules.Select(x=>x.Item).Distinct()){<option value="@name"></option>}</datalist>
+            <div class="flow-grid" data-items><label>Item<input name="Items[0].Item" list="known-pieces" required></label><label>Quantity<input type="number" name="Items[0].Quantity" min="1" required></label></div>
+            <button type="button" data-add>+ Add item</button>
+        }
+        @if(next=="Record inspection"){
+            <p>Count damaged items as returned. Missing items are calculated from the signed delivery list.</p>
+            @for(var i=0;i<items.Length;i++){
+                var item=items[i];
+                <fieldset class="check-piece" data-quantity="@item.Quantity">
+                <legend><bdi>@item.Item</bdi> · @item.Quantity delivered</legend>
+                <input type="hidden" name="Findings[@i].Item" value="@item.Item">
+                <div class="flow-grid">
+                <label>Returned (including damaged)<input data-returned name="Findings[@i].Returned" type="number" required min="0" max="@item.Quantity" value="@item.Quantity"></label>
+                <label>Damaged<input data-damaged name="Findings[@i].Damaged" type="number" required min="0" max="@item.Quantity" value="0"></label>
+                @foreach(var kind in new[]{"Damage","Missing"}){
+                    <label data-fee="@kind">@kind fee<select name="Findings[@i].@(kind)Rule"><option value="">No fee</option>
+                    @for(var j=0;j<b.Terms.Rules.Length;j++){
+                        var fee=b.Terms.Rules[j];
+                        if(fee.Item.Trim().Equals(item.Item.Trim(),StringComparison.OrdinalIgnoreCase) && Fulfillment.IsMissing(fee)==(kind=="Missing")){
+                            <option value="@j" data-price="@fee.Fee.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-max="@fee.Quantity">@fee.Damage · @fee.Fee JOD each</option>
+                        }
+                    }</select></label>
+                }
+                </div>
+                <output aria-live="polite"></output>
+                <label>Condition / issue<input name="Findings[@i].Note" dir="auto" placeholder="Describe the condition" required></label>
+                </fieldset>
+            }
+            <p class="inspection-sum" aria-live="polite"></p>
+        }
+        @if(next is not ("Countersign" or "Object")){
+            <label>Notes<input dir="auto" name="Note" maxlength="2000" required="@(next is "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence")"></label>
+        }
+        @if(next is "Delivered / installed" or "Record inspection" or "Finish service" or "Dispute" or "Provide evidence" or "Object"){
+            <label>Photos · up to 5, 10 MB each, 30 MB total<input type="file" name="Photos" multiple accept="image/jpeg,image/png,image/webp" required="@(next is "Delivered / installed" or "Record inspection")"></label>
+        }
+        @if(installation || next is "Sign agreement" or "Countersign"){
+            <label><input type="checkbox" name="Consent" value="true" required> I confirm the terms, amounts, and evidence above.</label>
+            <h3>Draw your signature</h3>
+            <canvas width="720" height="208" aria-label="Draw your signature"></canvas>
+            <input type="hidden" name="Signature"><button type="button" data-clear>Clear signature</button>
+        }
+        <p role="alert"></p><button style="@(next=="Object"?"background:#a63729":null)">@(next=="Object"?"Send report to admin":installation?"Sign & send delivery receipt":next=="Record inspection"?"Save inspection":next=="Countersign"?"Confirm & sign":next) →</button>
+    </form>
+}
+<section id="evidence" class="flow-card activity" data-section="activity">
+    <h2><i class="fa fa-history"></i> Activity &amp; evidence</h2>
+    @if(!b.Events.Any()){<p>Updates and photos will appear here as work progresses.</p>}
+    @foreach(var e in b.Events.OrderByDescending(e=>e.Version)){
+        <article class="@(e.Action=="Object"?"activity-report":"")">
+            <div class="activity-row"><strong>@(e.Action=="Object"?"Client reported a problem":e.Action)</strong>
+                <span>@e.Actor</span>
+                <time>@Stamp(e.At) Amman</time>
+            </div>
+            @if(!string.IsNullOrWhiteSpace(e.Note)){<p class="lines" dir="auto">@e.Note</p>}
+        @foreach(var id in images[e.Id]){<a href="/Bookings/Proof/@id" target="_blank"><img class="proof" src="/Bookings/Proof/@id" alt="Evidence"></a>}
+        </article>
+    }
+</section>
+</div>
+</div>

@@ -1,0 +1,148 @@
+.contract-copy {--line:1px solid #dce9dc; color:#263b2d;font-size:15px}
+.contract-copy .copy-tools,.contract-copy header {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.contract-copy .copy-tools {justify-content:space-between;margin-bottom:18px}
+.contract-copy .copy-tools button {margin:0}
+.contract-copy a {text-decoration:none}
+.contract-copy .sheet {background:white;border:var(--line);border-radius:24px;overflow:hidden;padding:0;box-shadow:0 12px 42px #3248320a}
+.contract-copy header,.contract-copy section {padding:clamp(20px,2.4vw,34px);border-bottom:var(--line)}
+.contract-copy header {background:linear-gradient(110deg,#fff,#eef6ea);}
+.contract-copy header div {flex:1 1 250px}
+.contract-copy header small {letter-spacing:.1em;font-size:12px;font-weight:700}
+.contract-copy .waiting {background:#fff6dd;color:#805d16}
+.contract-copy h1 {margin:4px 0;font-size:clamp(24px,2.4vw,34px)}
+.contract-copy h2 {margin:0 0 18px;font-size:20px}
+.contract-copy dl,.contract-copy dd {margin:0}
+.contract-copy .copy-grid,.contract-copy .copy-prices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 30px}
+.contract-copy dt,.contract-copy small {display:block;color:#58705d;font-size:13px}
+.contract-copy dd {font-weight:600;white-space:pre-wrap}
+.contract-copy .copy-prices {margin-top:22px;background:#edf6ea;border-radius:16px;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px;gap:14px;border:var(--line)}
+.copy-prices dd {font-size:18px;color:#295533;font-variant-numeric:tabular-nums}
+.contract-copy .policy-list {gap:0 30px}
+.policy-list div {border-top:var(--line);padding:12px 0}
+.contract-copy .policy-list dt {font-weight:650;color:#345e3a}
+.contract-copy .policy-list dd {font-weight:400}
+.contract-copy details {padding:14px 0 0}
+.contract-copy .lines {color:#455b49;font-size:14px;margin:6px 0}
+.contract-copy details .lines {background:#f6faf5;padding:16px;border-radius:12px;unicode-bidi:plaintext}
+.copy-signatures .copy-grid>div {border:var(--line);border-radius:16px;padding:18px;min-height:145px}
+.copy-signatures bdi {margin-inline-start:8px;color:#55785b;font:500 15px Tahoma,sans-serif}
+.copy-signatures img {display:block;width:min(100%,270px);height:78px;object-fit:contain;margin:10px auto 0;border-bottom:1px dashed #92ac94}
+.copy-signatures small {margin-top:5px}
+.contract-copy ol {margin:0;padding-left:10px;list-style:none}
+.contract-copy li {position:relative;padding:0 0 18px 22px;border-left:2px solid #deecdc}
+.contract-copy li:last-child {padding-bottom:0;border-color:transparent}
+.contract-copy li:before {content:"";position:absolute;left:-9px;top:4px;width:10px;height:10px;background:#54835b;border:3px solid #e1f0dc;border-radius:50%;box-sizing:content-box}
+@media screen {
+    .flow.workspace:has(.contract-copy) {max-width:1500px;padding:clamp(24px,3.5vw,54px)}
+    .contract-copy .sheet {display:grid;grid-template-columns:minmax(0,1fr) minmax(325px,34%);gap:22px;align-items:start;background:none;border:none;border-radius:0;overflow:visible;box-shadow:none}
+    .contract-copy header,.contract-copy .copy-history {grid-column:1/-1}
+    .contract-copy header,.contract-copy section {background:#fff;border:var(--line);border-radius:21px;box-shadow:0 9px 26px #28422e07;min-width:0}
+    .contract-copy header {
+        background:radial-gradient(circle at 86% -20%,#fff7 0 120px,#ffffff38 121px 154px,transparent 155px),linear-gradient(115deg,#fff,#e0efdc);
+        padding:26px clamp(20px,3vw,38px);gap:16px;border-radius:24px;border-color:#d2e4cf;
+    }
+    .contract-copy header small {color:#4a7350;font-weight:800}
+    .contract-copy header h1 {font-size:clamp(26px,3vw,38px);letter-spacing:-.025em;margin:6px 0}
+    .contract-copy header .pill {padding:10px 16px;border:1px solid #fff9;box-shadow:0 3px 12px #2647330b}
+    .contract-copy header .pill:hover {text-decoration:underline}
+    .contract-copy .copy-tools button {box-shadow:0 5px 14px #29592e18}
+    .contract-copy .copy-tools i {margin-right:5px}
+    .document-body,.document-side {display:grid;gap:20px;min-width:0}
+    .contract-copy section {padding:clamp(18px,2vw,30px)}
+    .contract-copy h2 {display:flex;align-items:center;gap:10px}
+    .contract-copy h2 i {display:grid;place-items:center;width:36px;height:36px;border-radius:12px;color:#436d45;background:#edf6eb;font-size:16px;flex:none}
+    .contract-copy .copy-grid {gap:18px 24px}
+    .contract-copy dt {margin-bottom:4px}
+    .contract-copy .policy-list {grid-template-columns:1fr;gap:0}
+    .policy-list div {display:grid;grid-template-columns:30% 1fr;gap:12px;align-items:baseline}
+    .policy-list dt {margin:0;font-size:14px}
+    .contract-copy details summary {font-size:14px}
+    .contract-copy .copy-prices {display:block;border:none;background:transparent;margin:0;padding:0}
+    .copy-prices div,.pricing p {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:11px 0}
+    .copy-prices div+div {border-top:var(--line)}
+    .contract-copy .copy-prices dt {margin:0;font-size:14px}
+    .copy-prices dd {font-size:15px}
+    .copy-prices .price-total {margin-top:8px;padding:14px;background:#eaf4e6;border-radius:13px;border:0}
+    .price-total dd {font-size:21px;font-weight:700}
+    .copy-signatures {scroll-margin-top:70px}
+    .copy-signatures .copy-grid {grid-template-columns:1fr;gap:12px}
+    .copy-signatures .copy-grid>div {min-height:0;padding:16px}
+    .copy-signatures .unsigned {border:1px dashed #aabb9e;background:#f9fbf7}
+    .copy-signatures p {margin:4px 0;font-size:14px}
+    .copy-signatures .go {width:100%;text-align:center;margin:14px 0 0}
+    .copy-signatures strong {display:flex;justify-content:space-between}
+    .copy-history li small {display:inline-block;margin-left:12px}
+}
+@media screen and (max-width:1140px){
+    .contract-copy .sheet {grid-template-columns:100%}
+    .document-side {grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr));align-items:start}
+}
+@media screen and (max-width:720px){
+    .flow.workspace:has(.contract-copy) {padding:76px 14px 30px}
+    .contract-copy .copy-tools {font-size:13px;gap:8px}
+    .contract-copy .copy-tools button {font-size:13px;padding:10px}
+    .contract-copy .sheet,.document-side,.document-body {gap:14px}
+    .contract-copy header {padding:20px;gap:12px;text-align:left;justify-content:space-between}
+    .contract-copy .copy-grid {grid-template-columns:1fr;gap:12px}
+    .contract-copy .policy-list {gap:0}
+    .copy-history li small {display:block;margin:3px 0}
+}
+@media print {
+    .contract-copy .copy-tools,.contract-copy a.go,.contract-copy h2 i {display:none}
+    .flow .contract-copy .sheet header a.pill {display:inline-block!important}
+    .copy-signatures p {margin:0}
+    .copy-signatures .copy-grid>div {min-height:0;padding:10px}
+    .copy-signatures img {height:58px}
+    .contract-copy .sheet {border:none;box-shadow:none;overflow:visible;border-radius:0}
+    .contract-copy,.contract-copy .lines,.contract-copy dt,.contract-copy small {font-size:10pt}
+    .contract-copy header,.contract-copy section {padding:12px 0}
+    .contract-copy h2 {font-size:13pt;margin-bottom:8px;break-after:avoid}
+    .contract-copy .copy-grid {gap:6px 18px}
+    .contract-copy .policy-list div {padding:5px 0}
+    .contract-copy .copy-prices,.copy-signatures,.contract-copy li,.contract-copy .copy-grid>div {break-inside:avoid}
+    .contract-copy details::details-content {display:block;content-visibility:visible}
+}
+
+@media screen {
+    .contract-copy .sheet .copy-reported {background:#fff0ea;color:#a73928;border-color:#f4d3c7}
+    .contract-copy .copy-reported small {color:#a73928}
+    .booking-dialog:has(.contract-copy){width:min(930px,95vw);background:#f6f8f5;container-type:inline-size}
+    .booking-dialog .dialog-content:has(.contract-copy){padding:clamp(12px,2.2cqw,20px)}
+    .booking-dialog .contract-copy{font-size:14px;overflow-wrap:anywhere}
+    .booking-dialog .contract-copy .sheet,.booking-dialog .contract-copy .document-body,.booking-dialog .contract-copy .document-side{gap:14px}
+    .booking-dialog .contract-copy .sheet header,.booking-dialog .contract-copy section{background:white;border:1px solid #dee8dd;box-shadow:0 2px 5px #263b2605;border-radius:16px;padding:18px}
+    .booking-dialog .contract-copy .sheet header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center}
+    .booking-dialog .contract-copy header>div:first-child{grid-row:span 2;color:#526a59}
+    .booking-dialog .contract-copy header small{font-size:11px;color:#4d7256}
+    .booking-dialog .contract-copy header h1{font:750 24px/1.25 "Segoe UI",sans-serif!important;letter-spacing:-.03em;color:#163c28;margin:6px 0 3px}
+    .booking-dialog .contract-copy header .pill{justify-self:end;padding:5px 11px;font-size:12px;box-shadow:none}
+    .booking-dialog .contract-copy .copy-tools{margin:0;justify-self:end}
+    .booking-dialog .contract-copy .copy-tools button{font:650 13px/1.4 "Segoe UI",sans-serif;border-radius:10px;background:#214f35;color:white;padding:9px 14px;box-shadow:none}
+    .booking-dialog .contract-copy .copy-tools button:hover{background:#143924}
+    .booking-dialog .contract-copy h2{font:700 16px/1.35 "Segoe UI",sans-serif!important;margin:0 0 14px;color:#1f412d}
+    .booking-dialog .contract-copy h2 i{height:32px;width:32px;border-radius:10px;font-size:15px}
+    .booking-dialog .contract-copy .copy-service .copy-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 20px}
+    .booking-dialog .copy-service dt{font-size:12px;margin-bottom:2px}
+    .booking-dialog .copy-notes{grid-column:1/-1;border-top:var(--line);padding-top:10px}
+    .booking-dialog .copy-notes dd{font-weight:400}
+    .booking-dialog .contract-copy .policy-list,.booking-dialog .copy-signatures .copy-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .booking-dialog .policy-list div{display:block;padding:10px 14px;border:1px solid #e6eee4;background:#f8faf7;border-radius:11px}
+    .booking-dialog .policy-list dt{font-size:13px;margin-bottom:3px}
+    .booking-dialog .contract-copy details{border:0;margin-top:12px;padding:0}
+    .booking-dialog .contract-copy .copy-prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .booking-dialog .copy-prices div{display:block;background:#f5f8f4;border:none;margin:0;padding:12px;border-radius:12px}
+    .booking-dialog .copy-prices .price-total{background:#e6f2e3}
+    .booking-dialog .contract-copy .copy-prices dt{font-size:12px;margin-bottom:4px}
+    .booking-dialog .copy-prices dd{font-size:16px}
+    @container(max-width:680px){
+        .booking-dialog .contract-copy .copy-service .copy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .booking-dialog .contract-copy .policy-list,.booking-dialog .copy-signatures .copy-grid,.booking-dialog .contract-copy .copy-prices{grid-template-columns:1fr}
+        .booking-dialog .contract-copy section,.booking-dialog .contract-copy .sheet header{padding:14px}
+        .booking-dialog .contract-copy header>div:first-child{grid-column:1/-1;grid-row:auto}
+        .booking-dialog .contract-copy header .pill{justify-self:start;white-space:normal}
+        .booking-dialog .contract-copy .sheet header{display:flex;gap:10px}
+        .booking-dialog .contract-copy header>div:first-child{flex-basis:100%}
+        .booking-dialog .contract-copy header .copy-tools{flex:0 1 auto;margin-left:auto}
+        .booking-dialog .contract-copy .copy-tools button{padding:8px 10px;font-size:12px}
+    }
+}

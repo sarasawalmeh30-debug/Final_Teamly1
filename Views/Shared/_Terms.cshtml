@@ -1,0 +1,17 @@
+@model TEAMLY.Web.Models.Terms
+<div class="flow-grid">
+    <p><b>@Model.Service</b> · @Model.Price JOD</p>
+    <p>Deposit <b>@Model.Due(ViewData["Packages"] as int? ?? 1) JOD</b> @(Model.Fixed ? "fixed" : Model.Deposit + "%")</p>
+    <p>Scope · <bdi>@Model.Description</bdi></p>
+    <p>Cancellation · <bdi>@Model.Cancellation</bdi></p>
+    <p>Refunds · <bdi>@Model.Refund</bdi></p>
+    <p>Fulfillment · @(Model.Override?.ToString() ?? "Service default")</p>
+    @foreach (var field in new[] { ("Delivery",Model.Delivery),("Returns",Model.Returns),("Care",Model.Care),("Late fees",Model.Late),("Notes",Model.Notes) })
+    {
+        if (!string.IsNullOrWhiteSpace(field.Item2)) { <p>@field.Item1 · <bdi>@field.Item2</bdi></p> }
+    }
+</div>
+@foreach (var rule in Model.Rules)
+{
+    <p>@rule.Item · @rule.Damage · @rule.Description · @rule.Fee JOD per unit (max @rule.Quantity)</p>
+}

@@ -1,0 +1,105 @@
+@model List<ProviderProfile>
+@{
+    Layout = "~/Views/Shared/_Workflow.cshtml";
+    ViewData["Title"] = "Provider approvals";
+    var waiting = Model.Count(p => p.Offers.Any(o => o.State == "Pending"));
+    ViewData["RecordDescription"]="Review provider profiles, portfolios and service terms.";
+    ViewData["RecordStats"]=new Dictionary<string,int>{
+        ["All providers"]=Model.Count,
+        ["Pending approval"]=Model.Count(p=>p.ApprovalStatus=="Pending Approval"),
+        ["Approved"]=Model.Count(p=>p.ApprovalStatus=="Approved"),
+        ["Terms pending"]=waiting
+    };
+    string Show(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+    string Price(ProviderProfile p) => p.StartingPrice?.ToString("0.00") is string price ? price+" JOD" : "—";
+}
+<link rel="stylesheet" href="/admain/approvals.css" asp-append-version="true">
+<script src="/admain/approvals.js" asp-append-version="true" defer></script>
+<section id="approvals">
+    <div class="review-list clients-card">
+        <div class="review-tools clients-card-head">
+            <div><h2>All providers</h2><p><span id="match-count" aria-live="polite">@Model.Count</span> of @Model.Count @(Model.Count==1?"provider":"providers")</p></div>
+            <div class="clients-controls"><label class="client-search"><i class="fa fa-search" aria-hidden="true"></i><input type="search" placeholder="Search providers" aria-label="Search providers or services" /></label>
+            <select class="form-control" aria-label="Account type" id="review-type"><option value="">All types</option><option>Individual</option><option>Company</option></select>
+            <select class="form-control" aria-label="Review status" id="review-state"><option value="">All statuses</option><option value="terms">Terms pending</option>
+                @foreach(var state in Model.Select(p=>p.ApprovalStatus).Distinct().Order()){<option>@state</option>}
+            </select></div>
+        </div>
+        <div class="review-scroll">
+        <table class="client-table" aria-label="Provider approvals">
+            <thead><tr><th>Provider</th><th>Type</th><th>Services</th><th>Status</th><th>Manage</th></tr></thead>
+            <tbody>
+            @foreach(var p in Model){
+                var pending = p.Offers.Any(o=>o.State=="Pending");
+                <tr data-type="@p.ProviderType" data-state="@p.ApprovalStatus" data-pending="@(pending?"yes":"no")">
+                    <td><div class="review-name"><i class="fa @(p.ProviderType=="Company"?"fa-building-o":"fa-user-o")" aria-hidden="true"></i><div><strong><bdi>@Show(p.DisplayBusinessName)</bdi></strong><small>@p.User.Email</small></div></div></td>
+                    <td><span class="review-tag">@p.ProviderType</span></td>
+                    <td><div class="review-services" title="@p.ServiceCategory">@Show(p.ServiceCategory)</div></td>
+                    <td><span class="review-status">@p.ApprovalStatus</span>
+                    @if(pending && p.ApprovalStatus!="Pending Approval"){<small class="terms-flag">Terms pending</small>}</td>
+                    <td><button type="button" class="client-action primary" aria-haspopup="dialog" aria-controls="review-@p.Id" aria-label="View details for @p.DisplayBusinessName">Details</button></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+        <p id="review-empty" hidden="@(Model.Count>0)">No matching providers.</p>
+    </div>
+    @foreach(var p in Model){
+        var pending=p.Offers.Where(o=>o.State=="Pending").ToList();
+        var assets=p.Portfolio.Where(i=>i.AssetUrl.StartsWith("/uploads/")).ToList();
+        <dialog class="flow" id="review-@p.Id" aria-labelledby="name-@p.Id">
+            <header><div><small>@p.ProviderType · Provider #@p.Id</small><h2 id="name-@p.Id"><bdi>@Show(p.DisplayBusinessName)</bdi></h2></div>
+                <button type="button" aria-label="Close details" data-close autofocus>×</button>
+            </header>
+            <div class="review-body">
+                <dl>
+                    <div><dt>Account status</dt><dd>@p.ApprovalStatus</dd></div>
+                    <div><dt>Registered</dt><dd>@p.CreatedAt.AddHours(3).ToString("dd MMM yyyy")</dd></div>
+                    <div><dt>Email · @(p.User.EmailConfirmed?"Verified":"Unverified")</dt><dd>@p.User.Email</dd></div>
+                    <div><dt>Phone</dt><dd>@Show(p.User.PhoneNumber)</dd></div>
+                    <div><dt>Location</dt><dd dir="auto">@Show(p.Location)</dd></div>
+                    <div><dt>Starting price</dt><dd>@Price(p)</dd></div>
+                    <div><dt>Services</dt><dd>@Show(p.ServiceCategory)</dd></div>
+                    <div><dt>About</dt><dd dir="auto">@Show(p.Description)</dd></div>
+                </dl>
+                <h3>Portfolio · @assets.Count</h3>
+                @if(assets.Count==0){<p>No portfolio files uploaded.</p>}
+                <div class="review-media">
+                    @foreach(var item in assets){
+                        @if(System.IO.Path.GetExtension(item.AssetUrl).ToLowerInvariant() is ".mp4" or ".webm" or ".mov"){
+                            <video src="@item.AssetUrl" controls preload="none" aria-label="@item.Title"></video>
+                        }else{
+                            <a href="@item.AssetUrl" target="_blank" rel="noopener"><img src="@item.AssetUrl" loading="lazy" alt="@item.Title"></a>
+                        }
+                    }
+                </div>
+                <h3>Service terms · @p.Offers.Count</h3>
+                @if(p.Offers.Count==0){<p>No terms submitted.</p>}
+                @foreach(var o in p.Offers.OrderByDescending(o=>o.State=="Pending").ThenByDescending(o=>o.Id)){
+                    <details open="@(o.State=="Pending")">
+                        <summary>@o.Terms.Service · @o.State · #@o.Id</summary>
+                        <partial name="~/Views/Shared/_Terms.cshtml" model="o.Terms" />
+                        @if(!string.IsNullOrWhiteSpace(o.Reason)){<p>Review note · <bdi>@o.Reason</bdi></p>}
+                    </details>
+                }
+                @if(!string.IsNullOrWhiteSpace(p.ReviewReason)){<p>Last review · <bdi>@p.ReviewReason</bdi></p>}
+                @if(pending.Count>0 || p.ApprovalStatus is "Suspended" or "Approved"){
+                    <h3>Review decision</h3>
+            <form asp-action="Decide" method="post">
+                <input type="hidden" name="id" value="@p.Id"><input type="hidden" name="previous" value="@p.ApprovalStatus">
+                <input type="hidden" name="revision" value="@pending.Select(o => o.Id).DefaultIfEmpty().Max()">
+                <label>Reason for changes, rejection or suspension<textarea dir="auto" rows="2" name="reason" maxlength="700" required></textarea></label>
+                @if (pending.Count > 0 || p.ApprovalStatus == "Suspended")
+                {
+                    <button name="decision" value="Approved" formnovalidate>Approve</button>
+                    <button name="decision" value="Changes Requested">Request changes</button>
+                    <button class="danger" name="decision" value="Rejected">Reject</button>
+                }
+                @if (p.ApprovalStatus == "Approved") { <button class="danger" name="decision" value="Suspended">Suspend</button> }
+            </form>
+                }
+            </div>
+        </dialog>
+    }
+</section>

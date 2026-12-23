@@ -1,0 +1,28 @@
+# Visual Studio and local build output
+.vs/
+*.user
+*.suo
+bin/
+obj/
+/.build-*/
+/.verify-*/
+TestResults/
+node_modules/
+
+# Local configuration, credentials and database files
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.pem
+*.key
+*.pubxml
+*.mdf
+*.ldf
+*.bak
+*.log
+
+# Private messages, provider media and other user uploads
+/wwwroot/uploads/

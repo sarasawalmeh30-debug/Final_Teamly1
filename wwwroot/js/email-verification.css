@@ -1,0 +1,28 @@
+.teamly-code-dialog {
+    position:fixed; inset:0; margin:auto;
+    height:fit-content; max-height:calc(100dvh - 24px); overflow-y:auto;
+    box-sizing:border-box; width:min(420px,92vw); padding:26px;
+    background:#fff; color:#283d30; border:1px solid #d5e6d8;
+    border-radius:20px; box-shadow:0 18px 60px #18352535;
+    font:16px/1.6 "Segoe UI",Tahoma,sans-serif;
+}
+.teamly-code-dialog::backdrop {background:#18352577}
+.teamly-code-dialog form {display:grid;gap:12px}
+.teamly-code-dialog h2,.teamly-code-dialog p {margin:0}
+.teamly-code-dialog input {display:block;width:100%;box-sizing:border-box;font-size:24px;letter-spacing:.25em;text-align:center;padding:8px;border:1px solid #87a68e;border-radius:10px}
+.teamly-code-dialog button {font:inherit;cursor:pointer;border-radius:10px;padding:7px;border:1px solid #cfdfd1;background:#f3f8f3;color:#284b35}
+.teamly-code-dialog button[type=submit] {background:#355e3b;color:white}
+.teamly-code-dialog [data-error=true] {color:#af3434}
+.teamly-code-dialog { width:min(410px,92vw); padding:clamp(22px,5vw,32px); text-align:center; }
+.teamly-code-dialog::backdrop { background:#18352572; backdrop-filter:blur(3px); }
+.teamly-code-dialog form { gap:9px; }
+.teamly-code-dialog .code-envelope { display:grid; place-items:center; margin:0 auto 3px; width:48px; height:48px; border-radius:15px; background:#e5f0e1; font:26px/1 Arial,sans-serif; color:#355e3b; }
+dialog.teamly-code-dialog h2 { font:700 clamp(20px,5vw,26px)/1.5 Tahoma,sans-serif; color:#23442e; }
+.teamly-code-dialog .code-recipient { color:#526458; font-size:14px; }
+.teamly-code-dialog bdi { font-weight:600; overflow-wrap:anywhere; }
+.teamly-code-dialog label { text-align:start; font-weight:600; margin-top:8px; }
+.teamly-code-dialog input { font:600 24px/1.4 Consolas,monospace; letter-spacing:.4em; background:#f8fbf7; }
+.teamly-code-dialog [role=status] { font-size:13px; line-height:1.65; padding:4px 0; }
+.teamly-code-dialog button[data-close] { position:absolute; inset-inline-end:12px; top:12px; width:32px; height:32px; padding:0; font-size:20px; line-height:1; }
+.teamly-code-dialog button[data-resend] { border:0; background:transparent; color:#355e3b; text-decoration:underline; }
+.teamly-code-dialog button:disabled { opacity:.65; }

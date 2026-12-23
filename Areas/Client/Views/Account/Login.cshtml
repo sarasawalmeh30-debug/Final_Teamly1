@@ -1,0 +1,219 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html><html lang="en">
+<head>
+    <base href="/login/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | TEAMLY</title><!-- Your shared stylesheet -->
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+
+<!-- Login page stylesheet -->
+<link rel="stylesheet" href="login.css">
+
+<script src="/js/teamly-client.js"></script></head>
+<body><main class="login-section"><!-- Left Side -->
+<div class="login-event-rain" aria-hidden="true">
+    <i class="fa fa-camera rain-icon" style="--x:7%;--delay:-3s;--duration:17s;--size:20px"></i>
+    <i class="fa fa-birthday-cake rain-icon" style="--x:15%;--delay:-11s;--duration:21s;--size:22px"></i>
+    <i class="fa fa-camera rain-icon" style="--x:24%;--delay:-7s;--duration:19s;--size:17px"></i>
+    <i class="fa fa-birthday-cake rain-icon" style="--x:33%;--delay:-15s;--duration:23s;--size:19px"></i>
+    <i class="fa fa-camera rain-icon" style="--x:43%;--delay:-5s;--duration:20s;--size:21px"></i>
+    <i class="fa fa-birthday-cake rain-icon" style="--x:54%;--delay:-17s;--duration:24s;--size:18px"></i>
+    <i class="fa fa-camera rain-icon" style="--x:64%;--delay:-9s;--duration:22s;--size:19px"></i>
+    <i class="fa fa-birthday-cake rain-icon" style="--x:74%;--delay:-13s;--duration:18s;--size:21px"></i>
+    <i class="fa fa-camera rain-icon" style="--x:84%;--delay:-4s;--duration:25s;--size:18px"></i>
+    <i class="fa fa-birthday-cake rain-icon" style="--x:94%;--delay:-19s;--duration:22s;--size:20px"></i>
+    <i class="fa fa-birthday-cake rain-icon" style="--x:3%;--delay:-14s;--duration:26s;--size:15px"></i>
+    <i class="fa fa-camera rain-icon" style="--x:19%;--delay:-18s;--duration:24s;--size:16px"></i>
+    <i class="fa fa-birthday-cake rain-icon" style="--x:28%;--delay:-1s;--duration:27s;--size:17px"></i>
+    <i class="fa fa-camera rain-icon" style="--x:38%;--delay:-21s;--duration:23s;--size:15px"></i>
+    <i class="fa fa-birthday-cake rain-icon" style="--x:50%;--delay:-9s;--duration:28s;--size:16px"></i>
+    <i class="fa fa-camera rain-icon" style="--x:59%;--delay:-16s;--duration:25s;--size:15px"></i>
+    <i class="fa fa-birthday-cake rain-icon" style="--x:70%;--delay:-3s;--duration:26s;--size:16px"></i>
+    <i class="fa fa-camera rain-icon" style="--x:79%;--delay:-22s;--duration:24s;--size:15px"></i>
+    <i class="fa fa-birthday-cake rain-icon" style="--x:91%;--delay:-7s;--duration:27s;--size:16px"></i>
+    <span class="rain-confetti" style="--x:11%;--delay:-8s;--duration:15s;--turn:250deg"></span>
+    <span class="rain-confetti" style="--x:29%;--delay:-2s;--duration:18s;--turn:-310deg"></span>
+    <span class="rain-confetti" style="--x:48%;--delay:-12s;--duration:16s;--turn:390deg"></span>
+    <span class="rain-confetti" style="--x:69%;--delay:-6s;--duration:20s;--turn:-270deg"></span>
+    <span class="rain-confetti" style="--x:89%;--delay:-16s;--duration:17s;--turn:330deg"></span>
+    <span class="rain-confetti" style="--x:22%;--delay:-20s;--duration:19s;--turn:-280deg"></span>
+    <span class="rain-confetti" style="--x:40%;--delay:-10s;--duration:21s;--turn:310deg"></span>
+    <span class="rain-confetti" style="--x:61%;--delay:-23s;--duration:18s;--turn:-350deg"></span>
+    <span class="rain-confetti" style="--x:78%;--delay:-1s;--duration:22s;--turn:280deg"></span>
+</div>
+<div class="event-light-string" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<section class="login-image">
+    <div class="login-animation" aria-hidden="true">
+        <svg class="background-heart background-heart-one reactive-visual" data-reactive="heart" viewBox="0 0 100 90"><path d="M50 82C39 72 8 52 8 31 8 12 31 5 50 27 69 5 92 12 92 31 92 52 61 72 50 82Z"/></svg>
+        <svg class="background-heart background-heart-two reactive-visual" data-reactive="heart" viewBox="0 0 100 90"><path d="M50 82C39 72 8 52 8 31 8 12 31 5 50 27 69 5 92 12 92 31 92 52 61 72 50 82Z"/></svg>
+        <div class="mouse-bubbles" aria-hidden="true"></div>
+        <div class="connection-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+        <svg class="teamly-network" viewBox="0 0 1000 900" preserveAspectRatio="none" aria-hidden="true">
+            <path id="network-photo" d="M500 430C400 370 300 300 170 240"/>
+            <path id="network-decor" d="M500 430C600 370 700 300 830 240"/>
+            <path id="network-planning" d="M500 470C400 520 300 600 170 650"/>
+            <path id="network-venue" d="M500 470C600 520 700 600 830 650"/>
+            <circle class="network-dot" r="7"><animateMotion dur="3.8s" repeatCount="indefinite"><mpath href="#network-photo"/></animateMotion></circle>
+            <circle class="network-dot" r="7"><animateMotion dur="4.2s" begin="-.8s" repeatCount="indefinite"><mpath href="#network-decor"/></animateMotion></circle>
+            <circle class="network-dot" r="7"><animateMotion dur="4s" begin="-1.4s" repeatCount="indefinite"><mpath href="#network-planning"/></animateMotion></circle>
+            <circle class="network-dot" r="7"><animateMotion dur="4.4s" begin="-2s" repeatCount="indefinite"><mpath href="#network-venue"/></animateMotion></circle>
+        </svg>
+        <div class="service-card service-card-photo"><i class="fa fa-camera" aria-hidden="true"></i><span class="service-card-copy"><strong>Photography</strong><small>Capture the moments</small></span></div>
+        <div class="service-card service-card-decor"><i class="fa fa-magic" aria-hidden="true"></i><span class="service-card-copy"><strong>Decoration</strong><small>Set the scene</small></span></div>
+        <div class="service-card service-card-planning"><i class="fa fa-calendar" aria-hidden="true"></i><span class="service-card-copy"><strong>Event Planning</strong><small>Plan every detail</small></span></div>
+        <div class="service-card service-card-venues"><i class="fa fa-map-marker" aria-hidden="true"></i><span class="service-card-copy"><strong>Venues</strong><small>Find your place</small></span></div>
+        <div class="teamly-panel-copy">
+            <span class="teamly-eyebrow">YOUR EVENT TEAM, ALL IN ONE PLACE</span>
+            <h1>Welcome back. Your team is ready.</h1>
+            <p>Sign in to bring your photographers, planners, decorators, and venue together.</p>
+        </div>
+        <svg class="connection-lines" viewBox="0 0 1000 900" preserveAspectRatio="none">
+            <defs><linearGradient id="connectionGradient"><stop stop-color="#A8C9A5" stop-opacity=".12"/><stop offset=".5" stop-color="#6F9B73" stop-opacity=".72"/><stop offset="1" stop-color="#355E3B" stop-opacity=".16"/></linearGradient></defs>
+            <path class="connection-line" d="M500 450C625 365 710 245 832 190"/>
+            <path class="connection-line connection-line-two" d="M470 450C365 365 270 305 155 310"/>
+            <path class="connection-line connection-line-three" d="M515 470C650 535 735 625 830 710"/>
+            <path class="connection-line connection-line-four" d="M475 470C355 545 250 635 165 715"/>
+            <path class="connection-line connection-line-five" d="M500 430C520 315 530 205 520 105"/>
+            <g class="connection-hearts"><path transform="translate(832 190)" d="M0 4C-9-2-5-10 0-5 5-10 9-2 0 4Z"/><path transform="translate(155 310)" d="M0 4C-9-2-5-10 0-5 5-10 9-2 0 4Z"/><path transform="translate(830 710)" d="M0 4C-9-2-5-10 0-5 5-10 9-2 0 4Z"/><path transform="translate(165 715)" d="M0 4C-9-2-5-10 0-5 5-10 9-2 0 4Z"/><path transform="translate(520 105)" d="M0 4C-9-2-5-10 0-5 5-10 9-2 0 4Z"/></g>
+        </svg>
+        <div class="scene-hub">
+            <div class="teamly-dashboard">
+                <div class="dashboard-topline">
+                    <div class="dashboard-brand"><span class="dashboard-brand-mark" data-reactive="logo"><img src="../img/logo3.png" alt=""></span><span><strong>TEAMLY</strong><small>YOUR EVENT SPACE</small></span></div>
+                    <span class="dashboard-lock"><i class="fa fa-unlock-alt" aria-hidden="true"></i> READY</span>
+                </div>
+                <div class="dashboard-event">
+                    <div class="event-preview-art" aria-hidden="true">
+                        <svg viewBox="0 0 160 100"><path class="preview-arch" d="M48 88V49a32 32 0 0 1 64 0v39M58 88V50a22 22 0 0 1 44 0v38"/><path class="preview-ground" d="M27 89h106"/><path class="preview-table" d="M66 73h29m-14 0v15m-18 0h36"/><circle class="preview-flower" cx="50" cy="43" r="4"/><circle class="preview-flower" cx="61" cy="34" r="4"/><circle class="preview-flower" cx="111" cy="41" r="4"/><circle class="preview-light" cx="80" cy="22" r="3"/></svg>
+                    </div>
+                    <div class="dashboard-event-copy"><small>YOUR NEXT EVENT</small><strong>Everything is coming together</strong><span>One project. The right people.</span></div>
+                </div>
+                <div class="dashboard-team">
+                    <div class="dashboard-team-label"><span>YOUR TEAM</span><span class="team-ready"><i></i> 4 SERVICES CONNECTED</span></div>
+                    <div class="dashboard-providers" aria-hidden="true"><span><i class="fa fa-camera"></i></span><span><i class="fa fa-magic"></i></span><span><i class="fa fa-calendar"></i></span><span><i class="fa fa-map-marker"></i></span><b>+</b></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="event-object event-arch">
+            <svg class="reactive-visual" data-reactive="illustration" viewBox="0 0 180 210">
+                <path class="arch-frame" d="M35 195V96a55 55 0 0 1 110 0v99M48 195V97a42 42 0 0 1 84 0v98"/>
+                <path class="arch-flower-line" d="M34 108c25-9 19-31 39-38 18-7 25 11 39 0 17-13 27-3 35 12"/>
+                <g class="flower-cluster"><circle cx="41" cy="92" r="7"/><circle cx="51" cy="83" r="6"/><circle cx="59" cy="96" r="5"/><circle cx="125" cy="80" r="7"/><circle cx="137" cy="88" r="5"/><circle cx="117" cy="91" r="5"/><circle cx="77" cy="70" r="5"/><circle cx="89" cy="68" r="6"/></g>
+                <path class="arch-leaf" d="M47 104c-12 4-19-1-22-10 11-2 18 1 22 10Zm76-17c12 3 18-2 20-11-10-1-17 3-20 11Z"/><path class="arch-ground" d="M22 196h136"/>
+            </svg>
+        </div>
+
+        <div class="event-object event-camera">
+            <svg class="reactive-visual" data-reactive="illustration" viewBox="0 0 120 90"><path class="camera-body" d="M18 27h20l8-10h29l8 10h19a7 7 0 0 1 7 7v38a7 7 0 0 1-7 7H18a7 7 0 0 1-7-7V34a7 7 0 0 1 7-7Z"/><circle class="camera-lens-outer" cx="59" cy="50" r="20"/><circle class="camera-lens-inner" cx="59" cy="50" r="12"/><circle class="camera-flash" cx="91" cy="39" r="4"/></svg>
+        </div>
+
+        <div class="event-object event-cake">
+            <svg class="reactive-visual" data-reactive="illustration" viewBox="0 0 130 140"><ellipse class="cake-plate" cx="65" cy="119" rx="49" ry="9"/><path class="cake-tier cake-tier-bottom" d="M25 83h80v28a9 9 0 0 1-9 9H34a9 9 0 0 1-9-9Z"/><path class="cake-icing" d="M25 88c10-9 12 7 22-1s13 8 22 0 13 8 22 0 8 1 14 0v12c-7 0-8-8-15-1s-12-7-20 0-12-8-20 0-14-7-25 1Z"/><path class="cake-tier cake-tier-top" d="M39 47h52v30a8 8 0 0 1-8 8H47a8 8 0 0 1-8-8Z"/><path class="cake-top-icing" d="M39 52c7-7 10 5 16-1s10 5 16-1 10 5 20 0v10c-6 1-8-6-14 0s-10-5-16 0-10-6-16 1-5-2-6-1Z"/><path class="cake-candle" d="M64 47V27"/><path class="cake-flame" d="M64 25c-8-8 2-13 1-19 9 8 8 14-1 19Z"/><circle class="cake-berry" cx="42" cy="82" r="3"/><circle class="cake-berry" cx="91" cy="81" r="3"/></svg>
+        </div>
+
+        <div class="event-object event-venue">
+            <svg class="reactive-visual" data-reactive="illustration" viewBox="0 0 190 130"><path class="venue-roof" d="m25 56 70-38 70 38"/><path class="venue-building" d="M38 55h114v59H38z"/><path class="venue-door" d="M83 114V76a12 12 0 0 1 24 0v38"/><path class="venue-window" d="M52 70h15v15H52zm70 0h15v15h-15z"/><path class="venue-ground" d="M19 115h152"/><g class="venue-tables"><ellipse cx="49" cy="98" rx="15" ry="5"/><path d="M49 98v13m-11-6h22"/><ellipse cx="141" cy="98" rx="15" ry="5"/><path d="M141 98v13m-11-6h22"/></g><g class="venue-lights"><circle cx="60" cy="48" r="3"/><circle cx="78" cy="39" r="3"/><circle cx="96" cy="35" r="3"/><circle cx="114" cy="39" r="3"/><circle cx="132" cy="48" r="3"/></g></svg>
+        </div>
+
+        <div class="event-object event-lights"><svg class="reactive-visual" data-reactive="illustration" viewBox="0 0 250 100"><path class="light-string" d="M8 12c45 54 77 54 117 28s74-20 117 34"/><path class="light-cord" d="M43 43v15m39 10v14m45-42v16m42-13v15m42 8v15"/><path class="light-bulb bulb-one" d="M38 58h10l-2 12h-6z"/><path class="light-bulb bulb-two" d="M77 81h10l-2 12h-6z"/><path class="light-bulb bulb-three" d="M122 43h10l-2 12h-6z"/><path class="light-bulb bulb-four" d="M164 42h10l-2 12h-6z"/><path class="light-bulb bulb-five" d="M206 63h10l-2 12h-6z"/></svg></div>
+
+    </div>
+
+</section>
+
+<!-- Right Side -->
+<section class="login-form-container">
+    <a href="/" class="login-home-link">
+        ← Back to Home
+    </a>
+    <div class="invitation-envelope" aria-hidden="true">
+        <div class="envelope-back"></div>
+        <div class="envelope-letter"><span>YOU'RE INVITED</span><strong>TEAMLY</strong></div>
+        <div class="envelope-pocket"></div>
+        <div class="envelope-flap"></div>
+    </div>
+    <button type="button" class="invitation-seal" id="invitationSeal" aria-label="Open your TEAMLY invitation">
+        <img src="teamly-seal.png" alt="">
+    </button>
+    <div class="login-form-wrapper">
+
+        <form id="loginForm" class="login-form" novalidate>
+
+            <div class="form-heading">
+                <h2>Welcome Back!</h2>
+                <p>Login to continue your journey with TEAMLY.</p>
+            </div>
+
+            <div class="input-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" placeholder="Enter your email address" autocomplete="email" aria-describedby="emailError" required>
+                <small class="login-field-error" id="emailError"></small>
+            </div>
+
+            <div class="input-group">
+                <label for="password">Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" aria-describedby="passwordError" required>
+                </div>
+                <small class="login-field-error" id="passwordError"></small>
+            </div>
+
+            <div class="form-options">
+                <label class="remember-me">
+                    <input type="checkbox" id="rememberMe">
+                    <span>Remember me</span>
+                </label>
+                <button type="button" id="forgotPassword" class="forgot-password" >Forgot password?</button>
+            </div>
+
+            <button type="submit" class="login-button" id="login-button">Login</button>
+
+            <p id="loginMessage" class="message" aria-live="polite"></p>
+
+            <div class="signup-link">
+                Don't have an account?
+                <a href="/Client/Account/ChooseAccount">Create an account</a>
+            </div>
+
+        </form>
+    </div>
+</section>
+
+</main>
+    <!-- Forgot Password Popup -->
+    <div class="reset-overlay" id="resetOverlay" aria-hidden="true" hidden >
+    <section class="reset-modal" role="dialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetDescription">    
+    <button type="button"class="close-modal" id="closeReset" aria-label="Close popup"> &times;</button>
+    <!-- Progress indicator -->
+    <div class="reset-progress" id="resetProgress">
+        <span class="active"></span>
+        <span></span>
+        <span></span>
+    </div>
+    <div class="reset-icon" aria-hidden="true"> &#9993;</div>
+    <h2 id="resetTitle">Forgot Password?</h2>
+    <p id="resetDescription"> No worries! Enter the email address associated with your account and we'll send you a verification code. </p>
+    <form id="resetForm" novalidate>
+        <div class="reset-input-group">
+            <label for="resetInput" id="resetLabel"> Email Address </label>
+            <input type="email" id="resetInput" name="resetEmail"  placeholder="you@@example.com" autocomplete="off" required >
+        </div>
+        <!-- Additional fields appear in later steps -->
+        <div id="resetExtraFields"></div>
+        <button type="submit" class="reset-submit" id="resetSubmit">Send Verification Code</button>
+        <p class="reset-message" id="resetMessage" aria-live="polite"></p>
+    </form>
+    <p class="reset-note"></p>
+    <button type="button" class="back-to-login" id="backToLogin"> &larr; Back to Login </button>
+
+</section>
+
+</div><script src="lgin.js"></script><script src="../js/teamly-auth.js?v=provider-dashboard-20261121"></script></body>
+</html>
+
+

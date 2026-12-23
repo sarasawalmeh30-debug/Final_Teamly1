@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 288 180" fill="none">
+<defs>
+<linearGradient id="w" x2="1" y2="1"><stop stop-color="#65966d"/><stop offset="1" stop-color="#224e38"/></linearGradient>
+<linearGradient id="c" x2=".9" y2=".8"><stop stop-color="#ffe7a4"/><stop offset="1" stop-color="#dca853"/></linearGradient>
+<linearGradient id="s"><stop stop-color="#cee5b5"/><stop offset="1" stop-color="#8ebe8c"/></linearGradient>
+</defs>
+<ellipse cx="145" cy="157" rx="106" ry="8" fill="#2c5138" opacity=".1"/>
+<circle cx="143" cy="89" r="85" fill="#fff" opacity=".5"/>
+<path d="M24 108Q6 50 112 50T265 96Q277 135 160 136" stroke="#85a98a" stroke-dasharray="4 6" stroke-linecap="round"/>
+<g transform="rotate(-6 143 106)">
+<rect x="67" y="55" width="150" height="96" rx="16" fill="#204934"/>
+<g transform="rotate(-13 131 68)"><rect x="83" y="28" width="109" height="64" rx="9" fill="url(#c)"/><path d="M83 46h109" stroke="#95642c" stroke-opacity=".56" stroke-width="12"/></g>
+<g transform="rotate(15 158 70)"><rect x="110" y="27" width="100" height="70" rx="9" fill="url(#s)" stroke="white" stroke-width="2"/><circle cx="186" cy="43" r="7" fill="#fff" opacity=".85"/><circle cx="194" cy="43" r="7" fill="#fff" opacity=".6"/><rect x="121" y="40" width="17" height="12" rx="3" fill="#fff4c3"/></g>
+<rect x="65" y="69" width="153" height="85" rx="15" fill="url(#w)"/>
+<rect x="71" y="75" width="141" height="73" rx="11" stroke="#e5f4d7" stroke-opacity=".5" stroke-dasharray="3 4"/>
+<path d="M88 100h21m-10-1v22" stroke="#edf5db" stroke-width="5" stroke-linecap="round"/>
+<rect x="175" y="96" width="49" height="31" rx="12" fill="#98bf91" stroke="#335d40" stroke-width="2"/><circle cx="190" cy="111" r="6" fill="url(#c)"/>
+</g>
+<circle cx="212" cy="137" r="24" fill="#fff"/><circle cx="212" cy="137" r="20" fill="#76a56c"/><path d="m202 137 7 7 13-14" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M49 44q2 11 12 12-10 2-12 12-2-10-12-12 10-1 12-12M236 28q2 14 14 15-12 2-14 15-2-13-14-15 12-1 14-15" fill="#d7a453"/>
+<circle cx="60" cy="32" r="4" fill="#84ab7d"/><circle cx="252" cy="109" r="4" fill="#e4b95f"/></svg>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f8f4">
+    <title>Provider Dashboard | TEAMLY</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
+    <link rel="stylesheet" href="dashboard.css?v=garden-1">
+    <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script>
+    <script src="dashboard.js?v=overview-3" defer></script>
+    <script src="/js/teamly-client.js"></script>
+<link rel="stylesheet" href="/Provider/workspace.css">
+    <link rel="stylesheet" href="/Provider/garden.css?v=activity-2">
+</head>
+<body>
+    <div class="provider-shell">
+        <div class="provider-sidebar-container" id="provider-sidebar-container"></div>
+        <div class="provider-main">
+            <main class="provider-home">
+                <header class="garden-heading provider-banner">
+                    <div>
+                        <span class="eyebrow">PROVIDER WORKSPACE</span>
+                        <h1 id="dashboard-title">Welcome to your dashboard <span class="welcome-wave" aria-hidden="true">👋</span></h1>
+                        <p id="dashboard-subtitle">Here’s what’s happening with your services.</p>
+                        <a class="company-team-dashboard-link" id="company-team-dashboard-link" href="/Company/Team/Index" hidden><i class="fa fa-users" aria-hidden="true"></i><span>Manage Company Team</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+                    <div class="garden-tools">
+                        <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="request-search" type="search" aria-label="Search requests" placeholder="Search requests"></label>
+                        <a href="/Provider/Notifications/Index" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0"/></svg><span id="unreadNotifications">—</span></a>
+                    </div>
+                </header>
+
+                <div class="dashboard-alert" id="dashboardAlert" role="status" aria-live="polite" hidden></div>
+
+                <section class="garden-stage" aria-label="Request summary">
+                    <svg width="0" height="0" aria-hidden="true" class="garden-shape">
+                        <defs><clipPath id="terrace" clipPathUnits="objectBoundingBox">
+                            <path d="M0 .14 Q0 .015 .055 .035 C.27 .14 .43 -.06 .57 .022 C.68 .085 .62 .28 .708 .33 C.81 .39 .855 .36 .86 .48 C.87 .62 .755 .54 .754 .73 C.754 .89 .818 .92 .75 .97 C.61 1.06 .41 .88 .27 .947 C.13 1 .005 1 .005 .86 Z"/>
+                        </clipPath></defs>
+                    </svg>
+                    <div class="garden-picture"></div>
+                    <div class="next-event">
+                        <span id="event-label">At a glance</span>
+                        <h2 id="event-name" dir="auto">Your requests</h2>
+                        <p id="event-info" dir="auto"></p>
+                        <a id="event-link" href="/Provider/Requests/Index">View requests</a>
+                    </div>
+                    <a class="day-stamp" href="/Provider/Calendar/Index" aria-label="Open calendar">
+                        <span id="day-name"></span><strong id="day-number"></strong><span id="day-month"></span>
+                    </a>
+                    <a class="inbox-note" href="/Provider/Requests/Index">
+                        <span>Request inbox</span>
+                        <strong id="pendingRequests">—</strong>
+                        <span>Awaiting your reply</span>
+                    </a>
+                </section>
+                <section class="garden-shortcuts">
+                    <h2>Quick access</h2>
+                    <nav aria-label="Provider shortcuts">
+                        <a href="/Provider/Requests/Index"><img src="banners/inbox.png" alt=""><strong>Project Requests</strong><small><span id="totalRequests">—</span> total</small></a>
+                        <a href="/Provider/Calendar/Index"><img src="banners/schedule.png" alt=""><strong>Calendar</strong><small>Manage availability</small></a>
+                        <a href="/Bookings/Index"><img src="banners/transport.png" alt=""><strong>Service Tracking</strong><small><span id="acceptedRequests">—</span> accepted</small></a>
+                        <a href="/Provider/Terms/Index"><img src="banners/paper.png" alt=""><strong>Service Terms</strong><small>Prices and policies</small></a>
+                    </nav>
+                </section>
+
+                <section class="dashboard-main-grid">
+                    <article class="dashboard-panel chart-panel">
+                        <div class="panel-heading">
+                            <div><span class="panel-kicker">AT A GLANCE</span><h2>Request overview</h2></div>
+                            <a class="text-link" href="/Provider/Requests/Index">View requests <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                        </div>
+                        <div class="chart-content">
+                            <div class="donut-chart" id="requestDonut" role="img" aria-label="Request status chart">
+                                <div class="donut-hole"><strong id="donutTotal">—</strong><span>requests</span></div>
+                            </div>
+                            <div class="chart-legend" id="chartLegend" aria-label="Request status breakdown">
+                                <div class="legend-row"><span class="legend-dot dot-pending"></span><span>Pending</span><strong id="legendPending">—</strong></div>
+                                <div class="legend-row"><span class="legend-dot dot-accepted"></span><span>Accepted</span><strong id="legendAccepted">—</strong></div>
+                                <div class="legend-row"><span class="legend-dot dot-closed"></span><span>Closed</span><strong id="legendClosed">—</strong></div>
+                            </div>
+                        </div>
+                        <p class="chart-note" id="chartNote">Request statuses update as clients and providers respond.</p>
+                    </article>
+
+                    <article class="dashboard-panel profile-panel">
+                        <div class="panel-heading">
+                            <div><span class="panel-kicker">YOUR PRESENCE</span><h2>Profile completion</h2></div>
+                            <span class="profile-score" id="profileScore">—%</span>
+                        </div>
+                        <div class="profile-progress"><span id="profileProgress"></span></div>
+                        <p id="profileHint">Complete your profile to help clients learn about your services.</p>
+                        <ul class="profile-checklist" id="profileChecklist" aria-label="Profile setup checklist"></ul>
+                        <a class="profile-link" href="/Provider/Profile/Index">Edit profile <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                    </article>
+                </section>
+
+                <section class="dashboard-panel recent-panel">
+                    <div class="panel-heading">
+                        <div><span class="panel-kicker">LATEST ACTIVITY</span><h2>Recent requests</h2></div>
+                        <a class="text-link" href="/Provider/Requests/Index">Open inbox <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+                    <div class="recent-list" id="recentRequests" aria-live="polite">
+                        <div class="dashboard-loading"><span></span>Loading your requests…</div>
+                    </div>
+                    <div class="recent-empty" id="recentEmpty" hidden>
+                        <span><i class="fa fa-inbox" aria-hidden="true"></i></span>
+                        <strong>No requests yet</strong>
+                        <p>New client requests will appear here when they arrive.</p>
+                    </div>
+                </section>
+
+
+            </main>
+            <footer class="dashboard-footer">© TEAMLY · Provider workspace</footer>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7faf6">
+    <title>Meeting | TEAMLY</title>
+    <link rel="stylesheet" href="zoom.css">
+<script src="/js/teamly-client.js"></script></head>
+<body>
+    <div class="zoom-icon-rain" id="zoom-icon-rain" aria-hidden="true"></div>
+    <main class="meeting-page">
+        <header class="meeting-header">
+            <a class="brand" href="../home_page/home.html" aria-label="TEAMLY home">
+                <img src="../img/logo3.png" alt="TEAMLY">
+            </a>
+            <div class="header-actions">
+                <a class="back-button" id="back-link" href="/Client/Conversation/Index">
+                    <span aria-hidden="true">←</span>
+                    Back
+                </a>
+                <button class="share-button" id="share-meeting" type="button">
+                    <span aria-hidden="true">↗</span>
+                    Share meeting link
+                </button>
+            </div>
+        </header>
+
+        <section class="meeting-intro" aria-labelledby="meeting-title">
+            <span class="eyebrow">YOUR TEAM SPACE</span>
+            <div class="meeting-title-row">
+                <svg class="meeting-zoom-icon" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect x="3.5" y="8" width="17" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.2" />
+                    <path d="m21 13 7-4v14l-7-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <h1 id="meeting-title">Meet your team in one place</h1>
+            </div>
+            <p>Connect and coordinate your project together in a video meeting.</p>
+        </section>
+
+        <section class="meeting-shell" aria-label="Meeting room">
+            <div class="meeting-status" id="meeting-status" role="status" aria-live="polite">
+                <span class="status-dot"></span>
+                Preparing your meeting room...
+            </div>
+            <div id="meet"></div>
+        </section>
+
+        <p class="meeting-help" id="meeting-help">If the meeting does not load, check your internet connection and refresh the page.</p>
+    </main>
+
+    <script src="https://meet.jit.si/external_api.js"></script>
+    <script src="zoom.js"></script>
+</body>
+</html>

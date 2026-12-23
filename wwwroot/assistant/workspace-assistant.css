@@ -1,0 +1,290 @@
+#teamly-work-assistant{position:fixed;z-index:12000;right:20px;bottom:20px;font:14px/1.45 Arial,sans-serif;color:#24352a}
+#teamly-work-assistant *{box-sizing:border-box}
+#teamly-work-assistant .wa-launch{width:76px;height:76px;padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#d6ead1,#6f9b73);box-shadow:0 12px 30px #355e3b45;cursor:pointer;display:grid;place-items:center;position:relative;isolation:isolate;transition:transform .2s,box-shadow .2s}
+#teamly-work-assistant .wa-launch:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 16px 36px #355e3b60}
+#teamly-work-assistant .wa-mascot-sprite{position:relative;display:block;width:57px;height:62px;overflow:hidden;border-radius:50%;background:#f5f8ef;box-shadow:0 3px 10px #355e3b30}
+#teamly-work-assistant .wa-sprite-face{background-size:507px 338px;background-position:-149px -147px;animation:wa-face-cycle 8s steps(1,end) infinite}
+#teamly-work-assistant .wa-sprite-action{background-size:369px 246px;background-position:-4px -173px;opacity:0;animation:wa-action-cycle 16s steps(1,end) infinite}
+@keyframes wa-face-cycle{0%,14%{background-position:-149px -147px}16%,30%{background-position:-206px -147px}32%,46%{background-position:-261px -147px}48%,62%{background-position:-319px -147px}64%,78%{background-position:-373px -147px}80%,94%{background-position:-429px -147px}96%,100%{background-position:-149px -147px}}
+@keyframes wa-action-cycle{0%,48%{opacity:0}50%{opacity:1;background-position:-16px -173px}59%{background-position:-101px -173px}68%{background-position:-171px -173px}77%{background-position:-226px -173px}86%,99%{background-position:-299px -173px;opacity:1}100%{opacity:0}}
+#teamly-work-assistant .wa-decor{position:absolute;inset:0;pointer-events:none}
+#teamly-work-assistant .wa-decor-balloon{position:absolute;display:block;width:13px;height:17px;border-radius:55% 55% 50% 50%;background:linear-gradient(135deg,#b7d5a7,#6f9b73);box-shadow:inset -3px -2px 4px #355e3b30;animation:wa-bob 2.4s ease-in-out infinite}
+#teamly-work-assistant .wa-decor-balloon:after{content:"";position:absolute;left:6px;top:16px;width:1px;height:14px;background:#829d79;transform:rotate(8deg);transform-origin:top}
+#teamly-work-assistant .balloon-one{left:-2px;top:6px;animation-delay:-.7s}#teamly-work-assistant .balloon-two{right:0;top:5px;background:linear-gradient(135deg,#fff3cd,#edc76d);animation-delay:-1.4s}#teamly-work-assistant .balloon-three{right:3px;bottom:0;width:10px;height:14px;background:linear-gradient(135deg,#d8e7fa,#8aa9d2);animation-delay:-.2s}
+#teamly-work-assistant .wa-sparkle{position:absolute;color:#fff8cf;font-style:normal;text-shadow:0 1px 5px #547e58;animation:wa-twinkle 1.8s ease-in-out infinite}.sparkle-one{left:4px;bottom:5px}.sparkle-two{right:-4px;top:29px;animation-delay:-.9s}
+@keyframes wa-bob{50%{transform:translateY(-6px) rotate(7deg)}}@keyframes wa-twinkle{50%{opacity:.35;transform:scale(.65) rotate(30deg)}}
+#teamly-work-assistant .wa-badge{position:absolute;right:-3px;top:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:12px;background:#e65d5d;color:white;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid #fff}
+#teamly-work-assistant .wa-panel{position:absolute;right:0;bottom:90px;width:min(370px,calc(100vw - 32px));height:min(540px,calc(100vh - 120px));background:#fff;border:1px solid #d9e7d9;border-radius:20px;box-shadow:0 18px 60px #18352530;display:none;overflow:hidden}
+#teamly-work-assistant.is-open .wa-panel{display:flex;flex-direction:column;animation:wa-enter .18s ease-out}
+#teamly-work-assistant .wa-head{padding:15px 16px;background:linear-gradient(120deg,#eef7ec,#fff);border-bottom:1px solid #e3eee2;display:flex;align-items:center;gap:10px}
+#teamly-work-assistant .wa-mark{width:38px;height:38px;border-radius:13px;background:#dceedd;color:#315f3b;display:grid;place-items:center;font-size:19px}
+#teamly-work-assistant .wa-head-copy{flex:1;min-width:0}#teamly-work-assistant .wa-head strong{display:block;font-size:15px}#teamly-work-assistant .wa-head small{color:#718075}
+#teamly-work-assistant .wa-close{border:0;background:transparent;color:#637468;font-size:22px;cursor:pointer;padding:5px 8px}
+#teamly-work-assistant .wa-status{padding:9px 14px;background:#f7faf6;color:#57705d;border-bottom:1px solid #edf2ec;font-size:12px}
+#teamly-work-assistant .wa-alert{display:none;margin:10px 12px 0;padding:10px 12px;border:1px solid #ead8a8;background:#fff9e9;border-radius:12px;color:#594821;font-size:12px}#teamly-work-assistant .wa-alert.is-visible{display:block}#teamly-work-assistant .wa-alert a{display:inline-block;margin-top:5px;color:#315f3b;font-weight:700}
+#teamly-work-assistant .wa-messages{padding:14px;display:flex;flex:1;flex-direction:column;gap:10px;overflow:auto;overscroll-behavior:contain}
+#teamly-work-assistant .wa-msg{max-width:92%;padding:12px 14px;border:1px solid #e2ece1;border-radius:14px;background:#fbfdfb;white-space:normal;overflow-wrap:anywhere;line-height:1.8;unicode-bidi:plaintext}
+#teamly-work-assistant .wa-msg.user{white-space:pre-wrap}#teamly-work-assistant .wa-msg p{margin:0 0 9px;text-align:start;unicode-bidi:plaintext}#teamly-work-assistant .wa-msg p:last-child{margin-bottom:0}
+#teamly-work-assistant .wa-msg ol,#teamly-work-assistant .wa-msg ul{margin:4px 0 10px;padding-inline-start:1.6em;text-align:start;unicode-bidi:plaintext}#teamly-work-assistant .wa-msg li{padding-inline-start:3px;margin:0 0 6px}#teamly-work-assistant .wa-msg strong{color:#315b39;font-weight:700}#teamly-work-assistant .wa-msg bdi[dir="ltr"]{unicode-bidi:isolate;direction:ltr}
+#teamly-work-assistant .wa-table-wrap{max-width:100%;overflow-x:auto;margin:9px 0 4px;border:1px solid #e0eadf;border-radius:11px;background:#fff}#teamly-work-assistant .wa-msg table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.55}#teamly-work-assistant .wa-msg th,#teamly-work-assistant .wa-msg td{padding:8px 10px;border-bottom:1px solid #e8eee7;text-align:start;vertical-align:top;unicode-bidi:plaintext}#teamly-work-assistant .wa-msg th{background:#eef6ec;color:#315b39;font-weight:700;white-space:nowrap}#teamly-work-assistant .wa-msg tr:last-child td{border-bottom:0}
+#teamly-work-assistant .wa-msg.user{align-self:flex-end;background:#eaf4e8;border-color:#d8e9d7}#teamly-work-assistant .wa-msg.error{color:#a33131;background:#fff5f4;border-color:#f1d6d3}
+#teamly-work-assistant .wa-form{display:flex;gap:8px;padding:11px;border-top:1px solid #e8eee7;background:#fff}#teamly-work-assistant .wa-input{min-width:0;flex:1;border:1px solid #d9e5d8;border-radius:22px;padding:11px 14px;font:inherit;outline:none}#teamly-work-assistant .wa-input:focus{border-color:#73a77c;box-shadow:0 0 0 3px #73a77c22}#teamly-work-assistant .wa-send{width:42px;height:42px;border:0;border-radius:50%;background:#356641;color:white;font-size:18px;cursor:pointer}#teamly-work-assistant .wa-send:disabled{opacity:.55;cursor:wait}
+#teamly-work-assistant .wa-welcome[hidden]{display:none!important}#teamly-work-assistant .wa-welcome{position:fixed;inset:0;z-index:12005;display:grid;place-items:center;padding:20px;background:#17362272;backdrop-filter:blur(5px);animation:wa-fade .2s ease-out}
+#teamly-work-assistant .wa-welcome-card{position:relative;width:min(440px,100%);padding:28px 30px 26px;border:1px solid #d9e8d6;border-radius:26px;background:linear-gradient(150deg,#fff 0%,#f1f8ef 100%);box-shadow:0 24px 90px #18352545;text-align:center;animation:wa-enter .28s ease-out}
+#teamly-work-assistant .wa-welcome-close{position:absolute;right:15px;top:12px;border:0;background:transparent;color:#65786a;font-size:25px;cursor:pointer}
+#teamly-work-assistant .wa-welcome-photo{width:120px;height:120px;margin:2px auto 14px;border:5px solid white;border-radius:50%;background:#f5f8ef url('/assistant/assets/chibi-planner.png') no-repeat -47px -3px;background-size:745px 373px;box-shadow:0 8px 26px #355e3b25}
+#teamly-work-assistant .wa-welcome-kicker{font-size:11px;font-weight:800;letter-spacing:.14em;color:#6f9b73}#teamly-work-assistant .wa-welcome-card h2{margin:7px 0 9px;color:#294f31;font-size:25px}#teamly-work-assistant .wa-welcome-card p{margin:0 auto 21px;max-width:340px;color:#607065;font-size:15px;line-height:1.8}
+#teamly-work-assistant .wa-welcome-open{border:0;border-radius:15px;padding:13px 22px;background:linear-gradient(120deg,#6f9b73,#355e3b);color:white;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px #355e3b30}#teamly-work-assistant .wa-welcome-open span{margin-inline-start:9px}
+#teamly-work-assistant .wa-flight-balloon{position:fixed;z-index:12010;width:42px;height:54px;border-radius:55% 55% 50% 50%;background:radial-gradient(circle at 32% 25%,#f7ffda,#a8c9a5 40%,#6f9b73 90%);box-shadow:inset -7px -5px 9px #355e3b35,0 9px 23px #355e3b50;pointer-events:none}
+#teamly-work-assistant .wa-flight-balloon:before{content:"";position:absolute;left:18px;bottom:-6px;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:0;border-top:7px solid #6f9b73}#teamly-work-assistant .wa-flight-balloon:after{content:"";position:absolute;left:20px;top:57px;width:1px;height:32px;background:#78916f;transform:rotate(3deg);transform-origin:top}
+@keyframes wa-fade{from{opacity:0}to{opacity:1}}@keyframes wa-enter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:600px){#teamly-work-assistant{right:14px;bottom:14px}#teamly-work-assistant .wa-panel{position:fixed;left:12px;right:12px;bottom:88px;width:auto;height:min(560px,calc(100dvh - 112px))}#teamly-work-assistant .wa-launch{width:66px;height:66px}#teamly-work-assistant .wa-welcome-card{padding:25px 20px 22px}#teamly-work-assistant .wa-welcome-photo{width:106px;height:106px}}
+@media(prefers-reduced-motion:reduce){#teamly-work-assistant .wa-launch,#teamly-work-assistant .wa-launch:hover{transition:none;transform:none}#teamly-work-assistant .wa-decor-balloon,#teamly-work-assistant .wa-sparkle,#teamly-work-assistant .wa-sprite-face,#teamly-work-assistant .wa-sprite-action{animation:none}#teamly-work-assistant .wa-sprite-face{background-position:-149px -147px}#teamly-work-assistant .wa-panel,#teamly-work-assistant .wa-welcome{animation:none}}
+#teamly-work-assistant .wa-badge[hidden]{display:none!important}
+
+/* The sprite uses the full standing figure from the supplied character sheet. */
+#teamly-work-assistant .wa-launch,
+#teamly-work-assistant .wa-launch:hover {
+    width: 120px;
+    height: 189px;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 14px;
+    animation: wa-arrive 2.65s cubic-bezier(.27,.56,.38,1) both;
+    transform: none;
+}
+.wa-walker {
+    z-index:1;
+    position:absolute;
+    left:58px;
+    bottom:0;
+    width:300px;
+    height:872px;
+    transform:scale(.18);
+    transform-origin:bottom left;
+}
+.wa-walker i {
+    position:absolute;
+    inset:0;
+    background:url('/assistant/assets/chibi-planner.png') -100px 0 / 1774px 887px no-repeat;
+}
+.wa-walker .wa-body, .wa-walker .wa-leg, .wa-walker .wa-raised-hand {
+    filter:url(#wa-planner-cutout);
+}
+.wa-body {
+    /* Keep the complete head, hair and sleeves from the artwork. */
+    clip-path:polygon(0 0,100% 0,100% 46.5%,77% 48.5%,91% 71.5%,80% 73%,18% 73%,0 72%);
+}
+.wa-leg {
+    transform-origin:50% 72%;
+    animation:wa-stride .53s ease-in-out 5;
+}
+.wa-leg.left {
+    clip-path:polygon(21% 72%,51% 73%,50% 93%,46% 94%,45% 99%,39% 100%,21% 100%,20% 98%,24% 94%,15% 93%,15% 90%);
+}
+.wa-leg.right {
+    --step:-1;
+    clip-path:polygon(51% 72%,79% 72%,86% 92%,85% 93%,78% 94%,84% 97%,85% 99%,78% 100%,62% 100%,55% 98%,54% 94%,51% 93%);
+}
+/* Pivot the character's own free forearm at her rolled sleeve. */
+.wa-walker .wa-raised-hand {
+    clip-path:polygon(77% 48.5%,100% 46.5%,100% 70%,92% 70%,83% 57%);
+    transform-origin:83% 47%;
+    transition:transform .45s cubic-bezier(.25,.72,.35,1);
+}
+.is-surprised .wa-raised-hand {transform:rotate(165deg) scaleY(1.22)}
+.wa-walker .wa-expression {
+    inset:190px auto auto 130px;
+    width:46px;
+    height:22px;
+    background:radial-gradient(ellipse 8px 9px at center,#753d32 72%,#bf7964 94%,transparent 100%),#f5bd99;
+    border-radius:50%;
+    opacity:0;
+    transition:opacity .18s ease;
+}
+.is-surprised .wa-expression {opacity:1}
+@keyframes wa-arrive {from {translate:155px 0} to {translate:0 0}}
+@keyframes wa-stride {
+    0%,100% {rotate:0deg}
+    25% {rotate:calc(8deg * var(--step,1))}
+    75% {rotate:calc(-8deg * var(--step,1))}
+}
+.wa-bouquet, .wa-strings {
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    overflow:visible;
+}
+.wa-strings line {
+    stroke:#82946b;
+    stroke-width:1;
+    stroke-linecap:round;
+}
+.wa-hand-balloon {
+    position:absolute;
+    width:36px;
+    height:46px;
+    pointer-events:none;
+    background:url('/assistant/assets/balloon-sheet.png') -11.5px -23.5px / 204.8px 136.53px no-repeat;
+    clip-path:polygon(48% 0,67% 2%,81% 8%,94% 22%,100% 39%,98% 55%,89% 73%,76% 86%,57% 93%,51% 95%,55% 100%,44% 100%,48% 94%,27% 87%,12% 72%,3% 54%,0 37%,4% 22%,14% 10%,29% 3%);
+}
+.wa-left {left:-11px;top:-2px;--green-tone:hue-rotate(24deg) saturate(1.25) brightness(.84)}
+.wa-high {left:11px;top:-27px;--green-tone:hue-rotate(18deg) saturate(.85) brightness(1.18)}
+.wa-release {left:32px;top:3px;--green-tone:hue-rotate(39deg) saturate(1.65) brightness(.59)}
+.wa-hand-balloon {filter:var(--green-tone)}
+.wa-hand-balloon[hidden] {display:none}
+.wa-airborne {position:fixed;z-index:12010;transform-origin:50% 30%}
+.wa-airborne.burst {
+    background-position:-161px -134px;
+    background-size:307.2px 204.8px;
+    width:65px;
+    height:56px;
+    clip-path:none;
+    mix-blend-mode:multiply;
+}
+#teamly-work-assistant .wa-panel {bottom:196px;height:min(540px,calc(100dvh - 222px))}
+#teamly-work-assistant .wa-welcome-card {direction:ltr;animation:wa-unfold .36s ease-out}
+@keyframes wa-unfold {from {opacity:0;transform:scale(.82)} to {opacity:1;transform:scale(1)}}
+@media (max-height:620px) {
+    #teamly-work-assistant .wa-panel {bottom:0;height:calc(100dvh - 40px)}
+}
+@media (prefers-reduced-motion:reduce) {
+    #teamly-work-assistant .wa-launch, #teamly-work-assistant .wa-launch:hover,
+    .wa-walker i, #teamly-work-assistant .wa-welcome-card {animation:none}
+    .wa-walker .wa-expression, .wa-walker .wa-raised-hand {transition:none}
+}
+.wa-airborne.burst { filter:url(#wa-green-cutout) var(--green-tone); mix-blend-mode:normal }
+
+/* Keep the conversation beside the full-height character. */
+#teamly-work-assistant.is-open .wa-panel {
+    bottom:0;
+    right:148px;
+    width:min(392px,calc(100vw - 180px));
+    height:min(548px,calc(100dvh - 40px));
+    border-radius:22px;
+    background:#f8faf6;
+    box-shadow:0 18px 58px #203e3029;
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+}
+#teamly-work-assistant .wa-head {
+    padding:16px 18px;
+    background:linear-gradient(110deg,#36664e,#1d4437);
+    color:white;
+    text-align:start;
+}
+#teamly-work-assistant .wa-head strong {font-size:18px;color:white}
+#teamly-work-assistant .wa-head bdi {font-size:12px;letter-spacing:.08em;color:#d9ebd6}
+#teamly-work-assistant .wa-head small {color:#e1eee3}
+#teamly-work-assistant .wa-mark {
+    width:48px;height:48px;flex:none;border:2px solid #d6e6d3;border-radius:50%;
+    background:#faf9f4 url('/assistant/assets/chibi-planner.png') -22px -1px / 311px 156px no-repeat;
+}
+#teamly-work-assistant .wa-close {
+    width:32px;height:32px;padding:0;border-radius:50%;color:white;background:#ffffff18;
+}
+#teamly-work-assistant .wa-close:hover {background:#ffffff32}
+#teamly-work-assistant .wa-status {
+    padding:7px 18px;color:#48604f;background:#edf3e9;text-align:start;
+}
+#teamly-work-assistant .wa-messages {
+    gap:14px;padding:18px 14px;min-height:0;
+    background:radial-gradient(#ceddcd70 .8px,transparent 1px) 0 0 / 14px 14px,#f7f9f5;
+}
+#teamly-work-assistant .wa-msg {
+    align-self:flex-start;width:fit-content;padding:10px 14px;
+    border-radius:16px 16px 16px 5px;background:#fff;color:#253b31;
+    font-size:15px;line-height:1.7;box-shadow:0 2px 6px #213c2810;
+}
+#teamly-work-assistant .wa-msg.user {
+    align-self:flex-end;border-radius:16px 16px 5px 16px;background:#355e48;color:white;border-color:#355e48;
+}
+#teamly-work-assistant .wa-msg.error {color:#913c39;background:#fff3f0}
+#teamly-work-assistant .wa-form {align-items:center;padding:12px;background:white}
+#teamly-work-assistant .wa-input {border-radius:15px;background:#f5f8f3;font-size:15px}
+#teamly-work-assistant .wa-send {flex:none;border-radius:14px;font-size:22px}
+#teamly-work-assistant .wa-panel button:focus-visible {outline:3px solid #92bc95;outline-offset:2px}
+@media(max-width:600px){
+    #teamly-work-assistant.is-open .wa-launch {
+        scale:.58;
+        transform-origin:bottom right;
+    }
+    #teamly-work-assistant.is-open .wa-panel {
+        left:12px;right:12px;bottom:150px;width:auto;
+        height:min(548px,calc(100dvh - 162px));
+    }
+}
+@media(max-width:600px) and (max-height:450px) {
+    #teamly-work-assistant.is-open .wa-panel {
+        left:8px;right:102px;bottom:8px;height:calc(100dvh - 16px);
+    }
+}
+
+#teamly-work-assistant #waWelcomeTitle { font-family: "Segoe UI", Tahoma, sans-serif; font-style: normal; letter-spacing: normal; line-height: 1.55; }
+
+/* Sara builds the balloon column from the floor upwards. */
+.wa-column { display:none; position:absolute; bottom:1px; left:0; width:64px; height:129px; pointer-events:none; }
+.is-decorating .wa-column { display:block; }
+.is-decorating .wa-bouquet { visibility:hidden; }
+.wa-column i {
+    position:absolute; left:var(--x); bottom:var(--y); width:var(--size,27px); aspect-ratio: .94;
+    border-radius:49% 51% 46% 47%;
+    background:radial-gradient(ellipse at 30% 21%, #fff9, transparent 23%),
+               radial-gradient(ellipse at 38% 33%,var(--light,#b6cfa5),var(--dark,#729167) 82%);
+    box-shadow:inset -1px -2px 4px #28452a24;
+    animation:wa-place .82s cubic-bezier(.22,.7,.25,1) var(--delay) both;
+}
+.wa-column i:nth-child(1) { --x:3px; --y:0px; --delay:0s; }
+.wa-column i:nth-child(2) { --x:26px; --y:0px; --delay:.7s; --light:#719673; --dark:#386147; }
+.wa-column i:nth-child(3) { --x:17px; --y:17px; --delay:1.4s; --light:#fff9e6; --dark:#cecaaf; }
+.wa-column i:nth-child(4) { --x:9px; --y:38px; --delay:2.1s; --size:22px; }
+.wa-column i:nth-child(5) { --x:23px; --y:50px; --delay:2.8s; --light:#fffbea; --dark:#d8d2bc; }
+.wa-column i:nth-child(6) { --x:12px; --y:68px; --delay:3.5s; --light:#60876b; --dark:#355e43; }
+.wa-column i:nth-child(7) { --x:29px; --y:84px; --delay:4.2s; }
+.wa-column i:nth-child(8) { --x:9px; --y:94px; --delay:4.9s; --light:#fffbea; --dark:#d8d2bc; }
+.wa-column i:nth-child(9) { --x:20px; --y:107px; --delay:5.6s; --size:24px; --light:#90b88c; --dark:#527957; }
+.is-decorating .wa-walker { transform:translateX(54px) scale(-.18,.18); }
+.is-decorating .wa-raised-hand { animation:wa-arrange .7s ease-in-out 9; }
+@keyframes wa-place {
+    from { opacity:0; translate:calc(58px - var(--x)) calc(var(--y) - 70px); scale:.76; }
+    25% { opacity:1; }
+    85% { scale:1.04 .97; }
+    to { opacity:1; translate:0 0; scale:1; }
+}
+@keyframes wa-arrange { 50% { transform:rotate(-44deg); } }
+@media(prefers-reduced-motion:reduce) {
+    .wa-column i, .is-decorating .wa-raised-hand { animation:none; }
+}
+#teamly-work-assistant .wa-request-preview {
+    display:none; position:absolute; right:100%; bottom:35%;
+    box-sizing:border-box; width:min(290px,calc(100vw - 150px)); padding-right:8px;
+    overflow-wrap:anywhere;
+}
+#teamly-work-assistant .wa-request-preview .wa-alert {
+    margin:0; padding:12px 14px; text-align:start; box-shadow:0 5px 20px #253e291b;
+}
+#teamly-work-assistant:not(.is-open):not(.has-welcome) .wa-request-preview:not([hidden]):is(.is-announcing,:hover,:focus-within),
+#teamly-work-assistant:not(.is-open):not(.has-welcome) .wa-launch:is(:hover,:focus-visible) + .wa-request-preview:not([hidden]) {
+    display:block;
+}
+
+#teamly-work-assistant .wa-launch { cursor:grab; touch-action:none; user-select:none; }
+#teamly-work-assistant.wa-dragging .wa-launch { cursor:grabbing; }
+#teamly-work-assistant.wa-positioned { right:auto; bottom:auto; }
+#teamly-work-assistant.wa-positioned .wa-launch { animation:none; }
+#teamly-work-assistant.wa-positioned.is-open .wa-panel {
+    position:fixed; right:auto; bottom:auto; z-index:3;
+    width:min(392px, calc(100vw - 24px)); height:min(548px, calc(100dvh - 32px));
+}
+#teamly-work-assistant.wa-positioned .wa-request-preview {
+    top:50%; bottom:auto; transform:translateY(-50%); overflow:auto;
+}
+#teamly-work-assistant.wa-opens-right .wa-request-preview { right:auto; left:100%; padding:0 0 0 8px; }
+#teamly-work-assistant.wa-dragging .wa-request-preview { visibility:hidden; }
+
+#teamly-work-assistant.wa-client .wa-launch { zoom:.76; }
+@media(max-width:1020px) {
+    #teamly-work-assistant.wa-client .wa-launch { zoom:.51; }
+}
+
+
+#teamly-work-assistant :is(.wa-head-copy,.wa-status,.wa-input,.wa-msg){text-align:start}

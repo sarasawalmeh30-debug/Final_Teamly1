@@ -1,0 +1,44 @@
+#approvals{--line:#e1eae0;--muted:#647569;--green:#345e3b}
+#approvals :is(.review-name,header){display:flex;align-items:center;gap:9px}
+#approvals dialog small{display:block;color:var(--muted);font-size:12px}
+.review-name>i{display:grid;place-items:center;flex:none;width:31px;height:31px;background:#eaf2e9;border-radius:50%;color:#416e48}
+.review-name>div{min-width:110px;max-width:240px}
+#approvals .review-services{max-width:210px;min-width:95px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#516254}
+#approvals :is(.review-tag,.review-status){display:inline-flex;align-items:center;gap:6px;padding:5px 10px;font-weight:600;font-size:10px;white-space:nowrap;border-radius:20px}
+.review-tag{background:#eef4f6;color:#42616c}
+[data-type=Company] .review-tag{background:#f0f1fc;color:#535f98}
+.review-status{background:#fff4df;color:#865609}
+.review-status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+[data-state=Approved] .review-status{background:#e8f6e9;color:#2e713f}
+:is([data-state=Rejected],[data-state=Suspended]) .review-status{background:#ffefec;color:#aa4033}
+#approvals .terms-flag{color:#885c11}
+#review-empty{text-align:center;padding:32px}
+body:has(#approvals dialog[open]){overflow:hidden}
+#approvals dialog{margin:auto;width:min(740px,94vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;padding:0;border:0;border-radius:21px;color:inherit;background:white;box-shadow:0 24px 80px #16341c40}
+#approvals dialog::backdrop{background:#15362366;backdrop-filter:blur(4px)}
+#approvals header{justify-content:space-between;position:sticky;top:0;z-index:2;background:#f3f8f1;padding:18px 24px;border-bottom:1px solid var(--line)}
+#approvals header h2{margin:4px 0;font:700 23px "Segoe UI",sans-serif}
+#approvals header button{margin:0;padding:0;font-size:23px;width:38px;height:38px;flex:none;background:white;border:1px solid #d4e2d2}
+#approvals .review-body{padding:22px 24px}
+#approvals dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0}
+#approvals dt{font-size:12px;font-weight:600;color:var(--muted)}
+#approvals dd{margin:3px 0 0;white-space:pre-line}
+#approvals h3{margin:22px 0 10px;font:700 17px "Segoe UI",sans-serif}
+#approvals .review-media{display:flex;flex-wrap:wrap;gap:10px}
+#approvals img,#approvals video{display:block;height:125px;max-width:100%;border-radius:12px;background:#f6faf5}
+#approvals img{width:145px;object-fit:cover}
+#approvals details{margin:9px 0;padding:14px 16px;border-radius:12px;background:#f6faf5;border:1px solid var(--line)}
+#approvals .flow-grid{gap:0 16px;margin-top:12px}
+#approvals .danger{background:#ffefec;color:#a6362b}
+#approvals .danger:hover{background:#a6362b;color:white}
+
+@container(max-width:850px){.review-list :is(th,td):nth-child(3){display:none}}
+@container(max-width:630px){
+ .review-list :is(th,td):nth-child(2),.review-name>i,.review-name small{display:none}
+ .review-name>div{min-width:0}
+ #approvals .review-status{white-space:normal;padding:4px 6px}
+}
+@media(max-width:720px){
+ #approvals .review-body,#approvals header{padding:16px}
+ #approvals dl{grid-template-columns:1fr}
+}
