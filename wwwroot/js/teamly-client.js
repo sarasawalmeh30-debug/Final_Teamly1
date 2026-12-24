@@ -116,7 +116,7 @@
                 !path.startsWith("/client/account/") && !/^\/(admin|admain|provider|company)\//.test(path) &&
                 !document.querySelector('script[src*="/assistant/workspace-assistant.js"]')) {
                 const assistant = document.createElement("script");
-                assistant.src = "/assistant/workspace-assistant.js?v=27";
+                assistant.src = "/assistant/workspace-assistant.js?v=28";
                 document.head.append(assistant);
             }
             // Support, sign-in and single-booking pages are not places to resume work from.

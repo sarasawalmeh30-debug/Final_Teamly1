@@ -1,6 +1,6 @@
 (() => {
     const assistantScript = document.createElement("script");
-    assistantScript.src = "/assistant/workspace-assistant.js?v=27";
+    assistantScript.src = "/assistant/workspace-assistant.js?v=28";
     document.head.append(assistantScript);
     const container = document.getElementById("admin-sidebar-container");
     if (!container) return;

@@ -72,7 +72,7 @@ public class ProjectWorkflowService(TeamlyDbContext db)
         return request;
     }
 
-    public async Task<ProjectRequest> DecideAsync(string userId, int requestId, bool accept)
+    public async Task<ProjectRequest> DecideAsync(string userId, int requestId, bool accept, string? reason = null)
     {
         var providerId = await db.ProviderProfiles.Where(p => p.UserId == userId).Select(p => (int?)p.Id).SingleOrDefaultAsync()
             ?? throw new KeyNotFoundException("Provider not found.");
@@ -83,6 +83,12 @@ public class ProjectWorkflowService(TeamlyDbContext db)
             ?? throw new KeyNotFoundException("Request not found.");
         if (request.Status != RequestStatus.Pending)
             throw new InvalidOperationException("Only pending requests can be answered.");
+        // The client receives this reason, so a rejection cannot be saved without one.
+        reason = accept ? null : reason?.Trim();
+        if (!accept && string.IsNullOrEmpty(reason))
+            throw new InvalidOperationException("Write the reason before rejecting this request.");
+        if (reason?.Length > 300)
+            throw new InvalidOperationException("Keep the reason within 300 characters.");
         if (accept && request.Project.Status is ProjectStatus.Completed or ProjectStatus.Cancelled)
             throw new InvalidOperationException("The client closed this project, so the request can no longer be accepted.");
         if (accept && request.Provider.ProviderType == "Company")
@@ -126,7 +132,7 @@ public class ProjectWorkflowService(TeamlyDbContext db)
         request.History.Add(new RequestStatusHistory
         {
             ChangedByUserId = userId, PreviousStatus = oldStatus, NewStatus = request.Status,
-            Note = accept ? "Provider accepted the request." : "Provider rejected the request."
+            Note = accept ? "Provider accepted the request." : reason
         });
         if (!accept)
         {
@@ -186,7 +192,8 @@ public class ProjectWorkflowService(TeamlyDbContext db)
         {
             UserId = request.Project.ClientUserId, Kind = "request-response",
             Title = accept ? "Provider accepted" : "Provider declined",
-            Body = $"Your request for {request.Project.Name} was {(accept ? "accepted" : "declined")}. Project #{request.ProjectId}."
+            Body = $"Your request for {request.Project.Name} was {(accept ? "accepted" : "declined")}. Project #{request.ProjectId}." + (accept ? "" : $"\nReason: {reason}"),
+            Link = accept ? null : $"/Client/Tracking/Index?projectId={request.ProjectId}&requestId={request.Id}"
         });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();

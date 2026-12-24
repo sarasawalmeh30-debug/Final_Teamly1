@@ -293,3 +293,12 @@
 
 
 #teamly-work-assistant :is(.wa-head-copy,.wa-status,.wa-input,.wa-msg){text-align:start}
+
+/* Send button: paper plane */
+#teamly-work-assistant .wa-form .wa-send { display: flex; align-items: center; justify-content: center; flex: none; width: 46px; height: 46px; padding: 0; border: 1.5px solid #d9c27a; border-radius: 50%; background: linear-gradient(145deg, #5f9468, #2f5a3c); box-shadow: 0 4px 12px rgba(47, 90, 60, .26); color: #fff; font-size: 0; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
+#teamly-work-assistant .wa-form .wa-send::before { content: ""; display: block; width: 20px; height: 20px; margin: 2px 2px 0 0; background: #fff; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21.6 2.4 2.9 9.1c-.8.3-.8 1.3 0 1.6l7 2.2zM21.6 2.4 14.9 21.1c-.3.8-1.3.8-1.6 0l-2.2-7z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21.6 2.4 2.9 9.1c-.8.3-.8 1.3 0 1.6l7 2.2zM21.6 2.4 14.9 21.1c-.3.8-1.3.8-1.6 0l-2.2-7z'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .18s ease; }
+#teamly-work-assistant .wa-form .wa-send:hover:not(:disabled) { background: linear-gradient(145deg, #4c8156, #264c32); box-shadow: 0 6px 16px rgba(47, 90, 60, .34); }
+#teamly-work-assistant .wa-form .wa-send:hover:not(:disabled)::before { transform: translate(2px, -2px); }
+#teamly-work-assistant .wa-form .wa-send:focus-visible { outline: 3px solid #92bc95; outline-offset: 2px; }
+#teamly-work-assistant .wa-form .wa-send:disabled { opacity: .55; box-shadow: none; cursor: default; }
+@media (prefers-reduced-motion: reduce) { #teamly-work-assistant .wa-form .wa-send, #teamly-work-assistant .wa-form .wa-send::before { transition: none; } }

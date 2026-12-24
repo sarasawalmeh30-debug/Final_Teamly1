@@ -2698,5 +2698,12 @@
   "show my earnings": "اعرض أرباحي",
   "block a day in my calendar": "احجب يوم بالتقويم",
   "assign a team to a request": "عيّن فريق لطلب",
-  "show my ratings": "اعرض تقييماتي"
+  "show my ratings": "اعرض تقييماتي",
+  "why are you rejecting this request?": "ما سبب رفض هذا الطلب؟",
+  "the client will see this reason.": "سيظهر هذا السبب للعميل.",
+  "example: i am already booked at this time": "مثال: لدي حجز آخر في هذا الوقت",
+  "send rejection": "إرسال الرفض",
+  "write the reason before rejecting this request.": "اكتب السبب قبل رفض هذا الطلب.",
+  "keep the reason within 300 characters.": "اكتب السبب بما لا يزيد عن 300 حرف.",
+  "request rejected. the client received your reason.": "تم رفض الطلب ووصل السبب إلى العميل."
 }

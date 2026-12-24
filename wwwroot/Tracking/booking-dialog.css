@@ -244,3 +244,33 @@ body:has(.booking-dialog[open]) { overflow:hidden; }
     .provider-overview .activity-row time {flex-basis:100%}
     .provider-overview .signature-link .signature-open {justify-self:start}
 }
+
+/* Popup frame: steady header and tabs, only the content scrolls */
+.booking-dialog > :is(.dialog-bar,.dialog-nav) {flex:none}
+.booking-dialog .dialog-bar:has(+ .dialog-nav:not([hidden])) {box-shadow:none!important}
+.booking-dialog .dialog-bar strong {font:700 clamp(20px,2.4vw,25px)/1.25 Georgia,"Times New Roman",serif;color:#1d4630;letter-spacing:-.01em}
+.booking-dialog .dialog-bar button[type=button] {display:grid;place-items:center;border-radius:50%;width:38px;height:38px;min-width:38px;padding:0;line-height:1}
+.booking-dialog .dialog-bar button[data-back]:not([hidden]) {width:auto;padding-inline:14px;border-radius:19px}
+.booking-dialog .dialog-nav:not([hidden]) {
+    margin:4px 22px 12px;padding:5px;gap:4px;border:1px solid #dfeadd;border-radius:14px;background:#f1f6ef!important; /* invitations.css paints popup sections white */
+}
+.booking-dialog .dialog-nav button[type=button],
+.booking-dialog:has(.provider-overview) .dialog-nav button[type=button] {
+    flex:1 1 auto;justify-content:center;border:0;border-radius:10px;padding:9px 12px;color:#41594a;
+}
+.booking-dialog .dialog-nav button[type=button]:hover,
+.booking-dialog:has(.provider-overview) .dialog-nav button[type=button]:hover {background:#e1edde;color:#174e32}
+.booking-dialog .dialog-nav button[type=button][aria-pressed=true],
+.booking-dialog:has(.provider-overview) .dialog-nav button[type=button][aria-pressed=true] {
+    background:#204e35;color:white;box-shadow:0 3px 9px #1b432d33;
+}
+.booking-dialog .dialog-content {scrollbar-width:thin;scrollbar-color:#a9c3aa transparent;scrollbar-gutter:stable;mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
+.booking-dialog .dialog-content:has(.agreement-page) {padding-block:6px 20px;padding-inline:22px 12px}
+@media(max-width:600px){
+    .booking-dialog .dialog-nav:not([hidden]) {margin:4px 12px 10px;padding:4px}
+    .booking-dialog .dialog-nav button[type=button],
+    .booking-dialog:has(.provider-overview) .dialog-nav button[type=button] {padding:8px 6px;font-size:12px}
+    .booking-dialog .dialog-content:has(.agreement-page) {padding-block:4px 20px;padding-inline:12px}
+    .booking-dialog .dialog-content {scrollbar-gutter:auto}
+    .booking-dialog .dialog-nav:not([hidden]):has(button:nth-child(4)) {display:grid;grid-template-columns:1fr 1fr}
+}

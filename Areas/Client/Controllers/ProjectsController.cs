@@ -190,6 +190,8 @@ public sealed class ProjectsController(TeamlyDbContext db, UserManager<AppUser> 
             x.Id, x.ProjectId, Project = x.Project.Name, Client = x.Project.Client.DisplayName,
             x.Project.Location, x.Project.EventDate, x.Project.Budget, x.Message,
             Status = x.Status.ToString(), x.CreatedAt, x.ResponseDueAt, x.ScheduledFor,
+            RejectionReason = x.Status == RequestStatus.Rejected
+                ? x.History.Where(h => h.NewStatus == RequestStatus.Rejected).OrderByDescending(h => h.ChangedAt).Select(h => h.Note).FirstOrDefault() : null,
             Provider = x.Provider.DisplayBusinessName, ProviderType = x.Provider.ProviderType, Service = x.Booking==null?x.Provider.ServiceCategory:x.Booking.Offer.ServiceCategory.Name,
             BookingId=(int?)x.Booking!.Id, x.PackageCount, x.ScheduledDurationHours, DeliveryNotes=x.Booking!.Notes, DeliveryLocation=x.Booking!.Location,
             ConversationId = x.Project.Conversations.Select(c => (int?)c.Id).FirstOrDefault(),
@@ -213,7 +215,7 @@ public sealed class ProjectsController(TeamlyDbContext db, UserManager<AppUser> 
                     return Conflict(new { error = "Company employees should respond through their emailed project review. The company owner accepts the request after the whole team approves." });
                 ownerId = await db.ProviderProfiles.Where(x => x.Id == companyId).Select(x => x.UserId).SingleAsync();
             }
-            var r = await workflow.DecideAsync(ownerId, id, d.Accept);
+            var r = await workflow.DecideAsync(ownerId, id, d.Accept, d.Reason);
             return Ok(new { r.Id, r.Status, r.RespondedAt });
         }
         catch (KeyNotFoundException e) { return NotFound(new { error = e.Message }); }

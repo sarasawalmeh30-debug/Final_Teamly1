@@ -383,6 +383,13 @@ function renderStatePanel() {
 
     if (provider.status === "Rejected" || provider.status === "Expired") {
         getElement("alternativesPanel").hidden = false;
+        const note = getElement("rejectionReason");
+        const reason = provider.status === "Rejected" ? provider.rejectionReason : "";
+        note.hidden = !reason;
+        const words = note.querySelector("p");
+        // Only TEAMLY's own note is translated. A provider's words stay as written.
+        words.translate = reason === "The provider confirmed an overlapping booking.";
+        words.textContent = reason;
         const description = getElement("alternativesDescription");
         if (description) {
             description.textContent = "Explore matching services and check availability.";
@@ -525,12 +532,18 @@ getElement("sendRequestBtn").addEventListener("click", async function () {
 });
 
 
+function rejectionReason(r) {
+    const note = (r.history || []).filter(h => h.newStatus === "Rejected").pop()?.note || "";
+    // Requests rejected before reasons were required only hold this default note.
+    return note === "Provider rejected the request." ? "" : note;
+}
+
 function mapRequest(r) {
     const scheduled = r.scheduledFor ? new Date(r.scheduledFor) : null;
     const name = r.provider || "Provider";
     return { id:r.id, requestId:r.id, providerProfileId:r.providerProfileId, name, service:r.service, budget:r.providerBudget,
         rating:Number(r.providerRating)||0, location:r.providerLocation||project.location, price:Number(r.providerPrice)||0,
-        bio:r.providerDescription||"", status:r.status, responseDeadline:r.responseDueAt?new Date(r.responseDueAt).getTime():0,
+        bio:r.providerDescription||"", status:r.status, rejectionReason:rejectionReason(r), responseDeadline:r.responseDueAt?new Date(r.responseDueAt).getTime():0,
         date:scheduled?scheduled.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"", time:scheduled?scheduled.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }):"",
         timeRange:scheduled?scheduled.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", hour12: true }):"", initials:name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase() };
 }

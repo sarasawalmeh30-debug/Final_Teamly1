@@ -48,7 +48,7 @@ public sealed class AssistantTools(TeamlyDbContext db)
     private static readonly Dictionary<string, string> ProviderActions = new()
     {
         ["accept_request"] = "request_id",
-        ["reject_request"] = "request_id",
+        ["reject_request"] = "request_id, reason (required, the client receives it)",
         ["block_time"] = "event_date, from_hour (0-23), to_hour (1-24); 0 to 24 is the whole day",
         ["unblock_time"] = "block_id",
         ["send_message"] = "project_id, text",
@@ -350,6 +350,12 @@ public sealed class AssistantTools(TeamlyDbContext db)
                             "تعيّن الفريق وانبعثت الدعوات بالإيميل.", "Team assigned. Invitations go out by email.", link: "/Company/Team/Index"), null);
                     }
                     var accept = name == "accept_request";
+                    var reason = accept ? null : Text("reason", 300);
+                    if (!accept)
+                    {
+                        if (reason is null) return Missing("سبب الرفض، لأنه بيوصل للعميل", "the reason, because the client receives it");
+                        details.Add(Row("السبب", "Reason", reason));
+                    }
                     if (accept)
                     {
                         var tier = await ProviderPlans.Tier(db, profile.Id, ct);
@@ -357,7 +363,7 @@ public sealed class AssistantTools(TeamlyDbContext db)
                             return (new ActionCard("open_page", me.Say("وصلت حد خطتك لهذا الشهر", "You reached your plan limit"), [Row("الخطة", "Plan", ProviderPlans.Name(tier)), Row("الحد الشهري", "Monthly limit", limit.ToString())], me.Say("عرض الخطط", "View plans"), "", false, [], "/Provider/Subscription/Index"), null);
                     }
                     return (Card(accept ? "قبول الطلب" : "رفض الطلب", accept ? "Accept the request" : "Reject the request", details,
-                        [new("POST", $"/api/requests/{request.Id}/decision", new { accept })], accept ? "انقبل الطلب وانبعث إشعار للعميل." : "انرفض الطلب وانبعث إشعار للعميل.", accept ? "Request accepted. The client was notified." : "Request rejected. The client was notified.",
+                        [new("POST", $"/api/requests/{request.Id}/decision", new { accept, reason })], accept ? "انقبل الطلب وانبعث إشعار للعميل." : "انرفض الطلب ووصل السبب للعميل.", accept ? "Request accepted. The client was notified." : "Request rejected. The client received the reason.",
                         !accept, accept ? "/Bookings/Index" : null, accept ? "قبول" : "رفض الطلب", accept ? "Accept" : "Reject request"), null);
                 }
                 case "block_time":

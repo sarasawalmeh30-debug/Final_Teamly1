@@ -61,6 +61,7 @@
             [/^Please respond by (.+?)\.$/i, (_,x) => `يرجى الرد قبل ${say(x)}.`],
             [/^New message about (.+)\.$/i, "رسالة جديدة بخصوص $1."],
             [/^Your request for (.+) was (accepted|declined)\. Project #(\d+)\.$/i, (_,x,s,p) => `${s.toLowerCase() === "accepted" ? "تم قبول" : "تم رفض"} طلبك لمشروع ${x}. المشروع #${p}.`],
+            [/^Your request for (.+) was declined\. Project #(\d+)\.\s+Reason: ([\s\S]+)$/i, (_,x,p,why) => `تم رفض طلبك لمشروع ${x}. المشروع #${p}.\nالسبب: ${why}`],
             [/^The request for (.+) was withdrawn\. No reply is needed\.$/i, "سُحب الطلب الخاص بمشروع $1. لا يلزم الرد."],
             [/^The request for (.+) expired without a response\..*$/i, "انتهت صلاحية الطلب الخاص بمشروع $1 دون رد. يمكنك اختيار مزوّد آخر."],
             [/^A client requested (.+) for (\d.+?)\. Respond within 48 hours\.$/i, (_,x,d) => `طلب أحد العملاء خدمتك لمشروع ${x} بتاريخ ${say(d)}. الرد خلال 48 ساعة.`],

@@ -90,6 +90,17 @@
         </tr>`;
     }
 
+    // Notes written by TEAMLY itself, which can be translated. A provider's own words stay as written.
+    const systemReasons = ["Provider rejected the request.", "The provider confirmed an overlapping booking."];
+
+    function askReason(open) {
+        const form = dialog.querySelector(".reject-form");
+        form.hidden = !open;
+        dialog.querySelector("footer").hidden = open;
+        dialog.querySelector(".decision-error").hidden = open;
+        (open ? form.querySelector("textarea") : dialog.querySelector("[data-reject-open]")).focus();
+    }
+
     function showDetails(r) {
         const pending = r.status === "Pending";
         const accepted = r.status === "Accepted";
@@ -122,10 +133,22 @@
                     ${pending ? `${blocked ? "<p>Assign a team and wait for all assigned employees to approve before accepting.</p>" : ""}
                     <a href="/Company/Team/Index?requestId=${Number(r.id)}">Assign team →</a>` : ""}
                 </section>` : ""}
+                ${r.status === "Rejected" && r.rejectionReason ? `<section><h3>Reason for rejection</h3>
+                    <p dir="auto"${systemReasons.includes(r.rejectionReason) ? "" : ' translate="no"'}>${escapeHTML(r.rejectionReason)}</p></section>` : ""}
             </div>
             <div class="decision-error" role="alert">${limitReached ? `<span>You reached your plan limit for this month.</span> <a href="/Provider/Subscription/Index">Upgrade your plan</a>` : ""}</div>
+            ${pending ? `<form class="reject-form" novalidate hidden>
+                <label for="reject-reason">Why are you rejecting this request?</label>
+                <small id="reject-hint">The client will see this reason.</small>
+                <textarea id="reject-reason" rows="3" maxlength="300" dir="auto" required aria-describedby="reject-hint reject-error"
+                    placeholder="Example: I am already booked at this time"></textarea>
+                <p id="reject-error" role="alert"></p>
+                <div><span class="reject-count" aria-hidden="true">0 / 300</span>
+                    <button type="button" data-reject-back>Back</button>
+                    <button type="submit" class="reject-send" data-action="reject">Send rejection</button></div>
+            </form>` : ""}
             ${pending || accepted ? `<footer>${pending ? `
-                <button class="reject-button" data-action="reject">Reject</button>
+                <button type="button" class="reject-button" data-reject-open>Reject</button>
                 <button class="accept-button" data-action="accept" ${blocked || limitReached ? "disabled" : ""}>Accept</button>` : `
                 <a href="/Bookings/Index?projectId=${Number(r.projectId)}">Track service &amp; sign</a>
                 <a class="accept-button" href="/Client/Conversation/Index?role=provider&amp;conversation=${encodeURIComponent(r.conversationId || "")}">Open Group Chat</a>`}</footer>` : ""}`;
@@ -166,16 +189,28 @@
         const id = dialog.dataset.id;
         const accept = button.dataset.action === "accept";
         if (saving || button.disabled) return;
+        const box = dialog.querySelector("#reject-reason");
+        const reason = accept ? null : box.value.trim();
+        if (!accept && !reason) {
+            box.value = "";
+            box.setAttribute("aria-invalid", "true");
+            dialog.querySelector("#reject-error").textContent = "Write the reason before rejecting this request.";
+            dialog.querySelector(".reject-count").textContent = "0 / 300";
+            box.focus();
+            return;
+        }
         saving = true;
         const controls = [...dialog.querySelectorAll("button:enabled")];
         controls.forEach(control => control.disabled = true);
+        if (box) box.readOnly = true;
         dialog.querySelector(".decision-error").textContent = "";
+        dialog.querySelector(".decision-error").hidden = false;
         const label = button.textContent;
         button.textContent = "Saving…";
         try {
-            await window.TEAMLY.request("/api/requests/" + id + "/decision", {method:"POST",body:{accept}});
+            await window.TEAMLY.request("/api/requests/" + id + "/decision", {method:"POST",body:{accept, reason}});
             dialog.close();
-            announceAction(accept ? "Request accepted. The client has been notified." : "Request rejected. The client has been notified.", "success");
+            announceAction(accept ? "Request accepted. The client has been notified." : "Request rejected. The client received your reason.", "success");
             await loadRequests(false);
             document.querySelector(".request-tab.is-active").focus({preventScroll:true});
         } catch (error) {
@@ -183,6 +218,7 @@
         } finally {
             saving = false;
             controls.forEach(control => control.disabled = false);
+            if (box) box.readOnly = false;
             button.textContent = label;
         }
     }
@@ -220,8 +256,20 @@
     dialog.addEventListener("click", event => {
         if (saving) return;
         if (event.target.closest("[data-close]")) dialog.close();
-        const button = event.target.closest("[data-action]");
+        if (event.target.closest("[data-reject-open]")) askReason(true);
+        if (event.target.closest("[data-reject-back]")) askReason(false);
+        const button = event.target.closest("[data-action='accept']");
         if (button) processRequest(button);
+    });
+    dialog.addEventListener("submit", event => {
+        event.preventDefault();
+        processRequest(event.target.querySelector("[data-action='reject']"));
+    });
+    dialog.addEventListener("input", event => {
+        if (event.target.id !== "reject-reason") return;
+        event.target.removeAttribute("aria-invalid");
+        dialog.querySelector("#reject-error").textContent = "";
+        dialog.querySelector(".reject-count").textContent = event.target.value.length + " / 300";
     });
     dialog.addEventListener("close", () => {
         const url = new URL(location.href);

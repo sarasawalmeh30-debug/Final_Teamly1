@@ -500,7 +500,7 @@ dialog.request-detail {
 .request-detail header,.request-detail footer {background:white;padding:13px 20px;border-bottom:1px solid #deebdc;flex:none}
 .request-detail header strong {font-size:19px}
 .request-detail [data-close] {width:36px;height:36px;font-size:22px;background:#edf5eb;border:0}
-.request-detail footer {justify-content:flex-end;border-top:1px solid #deebdc;border-bottom:none}
+.request-detail > footer:last-child {justify-content:flex-end;border-top:1px solid #deebdc;border-bottom:none}
 .inbox-body {overflow:auto;overscroll-behavior:contain;padding:14px;overflow-wrap:anywhere}
 .inbox-body section {background:white;border:1px solid #dee8dd;border-radius:14px;padding:15px 18px}
 .inbox-body section+section {margin-top:12px}
@@ -530,3 +530,25 @@ dialog.request-detail {
 .free-request-alert:not(.is-full) a { color: #2b5034; }
 .free-request-alert:not(.is-full)::before { background: #dcebd8; content: "\2713"; }
 .decision-error a { color: inherit; font-weight: 750; text-decoration: underline; }
+
+/* Rejection reason, sent to the client */
+.request-detail [hidden] {display:none!important}
+.reject-form {flex:none;display:grid;gap:5px;padding:14px 20px 12px;border-top:1px solid #deebdc;background:#fff}
+.reject-form label {font-weight:700;font-size:15px;color:#214831}
+.reject-form small {margin:0!important}
+.reject-form textarea {
+    width:100%;box-sizing:border-box;margin-top:5px;padding:11px 13px;min-height:76px;max-height:150px;resize:vertical;
+    border:1px solid #cfded0;border-radius:12px;background:#fbfdfa;color:#203c29;font:14px/1.55 "Segoe UI",Tahoma,sans-serif;
+}
+.reject-form textarea:focus {outline:2px solid #467c55;outline-offset:1px;background:#fff}
+.reject-form textarea[aria-invalid] {border-color:#b8493f;outline-color:#b8493f}
+#reject-error {margin:0;font-size:13px;font-weight:600;color:#a03832}
+#reject-error:empty {display:none}
+.reject-form > div {display:flex;align-items:center;gap:10px;margin-top:6px}
+.reject-count {margin-inline-end:auto;font-size:12px;color:#607465;direction:ltr}
+.request-detail .reject-send {background:#a03832;border-color:#a03832;color:#fff}
+.request-detail .reject-send:hover:not(:disabled) {background:#842b26}
+@media(max-width:720px) {
+    .reject-form {padding:12px}
+    .reject-form button {padding:10px 12px;font-size:13px}
+}

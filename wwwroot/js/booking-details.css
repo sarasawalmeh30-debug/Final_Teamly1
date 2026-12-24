@@ -58,7 +58,7 @@
 .service-terms summary::-webkit-details-marker{display:none}
 .service-terms summary i:first-child{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#eaf4e7;color:#42734a}
 .service-terms summary span{font-size:12px;color:#526d58;background:#f0f5ef;padding:3px 8px;border-radius:7px}
-.service-terms summary i:last-child{margin-left:auto;font-size:21px;color:#416b48}
+.service-terms summary i:last-child{margin-inline-start:auto;font-size:21px;color:#416b48}
 .service-terms details[open] summary i:last-child{transform:rotate(180deg)}
 .service-terms .policies dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}
 .service-terms .policies dl div{background:#f8faf7;border:1px solid #e5ede3;border-radius:12px;padding:12px 15px}
@@ -96,11 +96,11 @@
 .signature-link>i{color:#407348;width:20px;text-align:center;font-size:16px}
 .signature-link strong{font:700 15px/1.3 "Segoe UI",sans-serif;overflow-wrap:anywhere}
 .signature-link .signature-version{border-radius:6px;background:#e3eee1;color:#416548;font-size:12px;padding:2px 7px;font-weight:600}
-.signature-link .signature-open{margin-left:auto;display:flex;align-items:center;gap:9px;color:#295d39;font-weight:650;white-space:nowrap}
+.signature-link .signature-open{margin-inline-start:auto;display:flex;align-items:center;gap:9px;color:#295d39;font-weight:650;white-space:nowrap}
 .signature-open i{font-size:17px}
 .signature-people{display:grid;grid-template-columns:1fr 1fr;padding:12px 16px;gap:14px}
 .signature-people>div{display:grid;align-content:center;justify-items:start;gap:3px}
-.signature-people>div+div{border-left:1px solid #e2ebe1;padding-left:18px}
+.signature-people>div+div{border-inline-start:1px solid #e2ebe1;padding-inline-start:18px}
 .signature-people time{font-size:12px;color:#5a6c60;padding-left:20px}
 .signature-label{font:650 13px/1.45 "Segoe UI",sans-serif;display:inline-flex;align-items:center;gap:7px;color:#606963}
 .signature-label.signed{color:#296338}

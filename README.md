@@ -129,6 +129,7 @@ flowchart LR
 
 - A booking keeps a copy of the service terms, so later price changes do not affect it.
 - The client can send four free messages in a project chat. After that, the chat continues only when the deposit is paid for every accepted provider in the project. Accepting another provider pauses it again until that deposit is paid.
+- A provider must write a reason to reject a request. The client sees it in the notification and in Request Tracking.
 - Cancelling a project withdraws its pending requests and frees the reserved times. A project with accepted work cannot be cancelled.
 - Providers see only their own request, price and status in a shared project.
 - Paid plans also come first in replacement suggestions. An ended paid plan returns to Free. Prices and limits are in `Services/ProviderPlans.cs`.

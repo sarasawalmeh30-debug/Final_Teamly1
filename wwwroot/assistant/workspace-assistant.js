@@ -59,7 +59,7 @@
         </section></div>`;
         document.body.append(root);
         const flightStartsAt = performance.now() + 4000;
-        const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/assistant/workspace-assistant.css?v=32"; document.head.append(css);
+        const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/assistant/workspace-assistant.css?v=33"; document.head.append(css);
         const panel = root.querySelector(".wa-panel"), launcher = root.querySelector(".wa-launch"), close = root.querySelector(".wa-close");
         const messages = root.querySelector(".wa-messages"), input = root.querySelector(".wa-input"), form = root.querySelector(".wa-form"), send = root.querySelector(".wa-send");
         const status = root.querySelector(".wa-status"), alert = root.querySelector(".wa-alert");

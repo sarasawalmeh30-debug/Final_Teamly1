@@ -31,25 +31,30 @@
         --bow: clamp(62px, min(17vw, 12dvh), 102px);
         --rose: clamp(74px, min(21vw, 13dvh), 114px);
         --ribbon-width: calc(var(--bow) * var(--bow-ratio, 1.42));
+        /* Bottom decoration: a rose in each corner, a centre spray on wide popups, torn paper all the way across.
+           "local" keeps it after the last row when the popup itself scrolls. */
+        --popup-garland:
+            url("/img/teamly-popup-corner-left.webp") left bottom -1px / auto var(--rose) no-repeat local,
+            url("/img/teamly-popup-corner-right.webp") right bottom -1px / auto var(--rose) no-repeat local,
+            url("/img/teamly-popup-centre.webp") center bottom 2px / clamp(0px, calc((100% - 600px) * 999), calc(var(--rose) * 1.52)) auto no-repeat local,
+            url("/img/teamly-popup-strip.webp") center bottom -2px / auto calc(var(--rose) * .36) repeat-x local;
         box-sizing: border-box;
         isolation: isolate;
         border: 1px solid #dce7dc;
         border-radius: 20px;
-        background: var(--invitation-paper);
+        background: var(--popup-garland), var(--invitation-paper);
         box-shadow: 0 20px 70px #102a1d47;
         max-height: 92dvh;
         overflow: auto;
 
-        /* Nine slices keep the ribbon and flowers proportional on wide records. */
+        /* The ribbon keeps its proportions on wide records. */
         &::before {
             content: "";
             position: absolute;
             inset: 0;
             z-index: -1;
             pointer-events: none;
-            mask: linear-gradient(black, black) left top / var(--ribbon-width) var(--bow) no-repeat,
-                linear-gradient(black, black) left bottom / var(--ribbon-width) var(--rose) no-repeat,
-                linear-gradient(black, black) right bottom / calc(var(--rose) * 1.9) var(--rose) no-repeat;
+            mask: linear-gradient(black, black) left top / var(--ribbon-width) var(--bow) no-repeat;
             filter: saturate(.75) brightness(1.18);
             border-image: var(--invitation-art) 355 620 452 358 /
                 var(--bow) calc(var(--rose) * 1.9) var(--rose) var(--ribbon-width);
@@ -95,21 +100,7 @@
 
     /* Long records scroll as a whole. Keep the flower after the final row. */
     :is(.client-modal-card,.project-modal-card,.provider-modal-card,.financial-modal-card,dialog.client-modal-card#inbox-details) {
-        padding-bottom: 0;
-
         &::before { content: none; }
-        &::after {
-            content: "";
-            display: block;
-            pointer-events: none;
-            height: var(--rose);
-            flex: none;
-            mask: linear-gradient(black, black) left bottom / var(--ribbon-width) 100% no-repeat,
-                linear-gradient(black, black) right bottom / calc(var(--rose) * 1.9) 100% no-repeat;
-            filter: saturate(.75) brightness(1.18);
-            border-image: var(--invitation-art) 930 620 452 358 /
-                0 calc(var(--rose) * 1.9) var(--rose) var(--ribbon-width);
-        }
     }
 
     :is(.client-modal,.project-modal,.financial-modal,.provider-modal,#detailModal)

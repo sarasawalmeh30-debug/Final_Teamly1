@@ -13,7 +13,7 @@ public record CreateRequestDto([Range(1, int.MaxValue)] int ProjectId, [Range(1,
     DateTime ScheduledFor, [Range(1, 8760)] int ScheduledDurationHours = 1, int? OfferId = null,
     [MaxLength(300)] string? DeliveryLocation = null, [MaxLength(1500)] string? DeliveryNotes = null, [Range(1, 500)] int PackageCount = 1);
 public record CreateSlotReservationDto(DateTime ScheduledFor, [Range(1, 8760)] int DurationHours = 1);
-public record RequestDecisionDto(bool Accept);
+public record RequestDecisionDto(bool Accept, [MaxLength(300)] string? Reason = null);
 public record SendMessageDto([Required, MaxLength(4000)] string Body);
 public record SubmitContactMessageDto([Required, MaxLength(120)] string Name,
     [Required, EmailAddress, MaxLength(256)] string Email,
