@@ -194,7 +194,7 @@
 .sidebar-logo {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: 3px;
     font-size: 27px;
     font-weight: 800;
@@ -211,7 +211,7 @@
 }
 
 .sidebar-brand-caption {
-    padding-left: 4px;
+    text-align: center;
     color: #6B756D;
     font-size: 8px;
     font-weight: 700;

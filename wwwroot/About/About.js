@@ -27,7 +27,6 @@ if (exploreVideoButton && exploreVideoDialog && exploreVideo && closeExploreVide
     exploreVideoDialog.addEventListener("close", () => exploreVideo.pause());
 }
 
-const heroHubSvg = document.querySelector(".hero-hub-svg");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 const storyWorm = document.querySelector(".hero-story-link");
 const storySection = document.getElementById("our-story");
@@ -49,12 +48,6 @@ if (storyWorm && storySection) {
     window.addEventListener("resize", updateStoryWorm, { passive: true });
     motionPreference.addEventListener?.("change", updateStoryWorm);
     updateStoryWorm();
-}
-
-if (heroHubSvg && typeof heroHubSvg.pauseAnimations === "function") {
-    const syncHeroMotion = () => motionPreference.matches ? heroHubSvg.pauseAnimations() : heroHubSvg.unpauseAnimations();
-    syncHeroMotion();
-    motionPreference.addEventListener?.("change", syncHeroMotion);
 }
 
 const closingSection = document.querySelector(".closing-section");

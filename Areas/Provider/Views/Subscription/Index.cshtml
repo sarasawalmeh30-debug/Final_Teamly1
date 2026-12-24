@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="subscription.css?v=subscription-plan-buttons-20261203">
     <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script>
     <script src="subscription_plans.js?v=cliq2" defer></script>
-    <script src="subscription.js?v=subscription-plan-buttons-20261203" defer></script>
+    <script src="subscription.js?v=plans-1" defer></script>
 <script src="/js/teamly-client.js"></script><link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
 </head>
 <body>
@@ -33,10 +33,10 @@
                     <section class="free-request-notice" aria-live="polite">
                         <span class="notice-icon"><i class="fa fa-inbox" aria-hidden="true"></i></span>
                         <div class="notice-copy">
-                            <strong id="free-request-count">Free project requests remaining: unavailable</strong>
-                            <p id="free-request-explanation">Your free request allowance is not connected to provider account data yet. A subscription is needed to continue receiving requests after the free allowance is used.</p>
+                            <strong id="free-request-count">Loading your plan…</strong>
+                            <p id="free-request-explanation"></p>
                         </div>
-                        <span class="notice-plan" id="current-plan-label">Current plan: unavailable</span>
+                        <span class="notice-plan" id="current-plan-label" hidden></span>
                     </section>
 
                     <div class="subscription-feedback" id="subscription-feedback" role="status" aria-live="polite" hidden></div>
@@ -53,8 +53,8 @@
                             <p class="plan-description">For new providers getting started.</p>
                             <p class="plan-price"><strong data-plan-price="free">0 JOD</strong><span>/ month</span></p>
                             <ul class="plan-features">
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Receive project requests</li>
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Manage your requests</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Receive and manage project requests</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Accept 1 request each month</li>
                                 <li><i class="fa fa-check" aria-hidden="true"></i> Provider profile</li>
                                 <li><i class="fa fa-check" aria-hidden="true"></i> Upload portfolio</li>
                             </ul>
@@ -73,11 +73,11 @@
                             <p class="plan-description">More visibility for your business.</p>
                             <p class="plan-price"><strong data-plan-price="professional">7.08 JOD</strong><span>/ month</span></p>
                             <ul class="plan-features">
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Everything in Starter</li>
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Featured profile</li>
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Higher visibility in searches</li>
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Extended request limit</li>
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Priority profile placement</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Everything in Free</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Accept 10 requests each month</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Shown above Free providers in search</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Highlighted card in search results</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Suggested before Free providers for replacements</li>
                             </ul>
                             <button class="plan-button" type="button" data-select-plan="professional">Choose Professional</button>
                         </article>
@@ -94,10 +94,11 @@
                             <p class="plan-price"><strong data-plan-price="business">10.63 JOD</strong><span>/ month</span></p>
                             <ul class="plan-features">
                                 <li><i class="fa fa-check" aria-hidden="true"></i> Everything in Professional</li>
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Priority matching</li>
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Featured badge</li>
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Premium visibility</li>
-                                <li><i class="fa fa-check" aria-hidden="true"></i> Advanced profile tools</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Accept unlimited requests</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Shown first in search results</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Suggested first for replacements</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Featured badge on your card and profile</li>
+                                <li><i class="fa fa-check" aria-hidden="true"></i> Performance insights on your dashboard</li>
                             </ul>
                             <button class="plan-button" type="button" data-select-plan="business">Choose Business</button>
                         </article>

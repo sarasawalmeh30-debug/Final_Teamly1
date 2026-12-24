@@ -1,6 +1,6 @@
 (() => {
     "use strict";
-    document.body.style.visibility = "hidden"; window.TEAMLY.me().then(user => { if (!user.roles?.includes("Admin")) throw new Error("Admin access required."); document.body.style.visibility = ""; }).catch(() => location.replace("../login/login.html"));
+    document.body.style.visibility = "hidden"; window.TEAMLY.me().then(user => { if (!user.roles?.includes("Admin")) throw new Error("Admin access required."); document.body.style.visibility = ""; }).catch(() => location.replace("/Client/Account/Login"));
 
     const $ = selector => document.querySelector(selector);
     const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));

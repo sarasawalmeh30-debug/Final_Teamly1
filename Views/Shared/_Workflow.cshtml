@@ -22,7 +22,7 @@
     @if(ViewData["ImportantInbox"] is true){<link rel="stylesheet" href="/admain/important.css" asp-append-version="true">}
     <script src="/js/teamly-client.js"></script>
     <script src="/js/fulfillment.js" defer asp-append-version="true"></script>
-    @if(tracking || admin && ViewData["BookingDetails"] is true){
+    @if(tracking || ViewData["BookingDetails"] is true){
         <link rel="stylesheet" href="/Tracking/booking-dialog.css" asp-append-version="true">
     }
     @if(tracking){

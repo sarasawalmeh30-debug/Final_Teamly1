@@ -3,7 +3,7 @@
     "use strict";
  
     // Demo-level guard only: the project has no roles/backend, so real admin protection must be server-side.
-    document.body.style.visibility = "hidden"; window.TEAMLY.me().then(user => { if (!user.roles?.includes("Admin")) throw new Error("Admin access required."); document.body.style.visibility = ""; }).catch(() => location.replace("../login/login.html"));
+    document.body.style.visibility = "hidden"; window.TEAMLY.me().then(user => { if (!user.roles?.includes("Admin")) throw new Error("Admin access required."); document.body.style.visibility = ""; }).catch(() => location.replace("/Client/Account/Login"));
  
     const DAY = 864e5;
     const $ = (s, r = document) => r.querySelector(s);
@@ -187,11 +187,11 @@
         const F = D.fin(D.txC), d = state.data;
         statCards("#finStats", [
             { l: "Payment volume", n: money(F.volume) }, { l: "Commission revenue", n: money(F.commission) },
-            { l: "Subscription revenue", n: money(D.subRev(D.subC), "USD") }, { l: "Provider payouts", n: "Not tracked" },
+            { l: "Subscription revenue", n: money(D.subRev(D.subC), "JOD") }, { l: "Provider payouts", n: "Not tracked" },
             { l: "Refunds", n: money(F.refunds), act: "txStatus:refunded", v: "refunded" }, { l: "Failed transactions", n: F.failed, act: "txStatus:failed", v: "failed" },
             { l: "Pending transactions", n: F.pending, act: "txStatus:pending", v: "pending" }
         ], "txStatus");
-        $("#finNote").textContent = "Volume and commission count successful transactions only. Totals include completed sandbox transactions. Subscription revenue is in USD and kept separate. Provider payouts are not tracked yet.";
+        $("#finNote").textContent = "Volume and commission count successful transactions only. Totals include completed sandbox transactions. Subscription revenue is in JOD and kept separate. Provider payouts are not tracked yet.";
         const rows = D.txC.filter(t => state.f.txStatus === "all" || t.status === state.f.txStatus).sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
         table("transactions", rows, [
             { h: "Transaction", f: r => esc(r.id) }, { h: "Payer", f: r => esc(r.payer) }, { h: "Project", f: r => esc(r.project) },
@@ -213,7 +213,7 @@
  
     function renderSubs(D) {
         const S = D.subC, c = s => S.filter(x => x.status === s).length;
-        statCards("#subStats", [{ l: "All subscriptions", n: S.length, act: "subStatus:all", v: "all" }, { l: "Active", n: c("active"), act: "subStatus:active", v: "active" }, { l: "Pending", n: c("pending"), act: "subStatus:pending", v: "pending" }, { l: "Expired", n: c("expired"), act: "subStatus:expired", v: "expired" }, { l: "Cancelled", n: c("cancelled"), act: "subStatus:cancelled", v: "cancelled" }, { l: "Revenue", n: money(D.subRev(S), "USD") }], "subStatus");
+        statCards("#subStats", [{ l: "All subscriptions", n: S.length, act: "subStatus:all", v: "all" }, { l: "Active", n: c("active"), act: "subStatus:active", v: "active" }, { l: "Pending", n: c("pending"), act: "subStatus:pending", v: "pending" }, { l: "Expired", n: c("expired"), act: "subStatus:expired", v: "expired" }, { l: "Cancelled", n: c("cancelled"), act: "subStatus:cancelled", v: "cancelled" }, { l: "Revenue", n: money(D.subRev(S), "JOD") }], "subStatus");
         const rows = S.filter(x => state.f.subStatus === "all" || x.status === state.f.subStatus).sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
         table("subscriptions", rows, [
             { h: "Provider", f: r => `${esc(r.provider)}<small>${TYPE_LABEL[r.type]}</small>` }, { h: "Plan", f: r => esc(r.plan) },
@@ -328,7 +328,7 @@
     function showDetail(spec) {
         const [kind, id] = spec.split(":"), d = state.data;
         const src = { client: d.clients, provider: d.providers, project: d.projects, tx: d.transactions }[kind];
-        const r = (src || []).find(x => x.id === id); if (!r) return;
+        const r = (src || []).find(x => String(x.id) === id); if (!r) return;
         const skip = ["id"], rows = Object.entries(r).filter(([k]) => !skip.includes(k) && !/Id$/.test(k)).map(([k, v]) => {
             const val = /created|renewal/.test(k) ? when(v) : Array.isArray(v) ? v.join(", ") : typeof v === "number" ? num(v) : v;
             return `<dt>${esc(cap(k.replace(/([A-Z])/g, " $1").toLowerCase()))}</dt><dd>${esc(val)}</dd>`;
@@ -358,7 +358,7 @@
     $("#detailClose").addEventListener("click", () => { $("#detailModal").hidden = true; });
     [["#bellBtn", "#bellMenu"], ["#profileBtn", "#profileMenu"]].forEach(([b, m]) => $(b).addEventListener("click", ev => { ev.stopPropagation(); const open = $(m).hidden; $$(".menu").forEach(x => x.hidden = true); $(m).hidden = !open; $(b).setAttribute("aria-expanded", String(open)); }));
     $("#rangeSelect").addEventListener("change", e => { state.range = Number(e.target.value); state.page = {}; if (state.data) render(); });
-    $("#menuLogout").addEventListener("click", async event => { event.preventDefault(); try { await window.TEAMLY.signOut(); } finally { location.href = "../login/login.html"; } });
+    $("#menuLogout").addEventListener("click", async event => { event.preventDefault(); try { await window.TEAMLY.signOut(); } finally { location.href = "/Client/Account/Login"; } });
     $("#retryBtn").addEventListener("click", load);
  
     function setName() {

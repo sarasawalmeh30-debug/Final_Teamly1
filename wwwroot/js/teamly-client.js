@@ -42,18 +42,17 @@
         const dialog = document.createElement("dialog");
         dialog.className = "teamly-code-dialog";
         dialog.setAttribute("aria-labelledby", "verification-heading");
-        dialog.dir = "rtl";
         dialog.innerHTML = `<form>
-            <button type="button" data-close aria-label="إغلاق">×</button>
+            <button type="button" data-close aria-label="Close">×</button>
             <span class="code-envelope" aria-hidden="true">✉</span>
-            <h2 id="verification-heading">تأكيد البريد الإلكتروني</h2>
-            <p class="code-recipient">أدخل رمز التأكيد المكوّن من ٦ أرقام لبريدك<br><bdi dir="ltr"></bdi></p>
-            <label for="teamly-verification-code">رمز التأكيد</label>
+            <h2 id="verification-heading">Confirm your email</h2>
+            <p class="code-recipient">Enter the 6-digit confirmation code sent to<br><bdi dir="ltr"></bdi></p>
+            <label for="teamly-verification-code">Confirmation code</label>
             <input id="teamly-verification-code" name="code" type="text" dir="ltr" inputmode="numeric"
                 autocomplete="one-time-code" maxlength="6" pattern="[0-9٠-٩]{6}" required autofocus>
             <p role="status" aria-live="polite"></p>
-            <button type="submit">تأكيد ودخول</button>
-            <button type="button" data-resend>إعادة إرسال الرمز</button></form>`;
+            <button type="submit">Confirm and sign in</button>
+            <button type="button" data-resend>Resend code</button></form>`;
         if (!document.getElementById("teamly-code-style")) {
             const css = document.createElement("link");
             css.id = "teamly-code-style"; css.rel = "stylesheet"; css.href = "/js/email-verification.css?v=2";
@@ -65,10 +64,10 @@
         const status = dialog.querySelector('[role="status"]');
         const deliveryStatus = result => {
             status.dataset.error = String(result.delivery === "failed");
-            status.textContent = ["pending", "sending"].includes(result.delivery) ? "يجري إرسال الرمز. تفقّد بريدك بعد قليل." : result.delivery === "failed"
-                ? "تعذّر إرسال الكود. حسابك محفوظ. حاول إعادة الإرسال بعد دقيقة."
-                : result.delivery === "recent" ? "استخدم آخر كود وصلك، أو أعد الإرسال بعد دقيقة."
-                : "أرسلنا لك كود صالح لمدة ١٠ دقائق. تفقّد البريد الوارد أو الرسائل غير المرغوب فيها.";
+            status.textContent = ["pending", "sending"].includes(result.delivery) ? "Sending your code. Check your inbox shortly." : result.delivery === "failed"
+                ? "The code could not be sent. Your account is saved. Try again in one minute."
+                : result.delivery === "recent" ? "Use the last code you received, or resend it in one minute."
+                : "We sent a code that is valid for 10 minutes. Check your inbox or spam folder.";
         };
         deliveryStatus(challenge);
         dialog.showModal();
@@ -117,15 +116,52 @@
                 !path.startsWith("/client/account/") && !/^\/(admin|admain|provider|company)\//.test(path) &&
                 !document.querySelector('script[src*="/assistant/workspace-assistant.js"]')) {
                 const assistant = document.createElement("script");
-                assistant.src = "/assistant/workspace-assistant.js?v=25";
+                assistant.src = "/assistant/workspace-assistant.js?v=27";
                 document.head.append(assistant);
             }
-            if (booking) return;
+            // Support, sign-in and single-booking pages are not places to resume work from.
+            if ((booking && (!/^\/bookings(\/index)?\/?$/.test(path) || viewer?.roles?.includes("Client"))) || /^\/(client\/(help|account)|needhelp)\//.test(path)) return;
             await window.TEAMLY.session.put("last-workspace-page", route);
         } catch { /* Guests and pages without a live Identity session are ignored. */ }
     }
 
+    function showNotice(message, { confirm = false, link } = {}) {
+        const ar = document.documentElement.lang.startsWith("ar");
+        const dialog = document.createElement("dialog");
+        dialog.className = "teamly-notice";
+        dialog.setAttribute("aria-label", "TEAMLY");
+        dialog.innerHTML = '<form method="dialog"><strong>TEAMLY</strong><p dir="auto"></p><div></div></form>';
+        const description = dialog.querySelector("p");
+        description.textContent = message;
+        if (link) {
+            const field = document.createElement("input");
+            field.readOnly = true;
+            field.dir = "ltr";
+            field.value = link;
+            field.setAttribute("aria-label", message);
+            description.after(field);
+        }
+        function action(label, value) {
+            const button = document.createElement("button");
+            button.value = value;
+            button.textContent = label;
+            dialog.querySelector("div").append(button);
+        }
+        if (confirm) action(ar ? "إلغاء" : "Cancel", "cancel");
+        action(confirm ? (ar ? "تجاهل التغييرات" : "Discard changes") : (ar ? "حسنًا" : "OK"), "confirm");
+        document.body.append(dialog);
+        return new Promise(resolve => {
+            dialog.addEventListener("close", () => {
+                dialog.remove();
+                resolve(dialog.returnValue === "confirm");
+            }, { once: true });
+            dialog.showModal();
+            dialog.querySelector("input")?.select();
+        });
+    }
+
     window.TEAMLY = Object.freeze({
+        showNotice,
         request,
         // Older saved package selections only have quantity.
         packageCount(booking) {
@@ -146,3 +182,20 @@
     window.addEventListener("pageshow", rememberWorkspacePage);
     rememberWorkspacePage();
 })();
+
+// Load the shared language switcher once, including pages rendered without a layout.
+if (!document.querySelector('script[src="/js/language.js"]')) {
+    const styles = document.createElement("link");
+    styles.rel = "stylesheet";
+    styles.href = "/css/language.css";
+    const languageScript = document.createElement("script");
+    languageScript.src = "/js/language.js";
+    document.head.append(styles, languageScript);
+}
+
+if (!document.querySelector('link[href="/css/invitations.css"]')) {
+    const invitations = document.createElement("link");
+    invitations.rel = "stylesheet";
+    invitations.href = "/css/invitations.css";
+    document.head.append(invitations);
+}

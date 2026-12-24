@@ -16,6 +16,7 @@ public sealed class RequestExpiryWorker(IServiceScopeFactory scopeFactory, ILogg
                 var workflow = scope.ServiceProvider.GetRequiredService<ProjectWorkflowService>();
                 var count = await workflow.ExpireDueRequestsAsync(stoppingToken);
                 if (count > 0) logger.LogInformation("Expired {Count} provider requests past their 48-hour response window.", count);
+                await ProviderPlans.ProcessRenewals(scope.ServiceProvider.GetRequiredService<TeamlyDbContext>(), stoppingToken);
                 await scope.ServiceProvider.GetRequiredService<WorkflowNotices>().Process(stoppingToken);
                 await timer.WaitForNextTickAsync(stoppingToken);
             }

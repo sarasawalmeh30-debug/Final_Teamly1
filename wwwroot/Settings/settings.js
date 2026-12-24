@@ -6,6 +6,15 @@
         terms: document.getElementById("termsView"),
         privacy: document.getElementById("privacyView")
     };
+    const params = new URLSearchParams(location.search);
+    const policy = params.get("view");
+    if (["terms", "privacy"].includes(policy) && (!params.has("role") || params.get("from") === "register")) {
+        document.body.classList.add("public-policy");
+        views.home.hidden = true;
+        views[policy].hidden = false;
+        document.title = views[policy].querySelector("h2").textContent + " | TEAMLY";
+        return;
+    }
     const alertBox = document.getElementById("settingsAlert");
     const form = document.getElementById("passwordForm");
     const emailForm = document.getElementById("emailForm");
@@ -22,7 +31,6 @@
         confirm: document.getElementById("confirmPasswordError")
     };
 
-    const params = new URLSearchParams(location.search);
     const workspaceBack = document.getElementById("workspaceBack");
     const destinations = {
         client: "/Client/AiChat/Index",

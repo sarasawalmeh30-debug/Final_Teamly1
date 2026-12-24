@@ -54,6 +54,20 @@
         }
     }
 
+    if (document.body.classList.contains("public-policy")) {
+        for (const [section, file] of [["navbar", "nav"], ["footer", "footer"]]) {
+            const host = document.createElement("div");
+            host.id = section + "-container";
+            if (section === "navbar") document.body.prepend(host);
+            else document.body.append(host);
+            const stylesheet = document.createElement("link");
+            stylesheet.rel = "stylesheet";
+            stylesheet.href = "/" + section + "/" + file + ".css";
+            document.head.append(stylesheet);
+            loadScript("/" + section + "/" + file + ".js").catch(console.error);
+        }
+        return;
+    }
     const roleHint = new URLSearchParams(window.location.search).get("role")?.toLowerCase();
     window.TEAMLY.me().then(user => {
         const userRoles = Array.isArray(user.roles) ? user.roles : [];

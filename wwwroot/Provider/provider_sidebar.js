@@ -1,6 +1,6 @@
 (() => {
     const assistantScript = document.createElement("script");
-    assistantScript.src = "/assistant/workspace-assistant.js?v=25";
+    assistantScript.src = "/assistant/workspace-assistant.js?v=27";
     document.head.append(assistantScript);
     const container = document.getElementById("provider-sidebar-container");
     if (!container) return;
@@ -131,8 +131,8 @@
         });
 
         const currentPath = window.location.pathname.toLowerCase();
-        const sidebarActivePath = currentPath.endsWith("/payment.html")
-            ? currentPath.replace(/payment\.html$/, "subscription.html")
+        const sidebarActivePath = currentPath === "/provider/payment/index"
+            ? "/provider/subscription/index"
             : currentPath;
         sidebar.querySelectorAll("a[data-provider-nav]").forEach(link => {
             const targetPath = new URL(link.href, window.location.href).pathname.toLowerCase();

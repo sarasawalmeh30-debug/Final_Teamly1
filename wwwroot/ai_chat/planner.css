@@ -71,17 +71,13 @@ body .ai-layout .ai-main .chat-section .chat-welcome h1 {
         border-bottom: 1px solid #dbe7da;
         border-radius: 0;
         box-shadow: none;
+        outline: 0;
     }
     body .ai-layout .ai-main .chat-section .chat-welcome::after {
-        width: auto;
-        aspect-ratio: 1.78;
-        max-width: 44%;
-        background-size: 163% 118%;
-        mask-image: linear-gradient(90deg,transparent,#000 23%);
+        width: 44%;
     }
 }
 @media (min-width: 761px) and (max-width: 1260px) {
-    body .ai-layout .ai-main .chat-section .chat-welcome::after { background-size: 170% auto; }
     .ai-layout .chat-welcome .history-action { padding: 8px; font-size: 12px; }
     .ai-layout .chat-welcome .wave { display: none; }
 }

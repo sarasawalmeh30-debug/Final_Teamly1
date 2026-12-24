@@ -9,6 +9,17 @@
         const client = !admin && roles.includes("Client");
         if (!admin && !client && !roles.some(role => ["IndividualProvider", "CompanyProvider"].includes(role))) return;
 
+        if (!window.TEAMLY_AI) await new Promise(resolve => {
+            const cards = document.createElement("script");
+            cards.src = "/assistant/ai-cards.js?v=1"; cards.onload = cards.onerror = resolve; document.head.append(cards);
+        });
+        const company = roles.includes("CompanyProvider");
+        const prompts = admin
+            ? ["Summarize TEAMLY today", "Who is waiting for approval?", "Show requests by month", "Show providers by service"]
+            : client
+                ? ["Where are my requests?", "Create a new project", "Show my payments", "What should I do next?"]
+                : ["Which requests need my reply?", "Show my earnings", "Block a day in my calendar", company ? "Assign a team to a request" : "Show my ratings"];
+
         const root = document.createElement("section");
         root.id = "teamly-work-assistant";
         root.lang = "en";
@@ -21,9 +32,10 @@
                 ? "I can help you track requests and bookings, find your agreements, and check your payments."
                 : "I can help you manage requests, track bookings and update your provider profile.";
         root.innerHTML = `<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="wa-planner-cutout" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -8 -8 -8 0 23"/><feComposite in2="SourceGraphic" operator="in"/></filter><filter id="wa-green-cutout" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 12 -12 0 0"/></filter></defs></svg><div class="wa-panel" role="dialog" aria-label="TEAMLY work assistant" aria-modal="false">
-            <header class="wa-head"><span class="wa-mark" aria-hidden="true"></span><div class="wa-head-copy"><strong>Sara · TEAMLY</strong><small>${title}</small></div><button class="wa-close" type="button" aria-label="Close chat">×</button></header>
+            <header class="wa-head"><span class="wa-mark" aria-hidden="true"></span><div class="wa-head-copy"><strong>Sara · TEAMLY</strong><small>${title}</small></div><button class="wa-new" type="button">New chat</button><button class="wa-close" type="button" aria-label="Close chat">×</button></header>
             <div class="wa-status" role="status">${client ? "Project & booking support" : "Checking for new requests..."}</div><div class="wa-alert" aria-live="polite"></div>
-            <div class="wa-messages" aria-live="polite"><div class="wa-msg assistant" dir="auto">Hi, I'm Sara! ${introduction}</div></div>
+            <div class="wa-messages" aria-live="polite"><div class="wa-msg assistant" data-greeting dir="auto">Hi, I'm Sara! ${introduction}</div></div>
+            <div class="wa-prompts" role="group" aria-label="Suggestions">${prompts.map(prompt => `<button type="button">${prompt}</button>`).join("")}</div>
             <form class="wa-form"><input class="wa-input" dir="auto" maxlength="2000" autocomplete="off" placeholder="Type your question…" aria-label="Your question"><button class="wa-send" type="submit" aria-label="Send">↑</button></form>
         </div><button class="wa-launch" type="button" aria-label="Open TEAMLY assistant" aria-expanded="false">
             <span class="wa-walker" aria-hidden="true"><i class="wa-body"></i><i class="wa-leg left"></i><i class="wa-leg right"></i><i class="wa-expression"></i><i class="wa-raised-hand"></i></span>
@@ -47,7 +59,7 @@
         </section></div>`;
         document.body.append(root);
         const flightStartsAt = performance.now() + 4000;
-        const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/assistant/workspace-assistant.css?v=30"; document.head.append(css);
+        const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/assistant/workspace-assistant.css?v=32"; document.head.append(css);
         const panel = root.querySelector(".wa-panel"), launcher = root.querySelector(".wa-launch"), close = root.querySelector(".wa-close");
         const messages = root.querySelector(".wa-messages"), input = root.querySelector(".wa-input"), form = root.querySelector(".wa-form"), send = root.querySelector(".wa-send");
         const status = root.querySelector(".wa-status"), alert = root.querySelector(".wa-alert");
@@ -92,8 +104,52 @@
             panel.style.left = 8 + clamp(px - 8, area.width - panel.offsetWidth - 16) + "px";
             panel.style.top = 8 + clamp(py - 8, area.height - panel.offsetHeight - 16) + "px";
         }
-        css.addEventListener("load", () => place());
-        window.addEventListener("resize", () => place());
+        // Keep the saved drag position as the anchor. Move only the launcher while
+        // a row action is under it, including after filtering or changing language.
+        const actions = [
+            ".record-open", ".history-details", ".job-open", ".inbox-open", ".notice-open",
+            ".client-action.primary", "[data-panel][href]", "[data-detail]",
+            "[data-client-details]", "[data-provider-details]", "[data-project-details]",
+            "[data-transaction-details]", 'button[aria-haspopup="dialog"]'
+        ].join(",");
+        let frame;
+        function avoidActions() {
+            frame = 0;
+            if (drag || root.classList.contains("is-open")) return;
+            const anchor = root.getBoundingClientRect();
+            const width = document.documentElement.clientWidth, height = window.innerHeight;
+            const targets = Array.from(document.querySelectorAll(actions), el => el.getBoundingClientRect())
+                .filter(r => r.width && r.height && r.bottom > 0 && r.top < height && r.right > 0 && r.left < width);
+            const clear = (x,y) => targets.every(r => x >= r.right + 10 || x + anchor.width <= r.left - 10 ||
+                y >= r.bottom + 30 || y + anchor.height <= r.top - 10);
+            const {left, top} = anchor;
+            let x = left, y = top;
+            if (!clear(left, top)) {
+                const candidates = targets.flatMap(r => [
+                    [r.left - anchor.width - 10, top], [r.right + 10, top],
+                    [left, r.top - anchor.height - 10], [left, r.bottom + 30]
+                ]);
+                candidates.push([8,30], [width-anchor.width-8,30]);
+                const distance = ([a,b]) => Math.hypot(a-left,b-top);
+                const free = candidates.filter(([a,b]) => a >= 6 && b >= 26 && a + anchor.width <= width-6 &&
+                    b + anchor.height <= height-6 && clear(a,b)).sort((a,b) => distance(a)-distance(b));
+                if (free.length) [x,y] = free[0];
+            }
+            // The client mascot is scaled with CSS zoom. Rectangles above use viewport pixels.
+            const zoom = parseFloat(getComputedStyle(launcher).zoom) || 1;
+            if (x !== left || y !== top) root.classList.add("wa-avoiding");
+            launcher.style.translate = x === left && y === top ? "" : (x-left)/zoom+"px "+(y-top)/zoom+"px";
+        }
+        function scheduleCheck() {
+            if (!frame) frame = requestAnimationFrame(avoidActions);
+        }
+        new MutationObserver(changes => {
+            if (changes.some(c => !root.contains(c.target))) scheduleCheck();
+        }).observe(document.body, {subtree:true,childList:true,attributes:true,attributeFilter:["hidden","open","class","dir"]});
+        document.addEventListener("scroll", scheduleCheck, {capture:true,passive:true});
+        css.addEventListener("load", () => { place(); scheduleCheck(); });
+        window.addEventListener("resize", () => { place(); scheduleCheck(); });
+        document.fonts.ready.then(scheduleCheck);
         launcher.title = "Drag to move · Click to chat";
         launcher.addEventListener("pointerdown", event => {
             if (!event.isPrimary || event.button !== 0 || drag) return;
@@ -108,6 +164,7 @@
             if (!suppressClick && Math.hypot(dx, dy) < 5) return;
             suppressClick = true;
             root.classList.add("wa-dragging");
+            launcher.style.translate = "";
             const area = bounds();
             position = { x:clamp((drag.left + dx - area.left) / area.dx, 1),
                          y:clamp((drag.top + dy - area.top) / area.dy, 1) };
@@ -117,6 +174,7 @@
             if (drag?.id !== event.pointerId) return;
             drag = null;
             root.classList.remove("wa-dragging");
+            scheduleCheck();
             if (suppressClick) {
                 try { localStorage.setItem(positionKey, JSON.stringify(position)); } catch { /* Session only. */ }
             }
@@ -216,9 +274,14 @@
                 messages.replaceChildren();
                 for (const turn of saved.messages) {
                     if (!turn || !["user", "assistant"].includes(turn.role) || typeof turn.content !== "string") continue;
-                    history.push({ role: turn.role, content: turn.content });
+                    history.push({ role: turn.role, content: turn.content, figure: turn.figure || undefined });
                     const restored = addMessage(turn.content, turn.role === "user" ? "user" : "assistant");
                     if (turn.role === "assistant") renderAnswer(restored, turn.content);
+                    if (turn.figure) {
+                        const arabic = /[\u0621-\u064a]/.test(turn.content);
+                        window.TEAMLY.request(`/api/workspace-assistant/figure/${encodeURIComponent(turn.figure)}?arabic=${arabic}`)
+                            .then(data => restored.append(window.TEAMLY_AI.figure(data, arabic))).catch(() => {});
+                    }
                 }
             }
         } catch { /* Keep the assistant usable if session history is temporarily unavailable. */ }
@@ -232,7 +295,7 @@
         };
         window.setTimeout(() => { decorationDue = true; decorate(); }, 30000);
         document.addEventListener("visibilitychange", decorate);
-        const setOpen = value => { root.classList.toggle("is-open", value); launcher.setAttribute("aria-expanded", String(value)); if (value) { place(); input.focus(); } else decorate(); };
+        const setOpen = value => { root.classList.toggle("is-open", value); launcher.setAttribute("aria-expanded", String(value)); if (value) { place(); input.focus(); } else { decorate(); scheduleCheck(); } };
         const closeWelcome = () => { welcome.hidden = true; root.classList.remove("has-welcome"); decorate(); };
         const scatterPaper = rect => {
             const colors = ["#74aa81", "#f1bc55", "#f39896", "#7ebfc8", "#b79bd0"];
@@ -361,20 +424,48 @@
         form.addEventListener("submit", async event => {
             event.preventDefault();
             const question = input.value.trim(); if (!question || send.disabled) return;
-            addMessage(question, "user"); history.push({ role: "user", content: question }); input.value = ""; send.disabled = true;
+            addMessage(question, "user"); history.push({ role: "user", content: question }); input.value = "";
+            const setBusy = busy => root.querySelectorAll(".wa-send,.wa-new,.wa-prompts button").forEach(button => { button.disabled = busy; });
+            setBusy(true);
             await persistHistory();
-            const pendingMessage = addMessage("Thinking…", "assistant");
+            const pendingMessage = addMessage("", "assistant");
+            const thinking = document.createElement("div"); thinking.className = "ai-thinking";
+            thinking.innerHTML = "<i></i><i></i><i></i><span></span>";
+            thinking.lastChild.textContent = /[\u0621-\u064a]/.test(question) ? "بفكّر…" : "Thinking…";
+            pendingMessage.append(thinking);
             try {
-                const result = await window.TEAMLY.request("/api/workspace-assistant/ask", { method: "POST", body: { question, history: history.slice(-61, -1).map(turn => ({ ...turn, content: turn.content.slice(0, 3000) })) } });
-                history.push({ role: "assistant", content: result.answer }); await persistHistory();
+                const result = await window.TEAMLY.request("/api/workspace-assistant/ask", { method: "POST", body: { question, history: history.slice(-61, -1).map(turn => ({ role: turn.role, content: turn.content.slice(0, 3000) })) } });
+                const arabic = /[\u0621-\u064a]/.test(result.answer);
+                history.push({ role: "assistant", content: result.answer.slice(0, 4000), figure: result.figure?.name });
                 renderAnswer(pendingMessage, result.answer);
+                if (result.figure) pendingMessage.append(window.TEAMLY_AI.figure(result.figure, arabic));
+                if (result.action) pendingMessage.append(window.TEAMLY_AI.action(result.action, arabic, text => {
+                    history.push({ role: "assistant", content: text }); void persistHistory();
+                    if (!client) void pollRequests();
+                }));
+                messages.scrollTop = messages.scrollHeight;
+                await persistHistory();
             } catch (error) {
                 pendingMessage.classList.add("error");
                 const lastQuestion = history.findLast(turn => turn.role === "user" && /[a-z\u0621-\u064a]/i.test(turn.content));
                 const arabic = /^[^a-z\u0621-\u064a]*[\u0621-\u064a]/i.test(lastQuestion?.content.replace(/\bTEAMLY\b/gi, "") || "");
                 pendingMessage.textContent = arabic ? "ما قدرت أجاوبك هسا، جرّب مرة ثانية." : "I could not answer right now. Please try again.";
             }
-            finally { send.disabled = false; input.focus(); }
+            finally { setBusy(false); input.focus(); }
+        });
+        root.querySelector(".wa-prompts").addEventListener("click", event => {
+            const prompt = event.target.closest("button");
+            if (!prompt || prompt.disabled) return;
+            input.value = prompt.textContent.trim();
+            form.requestSubmit();
+        });
+        const greeting = `Hi, I'm Sara! ${introduction}`;
+        root.querySelector(".wa-new").addEventListener("click", () => {
+            history.length = 0;
+            messages.replaceChildren();
+            addMessage(greeting, "assistant").dataset.greeting = "";
+            void persistHistory();
+            input.focus();
         });
         window.setTimeout(runMascotWelcome, Math.max(0, flightStartsAt - performance.now()));
     };

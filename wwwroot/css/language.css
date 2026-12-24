@@ -1,0 +1,88 @@
+button.teamly-language {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    flex:none; min-height:36px; padding:6px 14px; margin:0;
+    background:#f7fbf5; color:#245136; border:1px solid #cedfcb; border-radius:22px;
+    font:600 14px/1.45 "Segoe UI",Tahoma,sans-serif; cursor:pointer;
+}
+button.teamly-language:hover {background:#e4f0df}
+button.teamly-language:focus-visible {outline:3px solid #639963;outline-offset:3px}
+.nav-actions button.teamly-language {
+    background:transparent; border:0; border-radius:8px; color:#294d35;
+    padding:6px 4px; gap:6px; min-height:40px; white-space:nowrap;
+    box-shadow:none; transition:color .18s;
+}
+.nav-actions button.teamly-language:hover {color:#10622f}
+.nav-actions button.teamly-language:hover span {text-decoration:underline;text-underline-offset:5px}
+@media(min-width:1025px) {
+    .nav-actions .teamly-language::after {
+        content:""; width:1px; height:20px; background:#30563740; margin-inline-start:10px;
+    }
+}
+@media(max-width:880px) {
+    .nav-container .nav-actions:has(.teamly-language) {display:flex;margin-inline-start:auto}
+    .nav-container .nav-actions > a {display:none}
+}
+body > .teamly-language {position:fixed;inset-block-start:14px;inset-inline-end:18px;z-index:1050;box-shadow:0 3px 15px #14392114}
+:is(.provider-sidebar-header,.admin-sidebar-header,.sidebar-top):has(.teamly-language) {flex-direction:column;height:auto;gap:4px;align-items:center;flex-shrink:0;position:relative}
+:is(.provider-sidebar-header,.admin-sidebar-header,.sidebar-top) .teamly-language {align-self:center; margin:4px auto}
+:is(.provider-sidebar-header,.admin-sidebar-header,.sidebar-top) :is(.sidebar-close,.provider-sidebar-close,.admin-sidebar-close){position:absolute;top:0;inset-inline-end:0}
+html[lang=ar] body :where(h1,h2,h3,h4,h5,h6,p,label,button,input,textarea,select,small,span,strong,td,th,a,div,li,dd,dt):not(.fa,[class*="fa-"],#teamly-work-assistant *) {
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif!important;
+    letter-spacing:normal!important;
+}
+html[lang=ar] :is(h1,h2,h3) {line-height:1.45!important}
+html[lang=ar] :is(th,td,.settings-option,.sidebar-link,.provider-nav-link,.admin-nav-link,.profile-field,.section-heading,.profile-page-heading,.profile-hero-meta,.option-copy) {text-align:start}
+html[lang=ar] :is(input[type=email],input[type=url],input[type=tel],input[type=date],input[type=time],input[type=number],input[type=password],.wa-panel){direction:ltr}
+html[lang=ar] :is(.sidebar-notification-count,.provider-notification-count,.admin-notification-count) {margin-left:0;margin-right:auto}
+html[lang=ar] :is(.sidebar,.admin-sidebar,.provider-sidebar){border-radius:25px 0 0 25px}
+html[lang=ar] .sidebar {left:auto;right:0}
+html[lang=ar] .admin-sidebar {left:auto;right:8px}
+html[lang=ar] :is(.sidebar-open,.provider-sidebar-toggle,.admin-sidebar-toggle){left:auto;right:14px}
+html[lang=ar] :is(.fa-arrow-left,.fa-arrow-right,.fa-angle-right,.fa-angle-left,.fa-chevron-left,.fa-chevron-right) {scale:-1 1}
+html[lang=ar] main :is(.provider-banner,.chat-welcome,.page-header,.tracking-intro,.payments-header,.tracking-heading,.reviews-heading,.notifications-heading,.client-profile-heading,.settings-heading),html[lang=ar] main.history>h1 {
+    text-align:right;
+}
+@media(min-width:769px) {
+    html[lang=ar] main :is(.provider-banner,.chat-welcome,.page-header,.tracking-intro,.payments-header,.tracking-heading,.reviews-heading,.notifications-heading,.client-profile-heading,.settings-heading),html[lang=ar] main.history>h1 {
+        padding-left:43%!important;padding-right:clamp(22px,3vw,44px)!important;
+    }
+    html[lang=ar] main :is(.provider-banner,.chat-welcome,.page-header,.tracking-intro,.payments-header,.tracking-heading,.reviews-heading,.notifications-heading,.client-profile-heading,.settings-heading)::after,html[lang=ar] main.history>h1::after {
+        left:0!important;right:auto!important;transform:scaleX(-1)!important;
+    }
+}
+@media(max-width:768px) {
+    html[lang=ar] .sidebar:not(.open) {transform:translateX(110%)}
+    .nav-container button.teamly-language {padding:4px 9px;font-size:13px;min-height:32px}
+}
+@media(max-width:900px) {
+    html[lang=ar] .admin-sidebar:not(.is-open){transform:translateX(110%)}
+}
+@media(max-width:720px) {
+    html[lang=ar] .provider-sidebar {left:auto;right:0}
+    html[lang=ar] .provider-sidebar:not(.is-open){transform:translateX(110%)}
+}
+@media print {button.teamly-language{display:none!important}}
+html[lang=ar] .ai-intro h1:has(.ai-title-char) .ai-title-char {display:none}
+html[lang=ar] .ai-intro h1:has(.ai-title-char)::before {content:attr(aria-label)}
+html[lang=ar] #teamly-work-assistant {direction:ltr}
+html[lang=ar] :is(.sidebar,.provider-sidebar,.admin-sidebar) {text-align:right}
+html[lang=ar] :is(.admin-nav-link,.sidebar-link,.provider-nav-link) {line-height:1.45}
+/* The sidebar is on the right in Arabic, including booking pages, so the assistant and free language button move left. */
+html[lang=ar] body:has(.flow.workspace) :is(#sidebar-container,#admin-sidebar-container,#provider-sidebar-container) {inset:0 0 0 auto}
+html[lang=ar] #teamly-work-assistant:not(.wa-positioned) {right:auto;left:20px}
+html[lang=ar] #teamly-work-assistant:not(.wa-positioned) .wa-request-preview {right:auto;left:100%;padding:0 0 0 8px}
+@media(min-width:601px) {html[lang=ar] #teamly-work-assistant:not(.wa-positioned) .wa-panel {right:auto;left:148px}}
+html[lang=ar] body:not(:has(.login-home-link)) > .teamly-language {inset-inline-end:auto;left:18px}
+
+html[lang=ar] .message-time {display:block;direction:ltr;unicode-bidi:isolate}
+html[lang=ar] body:has(.meeting-header) > .teamly-language {inset-block:auto 18px;left:auto;right:18px}
+/* Keep page links clear of the floating language and menu buttons. */
+html:not([lang=ar]) .ai-about-page > .back-link {top:62px}
+@media(max-width:720px) {
+    html:not([lang=ar]) body:has(.meeting-header) > .teamly-language {inset-block:auto 18px;right:auto;left:18px}
+    #teamly-work-assistant .wa-launch {zoom:.66}
+}
+@media(max-width:768px) {
+    body:has(.sidebar-open,.provider-sidebar-toggle) :is(main,.provider-main,.profile-page) :is(.back-link,.back-to-plans) {margin-inline-start:52px}
+    body:not(.provider-chat-view):has(.sidebar-open) .chat-main .chat-header {padding-inline-start:60px}
+}

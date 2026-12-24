@@ -27,8 +27,8 @@ public sealed class JoPaccController(TeamlyDbContext db, JoPaccSandbox gateway,
         var company = provider.ProviderType == "Company";
         return plan switch
         {
-            "professional" => await Checkout(provider.Id, "Professional", company ? 14.17m : 7.08m, quote, ct),
-            "business" => await Checkout(provider.Id, "Business", company ? 21.26m : 10.63m, quote, ct),
+            "professional" => await Checkout(provider.Id, ProviderPlans.Professional, ProviderPlans.Price(ProviderPlans.Professional, company), quote, ct),
+            "business" => await Checkout(provider.Id, ProviderPlans.Business, ProviderPlans.Price(ProviderPlans.Business, company), quote, ct),
             _ => BadRequest(new { error = "Choose a paid plan." })
         };
     }
@@ -53,6 +53,7 @@ public sealed class JoPaccController(TeamlyDbContext db, JoPaccSandbox gateway,
                     return Conflict(new { error = "The original request differs from this checkout. Contact support." });
                 if (row?.GatewayStatus == "SimulatedCompleted") return Receipt(row);
                 Booking? booking=null;
+                var starts = DateTime.UtcNow;
                 if (plan == null)
                 {
                     var projectId=await db.Bookings.Where(b=>b.Id==id && b.Request.Project.ClientUserId==UserId)
@@ -67,9 +68,14 @@ public sealed class JoPaccController(TeamlyDbContext db, JoPaccSandbox gateway,
                 {
                     var last = await db.Subscriptions.Where(s => s.ProviderProfileId == id)
                         .OrderByDescending(s => s.Id).FirstOrDefaultAsync(ct);
-                    if ((last?.Id ?? 0) != quote.SubscriptionId || last is { Status: "Active" }
-                        && last.PlanName == plan && (last.RenewsAt == null || last.RenewsAt > DateTime.UtcNow))
+                    var active = last is { Status: "Active", Price: > 0 } && (last.RenewsAt == null || last.RenewsAt > starts) ? last : null;
+                    if ((last?.Id ?? 0) != quote.SubscriptionId || active?.PlanName == plan
+                        && (active.RenewsAt == null || active.RenewsAt > starts.AddDays(ProviderPlans.RenewalDays)))
                         return Conflict(new { error = "Your membership changed. Refresh your plans." });
+                    if (active?.PlanName == ProviderPlans.Business && plan == ProviderPlans.Professional)
+                        return Conflict(new { error = "Your Business plan is still active. You can choose Professional after it ends." });
+                    // An early renewal adds a month to the time already paid for.
+                    if (active?.PlanName == plan) starts = active.RenewsAt!.Value;
                 }
                 if (row == null)
                 {
@@ -98,7 +104,7 @@ public sealed class JoPaccController(TeamlyDbContext db, JoPaccSandbox gateway,
                                 await db.Subscriptions.Where(s => s.ProviderProfileId == id && s.Status == "Active")
                                     .ExecuteUpdateAsync(update => update.SetProperty(s => s.Status, "Replaced"), ct);
                                 db.Subscriptions.Add(new ProviderSubscription { ProviderProfileId = id, PlanName = plan,
-                                    Price = amount, Currency = "JOD", Status = "Active", RenewsAt = DateTime.UtcNow.AddMonths(1) });
+                                    Price = amount, Currency = "JOD", Status = "Active", RenewsAt = starts.AddMonths(1) });
                             }
                         }
                         else if (row.GatewayStatus == "Rejected")

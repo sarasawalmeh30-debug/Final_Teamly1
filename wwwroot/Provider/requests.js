@@ -9,6 +9,7 @@
     };
     let activeTab = "new";
     let isCompanyAccount = false;
+    let membership = null;
     const requestList = document.getElementById("request-list");
     const emptyState = document.getElementById("empty-state");
     const feedbackMessage = document.getElementById("feedback-message");
@@ -94,6 +95,7 @@
         const accepted = r.status === "Accepted";
         const team = r.teamAssignments || [];
         const blocked = isCompanyAccount && !r.teamApprovalReady;
+        const limitReached = pending && planIsFull();
         const facts = [
             ["Client", r.client], ["Service", r.service], ["Project budget", r.budget],
             ["Project", "#" + r.projectId], ["Location", r.location], ["Packages", r.packageCount],
@@ -121,10 +123,10 @@
                     <a href="/Company/Team/Index?requestId=${Number(r.id)}">Assign team →</a>` : ""}
                 </section>` : ""}
             </div>
-            <div class="decision-error" role="alert"></div>
+            <div class="decision-error" role="alert">${limitReached ? `<span>You reached your plan limit for this month.</span> <a href="/Provider/Subscription/Index">Upgrade your plan</a>` : ""}</div>
             ${pending || accepted ? `<footer>${pending ? `
                 <button class="reject-button" data-action="reject">Reject</button>
-                <button class="accept-button" data-action="accept" ${blocked ? "disabled" : ""}>Accept</button>` : `
+                <button class="accept-button" data-action="accept" ${blocked || limitReached ? "disabled" : ""}>Accept</button>` : `
                 <a href="/Bookings/Index?projectId=${Number(r.projectId)}">Track service &amp; sign</a>
                 <a class="accept-button" href="/Client/Conversation/Index?role=provider&amp;conversation=${encodeURIComponent(r.conversationId || "")}">Open Group Chat</a>`}</footer>` : ""}`;
         dialog.dataset.id = r.id;
@@ -247,13 +249,26 @@
         });
     });
 
+    const planIsFull = () => membership?.limit != null && membership.used >= membership.limit;
+    function renderPlanUsage() {
+        const note = document.getElementById("plan-usage");
+        note.hidden = !membership || membership.limit == null;
+        if (note.hidden) return;
+        note.classList.toggle("is-full", planIsFull());
+        document.getElementById("plan-usage-text").textContent = planIsFull()
+            ? "You reached your plan limit for this month."
+            : `${membership.used} of ${membership.limit} accepted requests used this month`;
+    }
     function bookingInstant(value) {
         // Older inbox responses omit the UTC suffix on stored booking timestamps.
         return new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : value + "Z");
     }
     async function loadRequests(initial = true) {
         try {
-            const [data, provider] = await Promise.all([window.TEAMLY.request("/api/requests/inbox"), window.TEAMLY.request("/api/providers/me")]);
+            const [data, provider, plan] = await Promise.all([window.TEAMLY.request("/api/requests/inbox"), window.TEAMLY.request("/api/providers/me"),
+                window.TEAMLY.request("/api/subscriptions/current").catch(() => null)]);
+            membership = plan;
+            renderPlanUsage();
             isCompanyAccount = provider.providerType === "Company";
             const teamShortcut = document.getElementById("company-team-shortcut");
             teamShortcut.hidden = !isCompanyAccount;

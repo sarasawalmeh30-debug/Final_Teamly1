@@ -6,6 +6,7 @@
     const onboarding = new URLSearchParams(window.location.search).get("onboarding") === "1";
     const portfolioUploadFailed = new URLSearchParams(window.location.search).get("portfolioUpload") === "failed";
     let currentPlan = null;
+    let membership = null;
     let busy = false;
 
     if (onboarding) document.body.classList.add("provider-onboarding");
@@ -42,9 +43,13 @@
         document.querySelectorAll("[data-select-plan]").forEach(button => {
             const plan = button.dataset.selectPlan;
             const isCurrent = currentPlan === plan;
-            button.disabled = busy || (isCurrent && plan !== "free");
-            button.textContent = isCurrent
-                ? (plan === "free" ? "Open Provider Dashboard" : "Current plan")
+            const canRenew = isCurrent && Boolean(membership?.canRenew);
+            // A paid plan runs to its end date, so nobody loses time already paid for.
+            const lower = Boolean(membership?.endsAt) && !isCurrent && (plan === "free" || currentPlan === "business");
+            button.disabled = busy || lower || (isCurrent && plan !== "free" && !canRenew);
+            button.textContent = canRenew ? "Renew for one month"
+                : lower ? "Available when your plan ends"
+                : isCurrent ? (plan === "free" ? "Open Provider Dashboard" : "Current plan")
                 : `Choose ${planNames[plan]}`;
             button.setAttribute("aria-pressed", String(isCurrent));
             button.closest(".plan-card").classList.toggle("is-current-plan", isCurrent);
@@ -57,8 +62,8 @@
 
     async function choosePlan(plan, button) {
         if (busy || !planNames[plan]) return;
-        if (currentPlan === plan) {
-            if (plan === "free") window.location.assign("/Provider/Dashboard/Index");
+        if (currentPlan === plan && plan === "free") {
+            window.location.assign("/Provider/Dashboard/Index");
             return;
         }
         if (plan !== "free") {
@@ -90,17 +95,29 @@
 
     async function initialize() {
         try {
-            const [provider, subscriptions] = await Promise.all([
+            const [provider, plan] = await Promise.all([
                 window.TEAMLY.request("/api/providers/me"),
-                window.TEAMLY.request("/api/subscriptions")
+                window.TEAMLY.request("/api/subscriptions/current")
             ]);
             if (!provider) throw new Error("Provider profile not found.");
             const isCompany = provider.providerType === "Company";
             paintPrices(isCompany);
-            const active = (subscriptions || []).find(item => item.status === "Active");
-            currentPlan = active ? String(active.planName).toLowerCase() : null;
-            document.getElementById("free-request-count").textContent = "Select a membership plan for your provider account.";
-            document.getElementById("free-request-explanation").textContent = "Choose a plan to finish registration and open your provider workspace.";
+            membership = plan;
+            currentPlan = plan.chosen ? plan.plan.toLowerCase() : null;
+            const usage = document.getElementById("free-request-count");
+            const detail = document.getElementById("free-request-explanation");
+            if (!plan.chosen) {
+                usage.textContent = "Select a membership plan for your provider account.";
+                detail.textContent = "Choose a plan to finish registration and open your provider workspace.";
+            } else {
+                usage.textContent = plan.limit == null ? "Unlimited accepted requests"
+                    : plan.used >= plan.limit ? "You reached your plan limit for this month."
+                    : `${plan.used} of ${plan.limit} accepted requests used this month`;
+                detail.textContent = plan.endsAt
+                    ? `Your ${plan.plan} plan ends on ${new Date(plan.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Amman" })}. After that your account returns to Free.`
+                    : "Your monthly count starts again on the first day of each month.";
+            }
+            document.getElementById("current-plan-label").hidden = false;
             updateButtons();
         } catch (error) {
             showFeedback(error.message || "Sign in with your provider account to choose a plan.", true);

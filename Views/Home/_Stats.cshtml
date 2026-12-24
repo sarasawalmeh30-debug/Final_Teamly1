@@ -1,0 +1,26 @@
+@model TEAMLY.Web.Controllers.HomeStats?
+@{
+    // A figure appears only when there is real data behind it.
+    var figures = new List<(string Value, string Label)>();
+    if (Model != null)
+    {
+        if (Model.Providers > 0) figures.Add((Model.Providers.ToString(), "Active providers"));
+        if (Model.Services > 0) figures.Add((Model.Services.ToString(), "Available services"));
+        if (Model.Projects > 0) figures.Add((Model.Projects.ToString(), "Planned projects"));
+        if (Model.Rating is double rating) figures.Add((rating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), "Average rating out of 5"));
+    }
+}
+@if (figures.Count > 1)
+{
+    <section class="home-stats" aria-label="TEAMLY in numbers">
+        <dl class="home-stats__figures">
+            @foreach (var figure in figures)
+            {
+                <div class="home-stats__item">
+                    <dt>@figure.Label</dt>
+                    <dd>@figure.Value</dd>
+                </div>
+            }
+        </dl>
+    </section>
+}

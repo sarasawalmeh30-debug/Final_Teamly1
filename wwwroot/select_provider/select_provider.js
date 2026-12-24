@@ -340,7 +340,7 @@ function renderProviders(list) {
         const card = document.createElement("article");
 
         card.className =
-            `provider-card ${selected ? "selected" : ""}${provider.trackingContext ? " tracking-recommendation" : ""}`;
+            `provider-card ${selected ? "selected" : ""}${provider.planTier ? " is-highlighted" : ""}${provider.trackingContext ? " tracking-recommendation" : ""}`;
 
         card.innerHTML = `
             <div class="provider-card-top">
@@ -351,6 +351,7 @@ function renderProviders(list) {
 
                 <div class="provider-heading">
                     <h3>${providerName}</h3>
+                    ${provider.planTier === 2 ? '<span class="featured-badge"><i class="fa fa-star" aria-hidden="true"></i> <span>Featured</span></span>' : ""}
 
                     <div class="provider-service">
                         ${serviceName}
@@ -1024,7 +1025,7 @@ async function initializeProviderPage() {
                 service: item.service, services: String(item.service || "").split(",").map(value => value.trim()).filter(Boolean), rating: Number(item.averageRating) || 0,
                 location: item.location || "", price: item.startingPrice == null ? null : Number(item.startingPrice),
                 currency: "JOD", pricingUnit: item.pricingUnit || "package", pricingQuantity: item.pricingQuantity || 1,
-                description: item.description || "", providerType: item.providerType
+                description: item.description || "", providerType: item.providerType, planTier: Number(item.planTier) || 0
             };
         });
         availableServices.forEach(service => {

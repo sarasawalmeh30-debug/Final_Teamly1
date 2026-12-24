@@ -535,3 +535,8 @@ body { background: #eceef0; }
 @media (prefers-reduced-motion: reduce) {
     .report-overview .kpi-main .kpi { transition: none; }
 }
+
+@media (max-width: 720px) {
+    .activity-chart { flex-wrap: wrap; justify-content: center; }
+    .activity-chart .legend { flex-basis: 100%; }
+}

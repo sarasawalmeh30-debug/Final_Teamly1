@@ -48,17 +48,17 @@ body:has(.booking-dialog[open]) { overflow:hidden; }
 .return-head i {margin-right:6px}
 .trip-progress {display:flex;list-style:none;padding:22px 0;margin:0 0 20px;border-block:1px solid var(--line)}
 .trip-progress li {position:relative;display:grid;justify-items:center;align-content:start;gap:8px;text-align:center;flex:1;font:600 13px/1.35 "Segoe UI",sans-serif;color:#6a796d}
-.trip-progress li:not(:first-child):before {content:"";position:absolute;right:50%;width:100%;height:3px;top:15px;background:#e4ebe4}
-.trip-progress span {position:relative;z-index:1;display:grid;place-items:center;border:1px solid #d4e1d3;background:white;width:32px;height:32px;border-radius:50%;font-weight:700}
+.trip-progress li:not(:first-child):before {content:"";position:absolute;inset-inline-end:50%;width:100%;height:3px;top:15px;background:#e4ebe4}
+.trip-progress span {position:relative;z-index:1;display:grid;place-items:center;box-sizing:border-box;flex-shrink:0;border:1px solid #d4e1d3;background:white;width:32px;height:32px;border-radius:50%;font-weight:700}
 .trip-progress .passed,.trip-progress .now {color:var(--green)}
 .trip-progress .passed span {background:#47794e;color:white;border-color:#47794e}
 .trip-progress .now span {border:2px solid #44734b;box-shadow:0 0 0 5px #e4f1df}
 .trip-progress li:is(.passed,.now):before {background:#7aa57b}
 
 @container(max-width:600px){
-    .trip-progress {display:grid;gap:12px}
+    .trip-progress {display:grid;gap:var(--trip-gap,12px)}
     .trip-progress li {display:flex;align-items:center;gap:12px}
-    .trip-progress li:not(:first-child):before {height:44px;top:-28px;left:15px;width:2px}
+    .trip-progress li:not(:first-child):before {height:calc(32px + var(--trip-gap,12px));bottom:calc(100% - 16px);top:auto;inset-inline:15px auto;width:2px}
 }
 
 .flow-card .test-pickup { margin: 1rem 0; padding: .9rem 1rem; border: 1px dashed #91ae92; border-radius: 16px; background: #f5faf3; }
@@ -161,7 +161,7 @@ body:has(.booking-dialog[open]) { overflow:hidden; }
     .booking-dialog:has(.provider-overview) .dialog-nav button[type=button] {padding:9px 3px;font-size:12px}
     .booking-dialog .provider-overview .flow-card[data-section=overview] {padding:12px}
     .provider-overview .invoice h2 strong {flex-basis:100%}
-    .provider-overview .trip-progress {padding:12px 0 0;gap:6px}
+    .provider-overview .trip-progress {padding:12px 0 0;--trip-gap:6px}
 }
 
 /* Provider agreements, activity and action forms */

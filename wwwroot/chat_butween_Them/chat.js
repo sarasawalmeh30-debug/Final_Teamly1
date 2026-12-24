@@ -110,7 +110,7 @@ function updateConversationDetails(id) {
     document.getElementById("details-location-label").textContent="Location";
     document.getElementById("details-location").textContent=project.location||"Not set";
     document.getElementById("details-date-label").textContent="Event Date";
-    document.getElementById("details-event-date").textContent=project.eventDate?new Date(project.eventDate).toLocaleDateString():"Not set";
+    document.getElementById("details-event-date").textContent=project.eventDate?new Date(project.eventDate).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Not set";
     document.getElementById("details-members-title").textContent="Conversation Members";
     const teamList=document.getElementById("details-team-list");
     teamList.replaceChildren();
@@ -362,14 +362,14 @@ messageForm.addEventListener("submit", async function (event) {
         : 0;
 
     if (lineCount > 2) {
-        alert("Each message can contain a maximum of two lines.");
+        window.TEAMLY.showNotice("Each message can contain a maximum of two lines.");
         return;
     }
 
     try { await addMessage(text, selectedImage); }
     catch (error) {
         await renderServerMessages(activeConversationId).catch(() => {});
-        alert(error.message);
+        window.TEAMLY.showNotice(error.message);
         return;
     }
 
@@ -411,13 +411,13 @@ imageInput.addEventListener("change", function () {
     if (!file) return;
 
     if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
-        alert("Choose a JPG, PNG, WebP, or GIF image.");
+        window.TEAMLY.showNotice("Choose a JPG, PNG, WebP, or GIF image.");
         imageInput.value = "";
         return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-        alert("Images must be 5 MB or smaller.");
+        window.TEAMLY.showNotice("Images must be 5 MB or smaller.");
         imageInput.value = "";
         return;
     }
@@ -455,7 +455,7 @@ document.getElementById("zoom-button").addEventListener("click", async function 
             const meeting=await window.TEAMLY.request(`/api/projects/${projectId}/meeting`);
             const url=new URL("/Client/Meeting/Index",window.location.origin); url.searchParams.set("room",meeting.roomName); url.searchParams.set("projectId",projectId);
             if(isProviderView) url.searchParams.set("role","provider"); window.location.href=url.href;
-        }catch(error){alert(error.message);}
+        }catch(error){window.TEAMLY.showNotice(error.message);}
     });
 
 

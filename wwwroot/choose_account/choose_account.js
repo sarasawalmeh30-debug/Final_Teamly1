@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 const params = new URLSearchParams(window.location.search);
 const returnTo = params.get("returnTo");
-const safeReturnTo = ["../select_provider/select_provider.html", "../Show_Profie_from_client/Profile.html?resumeSelection=1"].includes(returnTo) ? returnTo : "";
+const safeReturnTo = ["/Client/Marketplace/Index", "/Client/ProviderProfile/Index?resumeSelection=1"].includes(returnTo) ? returnTo : "";
 if (safeReturnTo) {
     document.querySelectorAll("a.account-button, .login-prompt a").forEach(function (link) {
         const target = new URL(link.getAttribute("href"), window.location.href);

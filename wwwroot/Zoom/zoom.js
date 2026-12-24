@@ -58,7 +58,7 @@
                 shareButton.innerHTML = '<span aria-hidden="true">↗</span> Share meeting link';
             }, 2200);
         } catch (error) {
-            window.prompt("Copy this meeting link and share it with your team:", window.location.href);
+            window.TEAMLY.showNotice(document.documentElement.lang.startsWith("ar") ? "انسخ رابط الاجتماع وشاركه مع فريقك" : "Copy this meeting link and share it with your team", { link: window.location.href });
         }
     }
 

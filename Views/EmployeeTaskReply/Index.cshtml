@@ -1,33 +1,35 @@
 @model TEAMLY.Web.Controllers.EmployeeReplyPage
 @{ Layout = null; }
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>الرد على المهمة | TEAMLY</title>
+    <title>Task reply | TEAMLY</title>
     <link rel="stylesheet" href="/css/employee-task-reply.css" asp-append-version="true">
+    <link rel="stylesheet" href="/css/language.css">
+    <script defer src="/js/language.js"></script>
 </head>
 <body>
 <main>
     <header>
-        <div class="brand-row"><span>دعوة إلى مشروع</span><img src="/img/logo3.png" alt="TEAMLY"></div>
-        <h1><bdi>@Model.Project</bdi></h1>
-        <p class="company">من شركة <strong><bdi>@Model.Company</bdi></strong></p>
+        <div class="brand-row"><span>Project invitation</span><img src="/img/logo3.png" alt="TEAMLY"></div>
+        <h1><bdi translate="no">@Model.Project</bdi></h1>
+        <p class="company">From the company <strong><bdi translate="no">@Model.Company</bdi></strong></p>
     </header>
     <div class="content">
-        <section class="brief" aria-label="تفاصيل المهمة">
-            <h2>دورك في المشروع</h2>
-            <p><bdi>@Model.Role</bdi></p>
+        <section class="brief" aria-label="Task details">
+            <h2>Your role in the project</h2>
+            <p><bdi translate="no">@Model.Role</bdi></p>
             @if (!string.IsNullOrWhiteSpace(Model.Instructions))
             {
-                <h2>تعليمات الشركة</h2>
-                <p class="instructions"><bdi>@Model.Instructions</bdi></p>
+                <h2>Company instructions</h2>
+                <p class="instructions"><bdi translate="no">@Model.Instructions</bdi></p>
             }
         </section>
         @if (Model.Answered)
         {
-            <section class="receipt"><strong>تم تسجيل ردّك ✓</strong><p>يمكن للشركة الآن الاطلاع على ردّك.</p></section>
+            <section class="receipt"><strong>Your reply was saved ✓</strong><p>The company can now see your reply.</p></section>
         }
         else
         {
@@ -35,15 +37,15 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="token" value="@Model.Token">
                 <fieldset>
-                    <legend>هل أنت متاح لهذه المهمة؟</legend>
+                    <legend>Are you available for this task?</legend>
                     <div class="choices">
-                        <label><input type="radio" required name="available" value="true">متاح</label>
-                        <label><input type="radio" required name="available" value="false">غير متاح</label>
+                        <label><input type="radio" required name="available" value="true">Available</label>
+                        <label><input type="radio" required name="available" value="false">Unavailable</label>
                     </div>
                 </fieldset>
-                <label class="note" for="note">ملاحظتك للشركة <small>(اختياري)</small></label>
+                <label class="note" for="note">Note to the company <small>(optional)</small></label>
                 <textarea id="note" dir="auto" rows="3" name="note" maxlength="1000"></textarea>
-                <button type="submit">إرسال الردّ <span aria-hidden="true">←</span></button>
+                <button type="submit">Send reply <span aria-hidden="true">→</span></button>
             </form>
         }
     </div>

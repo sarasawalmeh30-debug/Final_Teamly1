@@ -30,14 +30,48 @@ public sealed class ProvidersController(TeamlyDbContext db, UserManager<AppUser>
         if (!string.IsNullOrWhiteSpace(service)) q = q.Where(x => x.ServiceCategory.Contains(service) || (x.Category != null && x.Category.Name.Contains(service)));
         if (!string.IsNullOrWhiteSpace(location)) q = q.Where(x => x.Location.Contains(location));
         if (!string.IsNullOrWhiteSpace(search)) q = q.Where(x => x.DisplayBusinessName.Contains(search) || x.Description.Contains(search) || x.Location.Contains(search));
-        return Ok(await q.OrderBy(x => x.DisplayBusinessName).Select(x => new
+        var tiers = await ProviderPlans.Tiers(db);
+        var rows = await q.OrderBy(x => x.DisplayBusinessName).Select(x => new
         {
             x.Id, x.UserId, Name = x.DisplayBusinessName, x.DisplayBusinessName, x.ProviderType,
             Service = !string.IsNullOrWhiteSpace(x.ServiceCategory) ? x.ServiceCategory : x.Category != null ? x.Category.Name : "", x.Location, x.Description,
             x.StartingPrice, x.PricingUnit, x.PricingQuantity, AverageRating = x.Reviews.Select(r => (double?)r.Rating).Average(),
             ReviewCount = x.Reviews.Count, Portfolio = x.Portfolio.Where(p => p.IsPublished).OrderBy(p => p.SortOrder)
                 .Select(p => new { p.Id, p.Title, p.Description, p.AssetUrl })
-        }).ToListAsync());
+        }).ToListAsync();
+        // Business plans come first, then Professional, then Free. Names keep their order inside each plan.
+        return Ok(rows.OrderByDescending(x => tiers.GetValueOrDefault(x.Id)).Select(x => new
+        {
+            x.Id, x.UserId, x.Name, x.DisplayBusinessName, x.ProviderType, x.Service, x.Location, x.Description,
+            x.StartingPrice, x.PricingUnit, x.PricingQuantity, x.AverageRating, x.ReviewCount, x.Portfolio,
+            PlanTier = tiers.GetValueOrDefault(x.Id)
+        }));
+    }
+
+    [HttpGet("/api/providers/me/insights")]
+    [Authorize(Roles = "IndividualProvider,CompanyProvider")]
+    public async Task<IActionResult> Insights(CancellationToken ct)
+    {
+        var profile = await db.ProviderProfiles.AsNoTracking().Where(x => x.UserId == UserId)
+            .Select(x => new { x.Id, Rating = x.Reviews.Select(r => (double?)r.Rating).Average(), Reviews = x.Reviews.Count }).SingleOrDefaultAsync(ct);
+        if (profile is null) return NotFound(new { error = "Provider profile not found." });
+        if (await ProviderPlans.Tier(db, profile.Id, ct) < 2)
+            return StatusCode(403, new { error = "Performance insights are part of the Business plan." });
+        var since = DateTime.UtcNow.AddDays(-30);
+        var recent = await db.ProjectRequests.AsNoTracking().Where(r => r.ProviderProfileId == profile.Id && r.CreatedAt >= since)
+            .Select(r => new { r.Status, r.CreatedAt, r.RespondedAt }).ToListAsync(ct);
+        var closed = recent.Count(r => r.Status is RequestStatus.Accepted or RequestStatus.Rejected or RequestStatus.Expired);
+        var replies = recent.Where(r => r.RespondedAt != null).Select(r => (r.RespondedAt!.Value - r.CreatedAt).TotalHours).ToList();
+        var clients = await db.ProjectRequests.AsNoTracking().Where(r => r.ProviderProfileId == profile.Id && r.Status == RequestStatus.Accepted)
+            .Select(r => new { r.Project.ClientUserId, r.ProjectId }).Distinct().ToListAsync(ct);
+        return Ok(new
+        {
+            received = recent.Count,
+            acceptanceRate = closed == 0 ? (int?)null : (int)Math.Round(100.0 * recent.Count(r => r.Status == RequestStatus.Accepted) / closed),
+            replyHours = replies.Count == 0 ? (double?)null : Math.Round(replies.Average(), 1),
+            returningClients = clients.GroupBy(c => c.ClientUserId).Count(g => g.Count() > 1),
+            profile.Rating, profile.Reviews
+        });
     }
 
     [HttpGet("/api/providers/me")]
@@ -64,14 +98,19 @@ public sealed class ProvidersController(TeamlyDbContext db, UserManager<AppUser>
     }
 
     [HttpGet("/api/providers/{id:int}")]
-    public async Task<IActionResult> Provider(int id) => Ok(await db.ProviderProfiles.AsNoTracking()
+    public async Task<IActionResult> Provider(int id)
+    {
+        var tier = await ProviderPlans.Tier(db, id);
+        return Ok(await db.ProviderProfiles.AsNoTracking()
         .Where(x => x.Id == id && x.IsActive)
         .Select(x => new { x.Id, Name = x.DisplayBusinessName, x.ProviderType,
             Service = !string.IsNullOrWhiteSpace(x.ServiceCategory) ? x.ServiceCategory : x.Category != null ? x.Category.Name : "", x.Location, x.Description, x.StartingPrice, x.PricingUnit, x.PricingQuantity,
             AverageRating = x.Reviews.Select(r => (double?)r.Rating).Average(), ReviewCount = x.Reviews.Count,
             Portfolio = x.Portfolio.Where(p => p.IsPublished).OrderBy(p => p.SortOrder)
-                .Select(p => new { p.Id, p.Title, p.Description, p.AssetUrl, p.SortOrder }) })
+                .Select(p => new { p.Id, p.Title, p.Description, p.AssetUrl, p.SortOrder }), PlanTier = tier })
         .SingleOrDefaultAsync());
+    }
+
     [HttpGet("/api/providers/{id:int}/portfolio")]
     public async Task<IActionResult> Portfolio(int id) => Ok(await db.PortfolioItems.AsNoTracking()
         .Where(x => x.ProviderProfileId == id && x.Provider.IsActive && x.IsPublished).OrderBy(x => x.SortOrder)

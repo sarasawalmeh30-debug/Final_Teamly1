@@ -79,7 +79,7 @@ public sealed class MessagingController(TeamlyDbContext db, UserManager<AppUser>
     [HttpPost("/api/conversations/{id:int}/messages")]
     public async Task<IActionResult> SendMessage(int id, SendMessageDto d)
     {
-        var convo = await db.Conversations.Include(x => x.Participants).SingleOrDefaultAsync(x => x.Id == id);
+        var convo = await db.Conversations.Include(x => x.Participants).Include(x => x.Project).SingleOrDefaultAsync(x => x.Id == id);
         if (convo is null) return NotFound();
         if (!convo.Participants.Any(x => x.UserId == UserId)) return Forbid();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -91,7 +91,7 @@ public sealed class MessagingController(TeamlyDbContext db, UserManager<AppUser>
         db.Messages.Add(msg);
         var recipientIds = convo.Participants.Where(x => x.UserId != UserId).Select(x => x.UserId).ToArray();
         foreach (var recipient in recipientIds)
-            db.Notifications.Add(new Notification { UserId = recipient, Kind = "message", Title = "New message", Body = $"New message about {convo.ProjectId}." });
+            db.Notifications.Add(new Notification { UserId = recipient, Kind = "message", Title = "New message", Body = $"New message about {convo.Project.Name}." });
         await db.SaveChangesAsync();
         var updatedAccess = await GetChatEntitlement(id);
         await transaction.CommitAsync();
@@ -102,7 +102,7 @@ public sealed class MessagingController(TeamlyDbContext db, UserManager<AppUser>
     [RequestSizeLimit(MaxAttachmentBytes + 64 * 1024)]
     public async Task<IActionResult> SendMessageAttachment(int id, [FromForm] SendMessageAttachmentDto d, CancellationToken cancellationToken)
     {
-        var convo = await db.Conversations.Include(x => x.Participants).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        var convo = await db.Conversations.Include(x => x.Participants).Include(x => x.Project).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (convo is null) return NotFound();
         if (!convo.Participants.Any(x => x.UserId == UserId)) return Forbid();
         var body = d.Body?.Trim() ?? "";
@@ -144,7 +144,7 @@ public sealed class MessagingController(TeamlyDbContext db, UserManager<AppUser>
             };
             db.Messages.Add(message);
             foreach (var recipient in convo.Participants.Where(x => x.UserId != UserId).Select(x => x.UserId))
-                db.Notifications.Add(new Notification { UserId = recipient, Kind = "message", Title = "New message", Body = $"New message about {convo.ProjectId}." });
+                db.Notifications.Add(new Notification { UserId = recipient, Kind = "message", Title = "New message", Body = $"New message about {convo.Project.Name}." });
             await db.SaveChangesAsync(cancellationToken);
             var updatedAccess = await GetChatEntitlement(id);
             await transaction.CommitAsync(cancellationToken);
@@ -165,6 +165,24 @@ public sealed class MessagingController(TeamlyDbContext db, UserManager<AppUser>
         if (!allowed) return Forbid();
         return Ok(await db.Messages.AsNoTracking().Where(x => x.ConversationId == id).OrderBy(x => x.SentAt)
             .Select(x => new { x.Id, x.SenderUserId, Sender = x.Sender.DisplayName, x.Body, x.AttachmentUrl, x.AttachmentName, x.AttachmentContentType, x.SentAt, x.ReadAt }).ToListAsync());
+    }
+
+    // Saved messages keep their original URL. PrivateUploads stops static files from serving it.
+    [HttpGet("/uploads/messages/{id:int}/{fileName}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> MessageAttachment(int id, string fileName, CancellationToken cancellationToken)
+    {
+        if (!User.IsInRole("Admin") &&
+            !await db.ConversationParticipants.AnyAsync(x => x.ConversationId == id && x.UserId == UserId, cancellationToken))
+            return NotFound();
+        var url = $"/uploads/messages/{id}/{fileName}";
+        var contentType = await db.Messages.AsNoTracking().Where(x => x.ConversationId == id && x.AttachmentUrl == url)
+            .Select(x => x.AttachmentContentType).FirstOrDefaultAsync(cancellationToken);
+        if (contentType is null) return NotFound();
+        var path = Path.Combine(environment.WebRootPath, "uploads", "messages", id.ToString(), Path.GetFileName(fileName));
+        if (!System.IO.File.Exists(path)) return NotFound();
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return PhysicalFile(path, contentType);
     }
 
     private async Task<ChatEntitlement?> GetChatEntitlement(int conversationId)

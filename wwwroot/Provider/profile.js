@@ -85,6 +85,7 @@
         avatar.hidden = !photo;
         avatar.src = photo || "";
         document.getElementById("profileAvatarFallback").hidden = Boolean(photo);
+        document.getElementById("aboutDescription").toggleAttribute("data-empty", !(profile.description || profile.companyDescription || profile.bio));
         document.getElementById("aboutDescription").textContent = cleanPublicText(profile.description || profile.companyDescription || profile.bio || "No professional description added yet.");
         document.getElementById("otherServices").hidden = serviceData.additional === "Not added";
         document.getElementById("aboutAdditionalServices").textContent = cleanPublicText(serviceData.additional);
@@ -440,8 +441,8 @@
         }
     }
 
-    function cancelEdit() {
-        if (dirty && !window.confirm("Discard your unsaved profile changes?")) return;
+    async function cancelEdit() {
+        if (dirty && !(await window.TEAMLY.showNotice(document.documentElement.lang.startsWith("ar") ? "هل تريد تجاهل التغييرات غير المحفوظة في ملفك الشخصي؟" : "Discard your unsaved profile changes?", { confirm: true }))) return;
         editing = false; dirty = false; editingPortfolio = [];
         editForm.hidden = true; readView.hidden = false;
         document.getElementById("editProfileButton").hidden = false;

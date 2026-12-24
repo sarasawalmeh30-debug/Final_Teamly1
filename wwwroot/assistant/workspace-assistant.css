@@ -282,6 +282,11 @@
 #teamly-work-assistant.wa-dragging .wa-request-preview { visibility:hidden; }
 
 #teamly-work-assistant.wa-client .wa-launch { zoom:.76; }
+/* Only the visible character and controls should intercept clicks over the page. */
+#teamly-work-assistant,
+#teamly-work-assistant .wa-launch { pointer-events:none; }
+#teamly-work-assistant :is(.wa-walker,.wa-panel,.wa-badge,.wa-request-preview,.wa-welcome) { pointer-events:auto; }
+#teamly-work-assistant.wa-avoiding .wa-launch { animation:none; }
 @media(max-width:1020px) {
     #teamly-work-assistant.wa-client .wa-launch { zoom:.51; }
 }

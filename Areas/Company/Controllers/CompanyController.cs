@@ -158,7 +158,7 @@ public sealed class CompanyController(TeamlyDbContext db, UserManager<AppUser> u
 
         foreach (var item in created)
         {
-            var link = $"{Request.Scheme}://{Request.Host}/Provider/employee-review.html?token={Uri.EscapeDataString(item.Token)}";
+            var link = $"{Request.Scheme}://{Request.Host}/Company/EmployeeReview/Index?token={Uri.EscapeDataString(item.Token)}";
             var result = await emailSender.SendCompanyAsync(request.ProviderProfileId, item.Assignment.Employee.Email,
                 $"TEAMLY project review: {request.Project.Name}", BuildAssignmentEmail(item.Assignment.Employee, request, item.Assignment.CompanyNote, link), cancellationToken);
             item.Assignment.InvitationEmailSent = result.Sent;
@@ -185,7 +185,7 @@ public sealed class CompanyController(TeamlyDbContext db, UserManager<AppUser> u
             return Conflict(new { error = "This employee invitation is no longer active." });
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         assignment.TokenHash = HashToken(token);
-        var link = $"{Request.Scheme}://{Request.Host}/Provider/employee-review.html?token={Uri.EscapeDataString(token)}";
+        var link = $"{Request.Scheme}://{Request.Host}/Company/EmployeeReview/Index?token={Uri.EscapeDataString(token)}";
         var result = await emailSender.SendCompanyAsync(assignment.Request.ProviderProfileId, assignment.Employee.Email,
             $"TEAMLY project review: {assignment.Request.Project.Name}", BuildAssignmentEmail(assignment.Employee, assignment.Request, assignment.CompanyNote, link), cancellationToken);
         assignment.InvitationEmailSent = result.Sent;
@@ -276,6 +276,21 @@ public sealed class CompanyController(TeamlyDbContext db, UserManager<AppUser> u
         .Where(x => x.Provider.UserId == UserId).OrderByDescending(x => x.StartedAt)
         .Select(x => new { x.Id, x.PlanName, x.Price, x.Currency, x.StartedAt, x.RenewsAt, Status = x.Status == "Active" && x.Price > 0 && x.RenewsAt <= DateTime.UtcNow ? "Expired" : x.Status }).ToListAsync());
 
+    [HttpGet("/api/subscriptions/current")]
+    [Authorize(Roles = "IndividualProvider,CompanyProvider")]
+    public async Task<IActionResult> CurrentPlan(CancellationToken ct)
+    {
+        var providerId = await db.ProviderProfiles.Where(x => x.UserId == UserId).Select(x => (int?)x.Id).SingleOrDefaultAsync(ct);
+        if (providerId is not int id) return NotFound(new { error = "Provider profile not found." });
+        var tier = await ProviderPlans.Tier(db, id, ct);
+        var active = await db.Subscriptions.AsNoTracking().Where(x => x.ProviderProfileId == id && x.Status == "Active")
+            .OrderByDescending(x => x.Id).FirstOrDefaultAsync(ct);
+        var endsAt = tier > 0 ? active?.RenewsAt : null;
+        return Ok(new { plan = ProviderPlans.Name(tier), chosen = active != null, endsAt,
+            canRenew = endsAt != null && endsAt <= DateTime.UtcNow.AddDays(ProviderPlans.RenewalDays),
+            limit = ProviderPlans.MonthlyRequests(tier), used = await ProviderPlans.AcceptedThisMonth(db, id, ct) });
+    }
+
     [HttpPost("/api/subscriptions")]
     [Authorize(Roles = "IndividualProvider,CompanyProvider")]
     public async Task<IActionResult> ChooseSubscription(ChooseSubscriptionDto input)
@@ -290,19 +305,19 @@ public sealed class CompanyController(TeamlyDbContext db, UserManager<AppUser> u
         var current = await db.Subscriptions
             .Where(x => x.ProviderProfileId == provider.Id && x.Status == "Active")
             .OrderByDescending(x => x.StartedAt).FirstOrDefaultAsync();
+        if (current is { Price: > 0 } && (current.RenewsAt == null || current.RenewsAt > DateTime.UtcNow))
+            return Conflict(new { error = $"Your {current.PlanName} plan is still active. Your account returns to Free when it ends." });
         if (current is not null && current.PlanName == planName)
             return Ok(new { current.Id, current.PlanName, current.Price, current.Currency, current.StartedAt, current.RenewsAt, current.Status });
 
-        if (current is null)
-        {
-            current = new ProviderSubscription { ProviderProfileId = provider.Id };
-            db.Subscriptions.Add(current);
-        }
+        // Keep an ended paid plan in the history instead of rewriting it.
+        if (current is not null) current.Status = "Expired";
+        current = new ProviderSubscription { ProviderProfileId = provider.Id };
+        db.Subscriptions.Add(current);
         current.PlanName = planName;
         current.Price = price;
         current.Currency = "JOD";
         current.StartedAt = DateTime.UtcNow;
-        current.RenewsAt = DateTime.UtcNow.AddMonths(1);
         current.Status = "Active";
         await db.SaveChangesAsync();
 

@@ -7,7 +7,7 @@
     <title>My Profile | TEAMLY</title>
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="../sidebar_client/sidbar.css">
-    <link rel="stylesheet" href="profile.css?v=profile-card2">
+    <link rel="stylesheet" href="profile.css?v=profile-card3">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <script src="/js/teamly-client.js"></script>
 </head>
@@ -31,25 +31,25 @@
                         <h2 id="profileCardName" dir="auto">Your profile</h2>
                         <p>Client account</p>
                     </div>
-                    <button class="primary-button" id="editProfileButton" type="button"><i class="fa fa-pencil" aria-hidden="true"></i> Edit Profile</button>
+                    <button class="primary-button" id="editProfileButton" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 16 17 3l4 4-13 13-5 1z M14 6l4 4"/></svg> Edit Profile</button>
                 </div>
 
                 <form id="clientProfileForm" novalidate aria-labelledby="profileDetailsTitle">
-                    <h2 class="sr-only" id="profileDetailsTitle">Personal information</h2>
+                    <h2 id="profileDetailsTitle">Personal information</h2>
                     <div class="profile-fields">
                         <div class="profile-field">
-                            <label for="displayName"><i class="fa fa-user-o" aria-hidden="true"></i> Full name</label>
+                            <label for="displayName"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0"/></svg> Full name</label>
                             <span class="profile-value" dir="auto" id="displayNameValue"></span>
                             <input id="displayName" name="displayName" type="text" maxlength="120" autocomplete="name" required hidden>
                             <small class="field-error" id="displayNameError"></small>
                         </div>
                         <div class="profile-field">
-                            <span class="profile-label"><i class="fa fa-envelope-o" aria-hidden="true"></i> Email address</span>
+                            <span class="profile-label"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg> Email address</span>
                             <span class="profile-value" dir="auto" id="emailAddressValue"></span>
                             <small>Email can’t be edited here.</small>
                         </div>
                         <div class="profile-field">
-                            <label for="location"><i class="fa fa-map-marker" aria-hidden="true"></i> Location</label>
+                            <label for="location"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg> Location</label>
                             <span class="profile-value" dir="auto" id="locationValue"></span>
                             <input id="location" name="location" type="text" maxlength="160" autocomplete="address-level2" placeholder="City, Country" required hidden aria-describedby="locationHelp locationError">
                             <small id="locationHelp">Required for provider requests.</small>
@@ -60,14 +60,14 @@
                     <div class="profile-actions" id="profileActions" hidden>
                         <p class="edit-hint"><i class="fa fa-info-circle" aria-hidden="true"></i> Update your details, then save your changes.</p>
                         <button class="secondary-button" id="cancelProfileEdit" type="button">Cancel</button>
-                        <button class="primary-button" id="saveProfile" type="submit"><i class="fa fa-check" aria-hidden="true"></i> Save Profile</button>
+                        <button class="primary-button" id="saveProfile" type="submit"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg> Save Profile</button>
                     </div>
                 </form>
             </section>
         </main>
     </div>
 
-    <script src="profile.js?v=profile-redesign-20261121"></script>
+    <script src="profile.js?v=profile-card3"></script>
     <script src="../sidebar_client/sidbar.js?v=profile-text-values-20261121"></script>
 </body>
 </html>

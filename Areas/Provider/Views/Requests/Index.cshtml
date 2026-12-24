@@ -12,9 +12,9 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
-    <link rel="stylesheet" href="requests.css?v=inbox-table-1">
+    <link rel="stylesheet" href="requests.css?v=plans-1">
     <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script>
-    <script src="requests.js?v=inbox-table-1" defer></script>
+    <script src="requests.js?v=plans-1" defer></script>
 <script src="/js/teamly-client.js"></script><link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
 </head>
 
@@ -33,7 +33,7 @@
                 </div>
             </section>
 
-            <p class="free-request-alert">You have 1 free project request. After your free request is used, <a href="/Provider/Subscription/Index">choose a plan</a> to continue receiving new requests.</p>
+            <p class="free-request-alert" id="plan-usage" hidden><span id="plan-usage-text"></span> <a href="/Provider/Subscription/Index">View plans</a></p>
 
             <nav class="request-tabs" role="tablist" aria-label="Project requests">
                 <button class="request-tab is-active" id="tab-new" type="button" role="tab" aria-selected="true" aria-controls="requests-panel" data-tab="new">

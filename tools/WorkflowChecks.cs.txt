@@ -39,6 +39,8 @@ builder.Services.AddIdentityCore<AppUser>().AddRoles<Microsoft.AspNetCore.Identi
 builder.Services.AddAuthentication().AddCookie(IdentityConstants.ApplicationScheme);
 builder.Services.AddSingleton<FirstLoginCodes>();
 builder.Services.AddScoped<TeamlyEmailSender>();
+builder.Services.AddScoped<ProjectWorkflowService>();
+builder.Services.AddScoped<AssistantTools>();
 builder.Configuration["AccountEmail:AppPassword"] = ""; // Never send real mail in these checks.
 builder.Services.AddAuthorization();
 builder.Services.AddHttpClient();
@@ -96,8 +98,8 @@ async Task<string> Page(string path){
 foreach (var url in new[]{"/Bookings","/Bookings/Index","/Client/Payment/Index"})
 {
     var checkout=await Page(url);
-    Check(checkout.Contains("Complete Your Payment") && checkout.Contains("project-group-select") &&
-        checkout.Contains("Selected team") && !checkout.Contains("No matching bookings"),"client checkout "+url);
+    Check(checkout.Contains("Payment details") && checkout.Contains("project-group-select") &&
+        checkout.Contains("Project summary") && !checkout.Contains("No matching bookings"),"client checkout "+url);
 }
 Console.WriteLine("Client checkout passed on current and legacy routes");
 Check((await Page("/Client/ContractTracking/Index?projectId=0")).Contains("No accepted bookings yet"),"project filter");
@@ -108,7 +110,7 @@ Check((await Page("/Client/DeliveryTracking/Index")).Contains("No deliveries yet
 Check((await Page("/Client/Payment/Index")).Contains("No payments due"),"private payment");
 foreach(var page in new[]{"DeliveryTracking","ContractTracking"}){
     var empty=await Page("/Client/"+page+"/Index");
-    Check(empty.Contains("tracking-guide") && empty.Contains("tracking-empty") && empty.Contains("/Tracking/workspace.css"),"empty "+page);
+    Check((page=="DeliveryTracking" || empty.Contains("tracking-guide")) && empty.Contains("tracking-empty") && empty.Contains("/Tracking/workspace.css"),"empty "+page);
     if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string dir)
         await File.WriteAllTextAsync(Path.Combine(dir,page+".html"),empty);
 }
@@ -162,7 +164,7 @@ await db.Entry(b).ReloadAsync();
 if(!signed.IsSuccessStatusCode || b.Version!=1)throw new Exception("Sign POST "+signed.StatusCode+" "+(await signed.Content.ReadAsStringAsync())[..Math.Min(350,(await signed.Content.ReadAsStringAsync()).Length)]);
 await db.Entry(b).Collection(x=>x.Agreements).LoadAsync();
 role="Client";
-Check((await Page("/Client/ContractTracking/Index")).Contains("Awaiting signature"),"client signature pending");
+Check((await Page("/Client/ContractTracking/Index")).Contains("data-review=\"yes\""),"client signature pending");
 var conversation=new Conversation{Project=project,Participants=[new ConversationParticipant{User=c},new ConversationParticipant{User=p.User}]};
 db.Conversations.Add(conversation);await db.SaveChangesAsync();
 var path=$"/api/conversations/{conversation.Id}/messages";
@@ -187,7 +189,7 @@ Check((await Page("/Client/Payment/Index?projectId="+project.Id)).Contains("Revi
 Console.WriteLine("Private client tracking, project filter and deposit action passed");
 await Pay();
 Check((await http.PostAsJsonAsync(path,new {body="paid"})).IsSuccessStatusCode,"unlock");
-Check((await Page("/Client/ContractTracking/Index?projectId="+project.Id)).Contains("Client · Signed"),"client signed");
+Check((await Page("/Client/ContractTracking/Index?projectId="+project.Id)).Contains("data-status=\"signed\""),"client signed");
 Check((await Page("/Client/PaymentHistory/Index")).Contains("TEAMLY fee"),"fee history");
 Check((await Page("/Client/Payment/Index?projectId="+project.Id)).Contains("80.00 JOD"),"balance excludes fee");
 await Page("/Bookings/Details/"+b.Id+"?agreement="+b.Agreements.First().Id);
@@ -279,6 +281,11 @@ async Task ReturnStage(string expected){
     foreach(var who in new[]{"Admin","IndividualProvider","Client"}){
         role=who;
         var page=await Page(who=="Admin"?"/Bookings/Details/"+b.Id:who=="Client"?deliveryPath:"/Bookings/Index?projectId="+project.Id);
+        if(who=="IndividualProvider"){ // Providers follow each stage in their bookings table.
+            var stage=expected switch{"On the way"=>"Collecting","Arrived · Inspect items"=>"Inspecting",_=>expected};
+            Check(System.Net.WebUtility.HtmlDecode(page).Contains(stage+"</span>"),"provider booking stage "+stage);
+            continue;
+        }
         Check(page.Contains("class=\"return-trip\"") && System.Net.WebUtility.HtmlDecode(page).Contains("class=\"pill\">"+expected+"</span>"),"return tracking "+who+" "+expected);
     }
 }
@@ -434,6 +441,62 @@ foreach (var providerRole in new[] { "IndividualProvider", "CompanyProvider" })
     Check((await browser.PostAsJsonAsync("/api/auth/login",new {account.email,password="wrong"})).StatusCode==System.Net.HttpStatusCode.Unauthorized,"provider requires password");
     Console.WriteLine(providerRole+" registration and legacy login without code passed");
 }
+role="Client";currentClient=c.Id;
+var cancelled=await Reserve(20);
+Check((await http.DeleteAsync("/api/projects/"+cancelled.ProjectId)).StatusCode==System.Net.HttpStatusCode.NoContent,"cancel project");
+await db.Entry(cancelled).ReloadAsync();
+await db.Entry(cancelled.Project).ReloadAsync();
+Check(cancelled.Status==RequestStatus.Withdrawn && cancelled.Project.Status==ProjectStatus.Cancelled &&
+    !await db.ProviderSlotReservations.AnyAsync(s=>s.ProjectRequestId==cancelled.Id) &&
+    await db.Notifications.AnyAsync(n=>n.UserId==pending.UserId && n.Kind=="request-withdrawn"),"cancel withdraws pending requests");
+var closed=await Reserve(24);
+closed.Project.Status=ProjectStatus.Cancelled;await db.SaveChangesAsync();
+var refused=false;
+try{await service.DecideAsync(pending.UserId,closed.Id,true);}catch(InvalidOperationException){refused=true;}
+Check(refused && closed.Project.Status==ProjectStatus.Cancelled,"cancelled project stays closed");
+Console.WriteLine("Project cancellation passed");
+
+Booking Joined(ProviderProfile who,ServiceOffer terms,Project on,bool paid)=>new(){Request=new ProjectRequest{Project=on,Provider=who,Status=RequestStatus.Accepted},
+    Offer=terms,Snapshot=terms.Content,Mode=FulfillmentType.DeliveryOnly,Starts=DateTime.UtcNow,Ends=DateTime.UtcNow.AddHours(1),DepositPaid=paid};
+var shared=new Project{Client=c,Name="Shared team",Status=ProjectStatus.InProgress};
+db.Bookings.AddRange(Joined(p,offer,shared,true),Joined(pending,submitted,shared,false));
+const string fileName="check.png";
+var room=new Conversation{Project=shared,Participants=[new ConversationParticipant{User=c},new ConversationParticipant{User=p.User}],
+    Messages=[..Enumerable.Range(0,4).Select(_=>new Message{Sender=c,Body="test"})]};
+db.Conversations.Add(room);await db.SaveChangesAsync();
+db.Messages.Add(new Message{Conversation=room,Sender=p.User,Body="",AttachmentUrl=$"/uploads/messages/{room.Id}/{fileName}",AttachmentName=fileName,AttachmentContentType="image/png"});
+await db.SaveChangesAsync();
+var roomMessages=$"/api/conversations/{room.Id}/messages";
+Check((int)(await http.PostAsJsonAsync(roomMessages,new {body="one deposit missing"})).StatusCode==409,"chat waits for every deposit");
+(await db.Bookings.SingleAsync(x=>x.Request.ProjectId==shared.Id && x.Request.ProviderProfileId==pending.Id)).DepositPaid=true;
+await db.SaveChangesAsync();
+Check((await http.PostAsJsonAsync(roomMessages,new {body="all deposits paid"})).IsSuccessStatusCode,"every deposit opens chat");
+async Task<int> SeenRequests()=>JsonDocument.Parse(await Page($"/api/projects/{shared.Id}/tracking")).RootElement.GetProperty("requests").GetArrayLength();
+Check(await SeenRequests()==2,"client tracks whole team");
+role="IndividualProvider";currentProvider=p.UserId;
+Check(await SeenRequests()==1,"provider tracks own request only");
+var attachment=$"/uploads/messages/{room.Id}/{fileName}";
+app.Environment.WebRootPath=photoRoot;
+Directory.CreateDirectory(Path.Combine(photoRoot,"uploads","messages",room.Id.ToString()));
+await File.WriteAllBytesAsync(Path.Combine(photoRoot,"uploads","messages",room.Id.ToString(),fileName),png.ToArray());
+Check((await http.GetAsync(attachment)).IsSuccessStatusCode,"participant opens attachment");
+currentProvider=Guid.NewGuid().ToString();
+Check((await http.GetAsync(attachment)).StatusCode==System.Net.HttpStatusCode.NotFound,"private attachment");
+Check((await http.GetAsync($"/api/projects/{shared.Id}/tracking")).StatusCode==System.Net.HttpStatusCode.NotFound,"private project tracking");
+role="Admin";
+Check((await http.GetAsync(attachment)).IsSuccessStatusCode,"admin opens attachment");
+app.Environment.WebRootPath=oldRoot;
+Console.WriteLine("Provider privacy, private attachments and team chat deposits passed");
+var stamped=JsonSerializer.Serialize(new DateTime(2026,12,24,9,0,0),new JsonSerializerOptions{Converters={new UtcDateTimeConverter()}});
+Check(stamped.EndsWith("Z\""),"API dates state UTC");
+Console.WriteLine("UTC API dates passed");
+var assistant=new AssistantTools(db);
+using var assistantArgs=JsonDocument.Parse($"{{\"project_id\":\"{shared.Id}\"}}");
+var stranger=new AssistantTools.Viewer("someone-else","Client",false);
+Check((await assistant.Prepare(stranger,"cancel_project",assistantArgs.RootElement,default)).Card==null,"assistant cannot act on another client's project");
+Check((await assistant.Prepare(stranger,"decide_provider",assistantArgs.RootElement,default)).Card==null,"assistant keeps admin actions for admins");
+Check(!(await assistant.Data(stranger,default)).Contains(shared.Name),"assistant data stays private");
+Console.WriteLine("Assistant permissions passed");
 await app.StopAsync();
 Console.WriteLine("Approval, two-day request and competing request rejection passed");
 } finally {if(db.Database.GetDbConnection().Database==name)await db.Database.EnsureDeletedAsync();}

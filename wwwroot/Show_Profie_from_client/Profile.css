@@ -11,9 +11,10 @@
 
 body.profile-authenticated .profile-page {
     box-sizing: border-box;
-    width: min(1180px, calc(100% - 308px));
+    width: min(1240px, calc(100% - var(--sidebar-width, 260px) - 48px));
     max-width: none;
-    margin: 0 24px 0 284px;
+    margin-block: 0;
+    margin-inline: calc(var(--sidebar-width, 260px) + 24px) 24px;
 }
 
 body.profile-guest #sidebar-container { display: none; }
@@ -1350,3 +1351,7 @@ body.profile-guest #sidebar-container { display: none; }
     .calendar-days { gap:4px; }
     .calendar-day { height:39px; }
 }
+
+/* Business plan badge */
+.featured-badge { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 6px; padding: 3px 9px; border: 1px solid #e3d09a; border-radius: 999px; background: #fdf8e9; color: #7a5c12; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.featured-badge[hidden] { display: none; }

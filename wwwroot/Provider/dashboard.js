@@ -107,6 +107,23 @@
         }).join("");
     }
 
+    // The server returns these numbers only while a Business plan is active.
+    async function loadInsights() {
+        try {
+            const plan = await window.TEAMLY.request("/api/subscriptions/current");
+            if (plan.plan !== "Business") return;
+            const data = await window.TEAMLY.request("/api/providers/me/insights");
+            byId("insightsList").innerHTML = [
+                ["Requests in 30 days", data.received],
+                ["Acceptance rate", data.acceptanceRate == null ? "—" : `${data.acceptanceRate}%`],
+                ["Average reply time", data.replyHours == null ? "—" : `${data.replyHours} hours`],
+                ["Returning clients", data.returningClients],
+                ["Average rating", data.rating == null ? "—" : Number(data.rating).toFixed(1)]
+            ].map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHTML(value)}</dd></div>`).join("");
+            byId("insightsPanel").hidden = false;
+        } catch { /* The rest of the dashboard works without insights. */ }
+    }
+
     async function loadDashboard() {
         showAlert("");
         byId("recentRequests").innerHTML = '<div class="dashboard-loading"><span></span>Loading your requests…</div>';
@@ -156,4 +173,5 @@
     }
 
     loadDashboard();
+    loadInsights();
 })();

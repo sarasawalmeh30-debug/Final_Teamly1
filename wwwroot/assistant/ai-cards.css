@@ -1,0 +1,68 @@
+.ai-figure, .ai-action { box-sizing: border-box; width: 100%; min-width: 0; margin: 12px 0 2px; padding: 15px 16px; border: 1px solid #dbe6d8; border-radius: 16px; background: linear-gradient(160deg, #f6faf4, #fff 65%); color: #253b31; font: 14px/1.55 "Segoe UI", Tahoma, Arial, sans-serif; text-align: start; }
+.ai-figure *, .ai-action * { box-sizing: border-box; }
+.ai-figure figcaption, .ai-action .ai-action-title { display: block; margin: 0 0 12px; color: #2c5139; font-size: 14px; font-weight: 700; }
+.ai-figure ul { margin: 0 !important; padding: 0 !important; list-style: none; }
+.ai-figure li { margin: 0 !important; padding: 0 !important; }
+.ai-figure :is(.ai-figure-empty, .ai-figure-note) { margin: 8px 0 0; color: #5d6f62; font-size: 13px; }
+.ai-donut { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.ai-donut-chart { position: relative; width: 112px; height: 112px; flex: none; margin-inline: auto; }
+.ai-donut-chart svg { display: block; width: 100%; height: 100%; animation: ai-turn .7s ease-out both; }
+.ai-donut-total { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.2; }
+.ai-donut-total strong { color: #2c5139; font-size: 23px; }
+.ai-donut-total span { color: #5d6f62; font-size: 12px; }
+.ai-legend { flex: 1 1 150px; display: grid; gap: 7px; }
+.ai-legend li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.ai-legend i { width: 10px; height: 10px; flex: none; border-radius: 3px; }
+.ai-legend span { flex: 1; }
+.ai-legend strong { color: #2c5139; font-size: 13px; }
+.ai-bars { display: grid; gap: 11px; }
+.ai-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; font-size: 13px; }
+.ai-bars span { overflow-wrap: anywhere; }
+.ai-bars .ai-track { grid-column: 1 / -1; height: 9px; border-radius: 9px; background: #e8efe5; overflow: hidden; }
+.ai-bars .ai-track i { display: block; width: var(--size); height: 100%; border-radius: 9px; animation: ai-grow-x .6s ease-out both; }
+.ai-columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.ai-columns li { display: grid; gap: 5px; justify-items: center; text-align: center; font-size: 12px; min-width: 0; }
+.ai-columns strong { color: #2c5139; font-size: 12px; }
+.ai-columns .ai-track { display: flex; align-items: flex-end; width: 100%; max-width: 34px; height: 104px; border-radius: 8px; background: #edf3ea; overflow: hidden; }
+.ai-columns .ai-track i { display: block; width: 100%; height: var(--size); border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #7fac82, #3a6b4a); transform-origin: bottom; animation: ai-grow-y .6s ease-out both; }
+.ai-action { border-color: #d9c78f; background: #fff; box-shadow: 0 5px 16px #2c51390f; }
+.ai-action dl { display: grid; gap: 7px; margin: 0; }
+.ai-action dl > div { display: grid; grid-template-columns: minmax(82px, auto) minmax(0, 1fr); gap: 10px; }
+.ai-action dt { color: #5d6f62; font-size: 13px; }
+.ai-action dd { margin: 0; color: #253b31; font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
+.ai-action[dir="rtl"] dd { text-align: right; }
+.message-content > :is(.ai-figure, .ai-action) { width: auto; margin: 4px 16px 14px; }
+.ai-action-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ai-action :is(.ai-confirm, .ai-cancel) { min-height: 38px; padding: 8px 16px; border-radius: 11px; font: 650 13px/1.4 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
+.ai-action .ai-confirm { border: 1px solid #355e48; background: #355e48; color: #fff; }
+.ai-action .ai-confirm:hover { background: #274a37; }
+.ai-action .ai-cancel { border: 1px solid #d3dfd0; background: #f6f9f4; color: #355e48; }
+.ai-action button:disabled { opacity: .6; cursor: default; }
+.ai-action :is(.ai-confirm, .ai-cancel):focus-visible { outline: 3px solid #92bc95; outline-offset: 2px; }
+.ai-action.is-danger { border-color: #e3bdb8; }
+.ai-action.is-danger .ai-confirm { border-color: #a5473f; background: #a5473f; }
+.ai-action .ai-action-status { margin: 10px 0 0; font-weight: 600; }
+.ai-action .ai-action-status:empty { display: none; }
+.ai-action.is-done { border-color: #b9d3b5; background: #f3f9f1; }
+.ai-action.is-done .ai-confirm { border-color: #355e48; background: #355e48; }
+.ai-action.is-done .ai-action-status::before { content: "✓ "; color: #3f7a52; }
+.ai-action.is-cancelled { opacity: .72; }
+@keyframes ai-turn { from { opacity: 0; transform: rotate(-70deg) scale(.86); } }
+@keyframes ai-grow-x { from { width: 0; } }
+@keyframes ai-grow-y { from { height: 0; } }
+
+/* Quick prompts and thinking dots in Sara's panel */
+#teamly-work-assistant .wa-prompts { display: flex; gap: 7px; padding: 10px 12px 0; background: #fff; overflow-x: auto; scrollbar-width: thin; }
+#teamly-work-assistant .wa-prompts button { flex: none; padding: 7px 12px; border: 1px solid #d3e0cf; border-radius: 20px; background: #f4f8f2; color: #355e48; font: 600 12.5px/1.4 "Segoe UI", Tahoma, Arial, sans-serif; cursor: pointer; }
+#teamly-work-assistant .wa-prompts button:hover { border-color: #8fb98f; background: #e8f2e5; }
+#teamly-work-assistant .wa-prompts button:disabled { opacity: .55; cursor: default; }
+#teamly-work-assistant .wa-new { height: 32px; padding: 0 11px; border: 0; border-radius: 16px; background: #ffffff18; color: #fff; font: 600 12px/1 inherit; font-family: inherit; cursor: pointer; }
+#teamly-work-assistant .wa-new:hover { background: #ffffff32; }
+#teamly-work-assistant .wa-msg:has(.ai-figure, .ai-action) { width: 92%; }
+.ai-thinking { display: inline-flex; align-items: center; gap: 5px; min-height: 20px; }
+.ai-thinking i { width: 7px; height: 7px; border-radius: 50%; background: #6f9b73; animation: ai-dot 1.1s ease-in-out infinite; }
+.ai-thinking i:nth-child(2) { animation-delay: .16s; }
+.ai-thinking i:nth-child(3) { animation-delay: .32s; }
+.ai-thinking span { margin-inline-start: 5px; color: #5d6f62; font-size: 13px; }
+@keyframes ai-dot { 40% { transform: translateY(-5px); opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .ai-figure *, .ai-thinking i { animation: none !important; } }

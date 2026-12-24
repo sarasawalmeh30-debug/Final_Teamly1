@@ -12,6 +12,17 @@
     const locationError = document.getElementById("locationError");
     let originalValues = null;
 
+    function showIdentity() {
+        const name = nameInput.value.trim();
+        const words = name.split(/\s+/);
+        const initials = words.length > 1 ? [words[0], words.at(-1)] : words;
+        const title = document.getElementById("profileCardName");
+        title.toggleAttribute("data-user-content", Boolean(name));
+        title.textContent = name || "Your profile";
+        document.getElementById("profileAvatar").textContent =
+            initials.map(word => Array.from(word)[0]).join("").toUpperCase() || "?";
+    }
+
     function showStatus(message, isError = false) {
         status.textContent = message;
         status.classList.toggle("is-error", isError);
@@ -59,11 +70,10 @@
             const profile = await window.TEAMLY.request("/api/clients/me");
             nameInput.value = profile?.name || user.displayName || "";
             document.getElementById("displayNameValue").textContent = nameInput.value || "Not provided";
-            document.getElementById("profileCardName").textContent = nameInput.value || "Your profile";
+            showIdentity();
             document.getElementById("emailAddressValue").textContent = profile?.email || user.email || "Not provided";
             locationInput.value = profile?.location || "";
             document.getElementById("locationValue").textContent = locationInput.value || "Not added";
-            document.getElementById("profileAvatar").textContent = (nameInput.value.trim().charAt(0) || "?").toUpperCase();
             if (!locationInput.value) {
                 showStatus("Location was not added during registration. Select Edit Profile to add it before sending provider requests.");
             }
@@ -124,9 +134,8 @@
             nameInput.value = saved.displayName || displayName;
             locationInput.value = saved.location || location;
             document.getElementById("displayNameValue").textContent = nameInput.value;
-            document.getElementById("profileCardName").textContent = nameInput.value;
+            showIdentity();
             document.getElementById("locationValue").textContent = locationInput.value;
-            document.getElementById("profileAvatar").textContent = nameInput.value.trim().charAt(0).toUpperCase();
             const sidebarName = document.querySelector("#sidebar-container .sidebar-profile-info h3");
             const sidebarAvatar = document.querySelector("#sidebar-container .sidebar-profile .avatar");
             if (sidebarName) sidebarName.textContent = nameInput.value;

@@ -44,17 +44,12 @@
         document.getElementById("checkout-subtitle").textContent = `Review your ${plan.name} subscription before testing CliQ in JOD.`;
     }
 
-    function getCurrentPlan(subscriptions) {
-        const active = (subscriptions || []).find(item => String(item.status).toLowerCase() === "active");
-        const name = String(active?.planName || "").trim().toLowerCase();
-        return name.startsWith("professional") ? "professional" : name.startsWith("business") ? "business" : name === "free" ? "free" : null;
-    }
-
     async function loadBillingContext() {
         try {
-            const [provider, subscriptions] = await Promise.all([
+            const [provider, subscriptions, membership] = await Promise.all([
                 window.TEAMLY.request("/api/providers/me"),
-                window.TEAMLY.request("/api/subscriptions")
+                window.TEAMLY.request("/api/subscriptions"),
+                window.TEAMLY.request("/api/subscriptions/current")
             ]);
             subscriptionId = Math.max(0, ...subscriptions.map(item => item.id));
             const isCompany = String(provider?.providerType || "").toLowerCase() === "company";
@@ -67,7 +62,23 @@
                 return;
             }
             paintSelectedPlan();
-            if (getCurrentPlan(subscriptions) === selectedPlan) {
+            const current = membership.plan.toLowerCase();
+            const endsOn = membership.endsAt && new Date(membership.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Amman" });
+            const inform = message => {
+                feedback.textContent = message;
+                feedback.classList.add("is-info");
+                feedback.hidden = false;
+            };
+            if (current === "business" && selectedPlan === "professional") {
+                inform("Your Business plan is still active. You can choose Professional after it ends.");
+                return;
+            }
+            if (current === selectedPlan && membership.canRenew) {
+                inform(`This renewal adds one month after ${endsOn}.`);
+            } else if (current === "professional") {
+                if (selectedPlan === "business") inform("Business starts now and replaces your Professional plan.");
+            }
+            if (current === selectedPlan && !membership.canRenew) {
                 feedback.textContent = `The ${plan.name} plan is already active on this provider account. No payment is needed.`;
                 feedback.classList.add("is-info");
                 feedback.hidden = false;

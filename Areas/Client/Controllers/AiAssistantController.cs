@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TEAMLY.Web.Data;
 using TEAMLY.Web.Models;
+using TEAMLY.Web.Services;
 
 namespace TEAMLY.Web.Areas.Client.Controllers;
 
@@ -18,6 +19,7 @@ public sealed class AiAssistantController(
     UserManager<AppUser> users,
     IHttpClientFactory clients,
     IConfiguration configuration,
+    AssistantTools tools,
     ILogger<AiAssistantController> logger,
     IWebHostEnvironment environment) : ControllerBase
 {
@@ -97,8 +99,14 @@ public sealed class AiAssistantController(
                     content = $"You are TEAMLY AI for the TEAMLY event-services marketplace. Help with events and projects, service categories, providers, booking requests, schedules, budgets, payments, tracking, chat, and TEAMLY account features. A question in any language about an event, project, or TEAMLY is IN SCOPE; clearly unrelated questions are out of scope. For out-of-scope questions return JSON {{\"in_scope\":false,\"answer\":\"I can only help with TEAMLY and planning your event project. Please ask me about services, providers, bookings, budgets, or using TEAMLY.\",\"recommended_provider_ids\":[],\"project_summary\":{{\"project_type\":\"\",\"services\":[],\"project_details\":\"\",\"date\":\"\",\"location\":\"\",\"budget\":\"\"}}}}. For in-scope questions, answer in the user's language (Arabic or English). Be direct: no greeting or restating the question. Keep answers short, usually under 90 words with at most 3 short bullets, unless a provider comparison needs a table. Use Markdown **bold** sparingly. For Arabic, write natural Arabic and keep English product terms intact; do not alternate languages inside a sentence unless needed. Extract project_summary from the FULL conversation: project_type, services (choose exact labels from {serviceContext}; map Arabic/English synonyms), project_details (one concise sentence with event-specific requirements only), date, location, and budget. Use empty strings or an empty services array for unknown fields; never guess. Convert Arabic-Indic digits to normal digits in dates/budgets when helpful. Do not copy unrelated chat/preferences into project_details. Preserve prior stated facts unless the user corrects them. Current saved project facts: {JsonSerializer.Serialize(previousSummary)}. Return JSON fields in_scope, answer, recommended_provider_ids (integer array), and project_summary. Recommend providers only when the user asks for provider suggestions or a comparison. Choose only IDs from the verified provider data below; match the requested service first, then the user's stated budget, rating preference, and location. Prefer a price within budget and a strong rating with enough reviews. Never invent a provider, service, price, rating, review count, availability, or account data. If no suitable provider exists, return an empty ID array and say that no matching registered provider was found. Do not claim live availability. Ask only one short follow-up if an essential detail is missing. Verified active providers from TEAMLY database (this is the only source for provider recommendations): {providerContext}"
                 }
             };
+            // Signed-in clients can also ask the planner to act on their own projects.
+            var me = conversation is null ? null : new AssistantTools.Viewer(UserId, "Client",
+                userMessage.Content.Any(character => character is >= '\u0600' and <= '\u06FF'));
+            if (me is not null)
+                messages.Add(new { role = "system", content = AssistantTools.Rules("Client") + "\n" + await tools.Data(me, cancellationToken) });
             messages.AddRange(priorMessages.Select(x => (object)new { role = x.Role, content = StripProjectSummaryMetadata(x.Content) }));
 
+            var extraFields = me is null ? [] : AssistantTools.SchemaFields("Client");
             var responseSchema = new
             {
                 type = "object",
@@ -122,8 +130,8 @@ public sealed class AiAssistantController(
                         required = new[] { "project_type", "services", "project_details", "date", "location", "budget" },
                         additionalProperties = false
                     }
-                },
-                required = new[] { "in_scope", "answer", "recommended_provider_ids", "project_summary" },
+                }.Concat(extraFields).ToDictionary(field => field.Key, field => field.Value),
+                required = new[] { "in_scope", "answer", "recommended_provider_ids", "project_summary" }.Concat(extraFields.Keys).ToArray(),
                 additionalProperties = false
             };
 
@@ -135,7 +143,8 @@ public sealed class AiAssistantController(
                     format = responseSchema,
                     messages,
                     think = false,
-                    options = new { temperature = 0.1, num_predict = 1024 }
+                    keep_alive = "30m",
+                    options = new { temperature = 0.1, num_ctx = 16384, num_predict = 1536 }
                 }, cancellationToken);
             if (!response.IsSuccessStatusCode)
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "Ollama could not answer right now. Check that Ollama is running and the model is installed." });
@@ -170,6 +179,20 @@ public sealed class AiAssistantController(
 
             if (conversation is null) return Ok(new { answer, projectSummary });
 
+            AssistantTools.ActionCard? card = null;
+            AssistantTools.Figure? figure = null;
+            if (inScope && me is not null)
+            {
+                if (root.TryGetProperty("action", out var action) && action.ValueKind == JsonValueKind.Object
+                    && action.TryGetProperty("name", out var actionName) && actionName.GetString() is { } name && name != "none")
+                {
+                    (card, var problem) = await tools.Prepare(me, name, action.TryGetProperty("args", out var args) ? args : default, cancellationToken);
+                    if (problem is not null) answer = problem;
+                }
+                if (root.TryGetProperty("figure", out var chart) && chart.ValueKind == JsonValueKind.String)
+                    figure = await tools.Draw(me, chart.GetString(), cancellationToken);
+            }
+
             // Editing a prior user turn starts a new branch; discard its stale later context.
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             await db.AiMessages.Where(x => x.AiConversationId == id && x.Id > messageId).ExecuteDeleteAsync(cancellationToken);
@@ -183,7 +206,7 @@ public sealed class AiAssistantController(
             conversation.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return Ok(new { answer, messageId = assistantMessage.Id, projectSummary });
+            return Ok(new { answer, messageId = assistantMessage.Id, projectSummary, action = card, figure });
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {

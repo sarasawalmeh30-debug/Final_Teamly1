@@ -40,8 +40,13 @@
                 CompanyProvider: "/Provider/Dashboard/Index",
                 Client: "/Client/AiChat/Index"
             };
-            const requested = new URLSearchParams(location.search).get("returnTo");
-            const destination = roles.includes("Admin")
+            const requested = new URLSearchParams(location.search).get("returnTo") || "";
+            // Return only to a local page that this account can open.
+            const allowed = roles.includes("Admin") ? /^\/(admin|bookings)\//i
+                : roles.includes("Client") ? /^\/(client\/(?!account\/)|bookings\/)/i
+                : /^\/(provider|company|bookings)\/|^\/client\/(conversation|settings|meeting)\//i;
+            const canReturn = allowed.test(requested) && !requested.includes("\\");
+            const destination = canReturn ? requested : roles.includes("Admin")
                 ? destinations.Admin
                 : (safeReturnTargets.includes(requested) ? requested : (roles.map(role => destinations[role]).find(Boolean) || "/"));
             location.assign(destination);

@@ -1,6 +1,6 @@
 (() => {
     const assistantScript = document.createElement("script");
-    assistantScript.src = "/assistant/workspace-assistant.js?v=25";
+    assistantScript.src = "/assistant/workspace-assistant.js?v=27";
     document.head.append(assistantScript);
     const container = document.getElementById("admin-sidebar-container");
     if (!container) return;
@@ -100,7 +100,7 @@
         const currentPath = location.pathname;
         const pageKey = /^\/Admin\/Approvals(?:\/|$)/i.test(currentPath) ? "approvals" : /^\/Admin\/Important(?:\/|$)/i.test(currentPath) ? "important" : /^\/Bookings(?:\/|$)/i.test(currentPath)
             ? (new URLSearchParams(location.search).get("claims")==="true" ? "claims" : "delivery")
-            : /\/admin\/clients(?:\/index)?$/i.test(currentPath) || /\/clients\.html$/i.test(currentPath) ? "clients" : /\/admin\/providers(?:\/index)?$/i.test(currentPath) || /\/providers\.html$/i.test(currentPath) ? "providers" : /\/admin\/requests(?:\/index)?$/i.test(currentPath) || /\/requests\.html$/i.test(currentPath) ? "requests" : /\/admin\/projects(?:\/index)?$/i.test(currentPath) || /\/projects\.html$/i.test(currentPath) ? "projects" : /\/admin\/reviews(?:\/index)?$/i.test(currentPath) || /\/reviews\.html$/i.test(currentPath) ? "reviews" : /\/admin\/messages(?:\/index)?$/i.test(currentPath) || /\/messages\.html$/i.test(currentPath) ? "messages" : /\/admin\/financial(?:\/index)?$/i.test(currentPath) || /\/financial\.html$/i.test(currentPath) ? "payments" : /\/admin\/notifications(?:\/index)?$/i.test(currentPath) || /\/notifications\.html$/i.test(currentPath) ? "activity" : /\/admin\/services(?:\/index)?$/i.test(currentPath) || /\/services\.html$/i.test(currentPath) ? "services" : /\/settings\.html$/i.test(currentPath) ? "settings" : null;
+            : /\/admin\/clients(?:\/index)?$/i.test(currentPath) ? "clients" : /\/admin\/providers(?:\/index)?$/i.test(currentPath) ? "providers" : /\/admin\/requests(?:\/index)?$/i.test(currentPath) ? "requests" : /\/admin\/projects(?:\/index)?$/i.test(currentPath) ? "projects" : /\/admin\/reviews(?:\/index)?$/i.test(currentPath) ? "reviews" : /\/admin\/messages(?:\/index)?$/i.test(currentPath) ? "messages" : /\/admin\/financial(?:\/index)?$/i.test(currentPath) ? "payments" : /\/admin\/notifications(?:\/index)?$/i.test(currentPath) ? "activity" : /\/admin\/services(?:\/index)?$/i.test(currentPath) ? "services" : /\/client\/settings(?:\/index)?$/i.test(currentPath) ? "settings" : null;
         const fromHash = () => setActive(pageKey || normalizeKey((location.hash || "#overview").slice(1)));
         links.forEach(a => a.addEventListener("click", () => { close(); setActive(a.dataset.adminNav); }));
         window.addEventListener("hashchange", fromHash);

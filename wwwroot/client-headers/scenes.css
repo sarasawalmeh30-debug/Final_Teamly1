@@ -1,31 +1,44 @@
-.reviews-main .reviews-heading { --scene: url(reviews-banner.png); --zoom: 119%; }
-.notifications-main .notifications-heading { --scene: url(notifications-banner.png); --zoom: 119%; }
-.history > h1 { --scene: url(history-banner.png); --zoom: 119%; }
-.ai-main .chat-welcome { --scene: url(chat-banner.jpeg); --zoom: 117%; }
-.provider-main .page-header { --scene: url(providers-banner.jpeg); --zoom:124%; }
-.flow .tracking-intro { --scene: url(contracts-banner.jpeg); --zoom: 102%; }
-.payments-main .payments-header { --scene: url(payment-banner.jpeg); }
-.flow .dispatch-head { --scene: url(delivery-banner.jpeg); --zoom: 132%; }
-.tracking-main .tracking-heading { --scene: url(requests-banner.jpeg); }
+/* Client page headers. Every scene shares one canvas size, floor line and white ground,
+   so multiplying it onto the card keeps its shadows without a visible photo edge. */
+.reviews-main .reviews-heading { --scene: url(reviews-scene.webp); }
+.notifications-main .notifications-heading { --scene: url(notifications-scene.webp); }
+.history > h1 { --scene: url(history-scene.webp); }
+.ai-main .chat-welcome { --scene: url(chat-scene.webp); }
+.provider-main .page-header { --scene: url(providers-scene.webp); }
+.flow .tracking-intro { --scene: url(contracts-scene.webp); }
+.payments-main .payments-header { --scene: url(payment-scene.webp); }
+.flow .dispatch-head { --scene: url(delivery-scene.webp); }
+.tracking-main .tracking-heading { --scene: url(requests-scene.webp); }
 
 .flow .dispatch-head .dispatch-van { display: none; }
 body main:is(.ai-main,.provider-main,.flow,.payments-main,.tracking-main,.reviews-main,.notifications-main,.history,.client-profile-main,:where(.client-settings) .settings-layout)
 :is(.chat-welcome,.page-header,.tracking-intro,.payments-header,.tracking-heading,.reviews-heading,.notifications-heading,.history > h1,.client-profile-heading,.settings-heading) {
     position: relative;
+    isolation: isolate;
     box-sizing: border-box;
     display: flex;
     flex-flow: column nowrap;
     align-items: flex-start;
     justify-content: center;
     gap: 10px;
-    min-height: clamp(146px, 11.8vw, 204px);
-    padding: clamp(22px, 2.2vw, 36px) 38% clamp(22px, 2.2vw, 36px) clamp(24px, 3vw, 46px);
+    min-height: clamp(184px, 14.2vw, 236px);
+    padding: clamp(22px, 2vw, 32px) 40% clamp(22px, 2vw, 32px) clamp(28px, 3.2vw, 52px);
     margin-block: 0 22px;
     overflow: hidden;
-    background: linear-gradient(105deg, #ebf2e7, #f6f6f1 64%, #f4f4f0);
-    border: 1px solid #d8e2d5;
-    border-radius: 24px;
-    box-shadow: 0 4px 12px #263f2810;
+    background:
+        url(leaves.webp) 63% 0 / auto 76% no-repeat,
+        linear-gradient(100deg, #e0ecda 0%, #eef4e9 34%, #fbfbf6 66%, #fdfcf8 100%);
+    background-blend-mode: multiply, normal;
+    border: 1px solid #cfdcc9;
+    border-radius: 26px;
+    outline: 1px solid #bfa26966;
+    outline-offset: -9px;
+    box-shadow: 0 10px 28px #263f2814, 0 2px 5px #263f280d;
+}
+html[lang=ar] body main:is(.ai-main,.provider-main,.flow,.payments-main,.tracking-main,.reviews-main,.notifications-main,.history,.client-profile-main,:where(.client-settings) .settings-layout)
+:is(.chat-welcome,.page-header,.tracking-intro,.payments-header,.tracking-heading,.reviews-heading,.notifications-heading,.history > h1,.client-profile-heading,.settings-heading) {
+    background-image: url(leaves.webp), linear-gradient(260deg, #e0ecda 0%, #eef4e9 34%, #fbfbf6 66%, #fdfcf8 100%);
+    background-position: 37% 0, 0 0;
 }
 body .tracking-main .tracking-heading h1 {
     font:800 clamp(28px,3vw,43px)/1.12 "Segoe UI",sans-serif!important;
@@ -37,48 +50,48 @@ body main:is(.ai-main,.provider-main,.flow,.payments-main,.tracking-main,.review
     content: "";
     pointer-events: none;
     position: absolute;
+    z-index: -1;
     inset: 0 0 0 auto;
     height: 100%;
-    width: auto;
+    width: 40%;
+    max-width: 430px;
+    margin: 0;
     border-radius: 0;
-    aspect-ratio: 1.55;
-    max-width: 38%;
-    background: var(--scene) right center / auto var(--zoom,129%) no-repeat;
-    mask-image: linear-gradient(90deg, transparent, #000 32%);
+    background: var(--scene) right bottom / contain no-repeat;
+    mix-blend-mode: multiply;
 }
-@media (max-width: 1050px) {
-    .provider-layout main.provider-main header.page-header::after { --zoom: 115%; }
-}
+/* The leaves need a gap between the text and the scene. */
 @media (min-width: 761px) and (max-width: 1150px) {
-    body main.ai-main .chat-section .chat-welcome::after,
-    body main.payments-main .payments-header::after {
-        background-size:165% auto;
-        mask-image: radial-gradient(ellipse at right, #000 52%, transparent 76%);
-    }
+    body main:is(.ai-main,.provider-main,.flow,.payments-main,.tracking-main,.reviews-main,.notifications-main,.history,.client-profile-main,:where(.client-settings) .settings-layout)
+:is(.chat-welcome,.page-header,.tracking-intro,.payments-header,.tracking-heading,.reviews-heading,.notifications-heading,.history > h1,.client-profile-heading,.settings-heading) { background-size: 0 0, auto; }
 }
 @media (max-width: 760px) {
     body main:is(.ai-main,.provider-main,.flow,.payments-main,.tracking-main,.reviews-main,.notifications-main,.history,.client-profile-main,:where(.client-settings) .settings-layout)
 :is(.chat-welcome,.page-header,.tracking-intro,.payments-header,.tracking-heading,.reviews-heading,.notifications-heading,.history > h1,.client-profile-heading,.settings-heading) {
-        padding: 0 18px 20px;
+        padding: 0 24px 26px;
         min-height: 0;
-        border-radius: 19px;
+        border-radius: 21px;
+        background-size: auto 150px, auto;
+        background-position: 0 0, 0 0;
     }
     body main:is(.ai-main,.provider-main,.flow,.payments-main,.tracking-main,.reviews-main,.notifications-main,.history,.client-profile-main,:where(.client-settings) .settings-layout)
 :is(.chat-welcome,.page-header,.tracking-intro,.payments-header,.tracking-heading,.reviews-heading,.notifications-heading,.history > h1,.client-profile-heading,.settings-heading)::after {
         position: static;
         order: -2;
-        width: calc(100% + 36px);
+        width: 100%;
         max-width: none;
-        margin-inline: -18px;
-        aspect-ratio: auto;
         flex-shrink: 0;
-        height: clamp(140px,42vw,205px);
-        background-size: auto var(--zoom,125%);
-        background-position: calc(50% - clamp(69px, 20.6vw, 101px)) center;
-        mask-image: radial-gradient(ellipse closest-side, #000 84%, transparent 120%);
+        height: clamp(150px, 44vw, 215px);
+        margin-top: 12px;
+        background-position: center bottom;
     }
+    /* The contracts photo is cropped at its edges, so it fills the top corner here. */
     body main.flow.workspace .tracking-intro:not(.dispatch-head)::after {
-        background-position: right center;
-        mask-image: radial-gradient(ellipse 55% 85% at right center, #000 50%, transparent 99%);
+        width: calc(100% + 24px);
+        margin: 0 -24px 0 0;
+        background-position: right top;
+        mask-image: linear-gradient(#000 78%, transparent);
     }
+    html[lang=ar] body main:is(.ai-main,.provider-main,.flow,.payments-main,.tracking-main,.reviews-main,.notifications-main,.history,.client-profile-main,:where(.client-settings) .settings-layout)
+:is(.chat-welcome,.page-header,.tracking-intro,.payments-header,.tracking-heading,.reviews-heading,.notifications-heading,.history > h1,.client-profile-heading,.settings-heading) { background-position: 0 0, 0 0; }
 }

@@ -260,8 +260,7 @@ public sealed class AuthController(
     private async Task<IActionResult> SignedIn(AppUser user)
     {
         var profile = await db.ProviderProfiles.Where(p => p.UserId == user.Id)
-            .Select(p => new { p.ApprovalStatus, p.IsActive, HasPlan = p.Subscriptions.Any(s => s.Status == "Active" &&
-                (s.Price == 0 || s.RenewsAt == null || s.RenewsAt > DateTime.UtcNow)) }).SingleOrDefaultAsync();
+            .Select(p => new { p.ApprovalStatus, p.IsActive, HasPlan = p.Subscriptions.Any(s => s.Status == "Active") }).SingleOrDefaultAsync();
         if (profile is { ApprovalStatus: "Approved", IsActive: true })
             await AssistantWelcome.StartLogin(db, HttpContext.Session, user.Id);
         return Ok(new { user.Id, user.Email, user.DisplayName, roles = await users.GetRolesAsync(user),

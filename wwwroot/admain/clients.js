@@ -1,6 +1,6 @@
 (() => {
     "use strict";
-    document.body.style.visibility = "hidden"; window.TEAMLY.me().then(user => { if (!user.roles?.includes("Admin")) throw new Error("Admin access required."); document.body.style.visibility = ""; }).catch(() => location.replace("../login/login.html"));
+    document.body.style.visibility = "hidden"; window.TEAMLY.me().then(user => { if (!user.roles?.includes("Admin")) throw new Error("Admin access required."); document.body.style.visibility = ""; }).catch(() => location.replace("/Client/Account/Login"));
 
     const $ = (selector, root = document) => root.querySelector(selector);
     const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -129,7 +129,7 @@
     document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) closeModal(); });
     document.addEventListener("click", event => {
         const detail = event.target.closest("[data-client-details]");
-        if (detail) { const client = data.clients.find(item => item.id === detail.dataset.clientDetails); if (client) renderDetail(client); return; }
+        if (detail) { const client = data.clients.find(item => String(item.id) === detail.dataset.clientDetails); if (client) renderDetail(client); return; }
         const edit = event.target.closest("[data-client-edit]");
         if (edit) { const client = data.clients.find(item => item.id === edit.dataset.clientEdit); if (client) renderEdit(client); return; }
         if (event.target.closest("[data-client-modal-close]")) closeModal();

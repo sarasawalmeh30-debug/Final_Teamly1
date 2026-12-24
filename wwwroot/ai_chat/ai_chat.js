@@ -399,6 +399,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     function renderStoredMessage(item, index) {
         if (item.sender === "ai" && !item.text && item.projectSummary) return null;
         const message = document.createElement("div");
+        if (item.sender === "ai" && item.text === greeting) message.dataset.greeting = "true";
         message.className = "message " + (item.sender === "user" ? "user-message" : "ai-message");
         if (item.sender === "ai") {
             const avatar = document.createElement("div");
@@ -798,6 +799,16 @@ document.addEventListener("DOMContentLoaded", async function () {
     // 8. Send Message
     // ==================================
 
+    // Charts and action cards belong to the live reply. The saved chat keeps its text.
+    function attachCards(message, result) {
+        const content = message?.querySelector(".message-content");
+        if (!content || !window.TEAMLY_AI) return;
+        const arabic = /[\u0621-\u064a]/.test(result.answer);
+        if (result.figure) content.append(window.TEAMLY_AI.figure(result.figure, arabic));
+        if (result.action) content.append(window.TEAMLY_AI.action(result.action, arabic));
+        message.scrollIntoView({ block: "nearest" });
+    }
+
     async function requestReply(conversation, message) {
         if (!isLoggedIn) {
             const turns = conversation.messages.slice(-20).map(item => ({
@@ -854,7 +865,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 currentConversation.messages.push(assistantMessage);
                 applyProjectSummary(result.projectSummary);
                 currentConversation.project = JSON.parse(JSON.stringify(project));
-                renderStoredMessage(currentConversation.messages[currentConversation.messages.length - 1], currentConversation.messages.length - 1);
+                attachCards(renderStoredMessage(currentConversation.messages[currentConversation.messages.length - 1], currentConversation.messages.length - 1), result);
                 currentConversation.updatedAt = Date.now();
                 renderHistory();
             } catch (error) {
@@ -889,7 +900,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             applyProjectSummary(result.projectSummary);
             replyConversation.project = JSON.parse(JSON.stringify(project));
             replyConversation.updatedAt = Date.now();
-            renderStoredMessage(replyConversation.messages[replyConversation.messages.length - 1], replyConversation.messages.length - 1);
+            attachCards(renderStoredMessage(replyConversation.messages[replyConversation.messages.length - 1], replyConversation.messages.length - 1), result);
             renderHistory();
         } catch (error) {
             loading.querySelector("p").textContent = error.message || "Could not get an AI response. Check that Ollama is running.";

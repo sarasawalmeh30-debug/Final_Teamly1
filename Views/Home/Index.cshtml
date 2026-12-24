@@ -1,5 +1,11 @@
 @model string
 @{
     Layout = null;
+    var page = Model.Split("<!--home-stats-->");
 }
-@Html.Raw(Model)
+@Html.Raw(page[0])
+@if (page.Length > 1)
+{
+    <partial name="_Stats" model="ViewBag.Stats" />
+    @Html.Raw(page[1])
+}

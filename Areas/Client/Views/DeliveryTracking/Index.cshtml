@@ -150,11 +150,6 @@
 </div>
 <script src="/Tracking/delivery.js" defer asp-append-version="true"></script>
 <script>
-    document.querySelector(".delivery-list").addEventListener("click", event => {
-        const trigger = event.target.closest(".record-open");
-        if (trigger) document.getElementById(trigger.getAttribute("aria-controls")).showModal();
-        event.target.closest(".record-close")?.closest("dialog").close();
-    });
     function openLinkedTrip() {
         const popup = document.getElementById(location.hash.slice(1))?.querySelector(".record-popup");
         if (popup && !popup.open) popup.showModal();

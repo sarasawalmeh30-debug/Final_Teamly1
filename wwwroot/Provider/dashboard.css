@@ -139,3 +139,10 @@ body { min-width: 320px; min-height: 100vh; margin: 0; background: radial-gradie
     .welcome-wave { animation: none; }
 }
 .company-team-dashboard-link{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:11px 15px;border:1px solid #cfe0cc;border-radius:12px;background:linear-gradient(110deg,#f2f8f0,#fff);box-shadow:0 6px 16px rgba(53,94,59,.07);color:#355e3b;font-size:12px;font-weight:800;text-decoration:none;transition:transform .18s ease,box-shadow .18s ease}.company-team-dashboard-link:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(53,94,59,.13)}.company-team-dashboard-link i:first-child{display:grid;width:26px;height:26px;place-items:center;border-radius:8px;background:#e3f0e1}.company-team-dashboard-link i:last-child{margin-left:5px;font-size:10px}.company-team-dashboard-link[hidden]{display:none!important}
+
+/* Business plan insights */
+.insights-panel { margin-bottom: 17px; }
+.insights-panel dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0 0; }
+.insights-panel dl > div { padding: 14px 16px; border: 1px solid #e1eade; border-radius: 15px; background: #f7faf5; }
+.insights-panel dt { color: #53695b; font-size: 13px; line-height: 1.4; }
+.insights-panel dd { margin: 6px 0 0; color: #2f5437; font-size: 24px; font-weight: 750; }

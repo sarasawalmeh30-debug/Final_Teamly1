@@ -3,24 +3,6 @@
 // ========================================
 
 const params = new URLSearchParams(window.location.search);
-function fitProfileBesideSidebar() {
-    const page = document.querySelector(".profile-page");
-    const sidebar = document.getElementById("sidebar");
-    if (!page || !sidebar) return;
-
-    if (window.matchMedia("(max-width: 768px)").matches) {
-        ["box-sizing", "width", "max-width", "margin-left", "margin-right"].forEach(name => page.style.removeProperty(name));
-        return;
-    }
-
-    const sidebarWidth = Math.ceil(sidebar.getBoundingClientRect().width);
-    const leftSpace = sidebarWidth + 24;
-    page.style.setProperty("box-sizing", "border-box", "important");
-    page.style.setProperty("width", `min(1240px, calc(100% - ${leftSpace + 24}px))`, "important");
-    page.style.setProperty("max-width", "none", "important");
-    page.style.setProperty("margin-left", `${leftSpace}px`, "important");
-    page.style.setProperty("margin-right", "24px", "important");
-}
 
 async function initializeProfileSidebar() {
     try {
@@ -34,8 +16,6 @@ async function initializeProfileSidebar() {
         container.innerHTML = await response.text();
         container.hidden = false;
         window.initializeSidebar?.();
-        requestAnimationFrame(fitProfileBesideSidebar);
-        window.addEventListener("resize", fitProfileBesideSidebar);
     } catch {
         document.body.classList.add("profile-guest");
         document.body.classList.remove("profile-authenticated");
@@ -104,8 +84,8 @@ function displayProvider() {
     document.getElementById("provider-service").textContent =
         provider.service;
 
-    document.getElementById("provider-rating").textContent =
-        provider.rating;
+    const rating = Number(provider.rating) > 0 ? Number(provider.rating).toFixed(1) : provider.rating;
+    document.getElementById("provider-rating").textContent = rating;
 
     document.getElementById("provider-location").textContent =
         provider.location;
@@ -126,7 +106,7 @@ function displayProvider() {
         provider.location;
 
     document.getElementById("detail-rating").textContent =
-        `${provider.rating} / 5`;
+        Number(provider.rating) > 0 ? `${rating} / 5` : rating;
 
     document.getElementById("detail-price").textContent = rateText;
 
@@ -329,7 +309,9 @@ function bookingEnd() {
     return endDate.value && endTime.value ? endDate.value + "T" + endTime.value : "";
 }
 function endLabel() {
-    return endDate.value + " " + endTime.selectedOptions[0].text;
+    // Built from the value because the option text is translated in Arabic.
+    const [hour, minute] = endTime.value.split(":").map(Number);
+    return `${endDate.value} ${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
 }
 const offerField = document.getElementById("offer-select");
 function ammanStart() {
@@ -902,6 +884,7 @@ async function loadProviderProfile() {
     try {
         const data = await window.TEAMLY.request(`/api/providers/${providerId}`);
         Object.assign(provider, { id:data.id, pricingUnit:data.pricingUnit || "package", pricingQuantity:Number(data.pricingQuantity) || 1, name:data.name, service:data.service, rating:String(data.averageRating || "New"), location:data.location, price:`${data.startingPrice ?? "Price on request"} JOD`, description:data.description, bookedDays:[], bookedTimesByDay:{} });
+        document.getElementById("featured-badge").hidden = data.planTier !== 2;
         refreshPricingLabels();
         displayProvider();
         await loadOffers(providerId);

@@ -43,18 +43,22 @@ public sealed class CalendarController(TeamlyDbContext db) : Controller
         db.ProviderBusyTimes.Add(new() { ProviderProfileId = id, StartUtc = start, DurationHours = (int)(end-start).TotalHours });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        return Feedback("Your calendar has been updated.");
+        return Feedback(Updated);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Remove(int id)
     {
         await MyBlocks.Where(b => b.Id == id).ExecuteDeleteAsync();
-        return Feedback("Your calendar has been updated.");
+        return Feedback(Updated);
     }
 
+    private const string Updated = "Your calendar has been updated.";
     private IActionResult Feedback(string message)
     {
+        // The assistant sends the same form and needs the outcome instead of the page.
+        if (Request.Headers.Accept.ToString().Contains("application/json"))
+            return message == Updated ? Ok(new { message }) : Conflict(new { error = message });
         TempData["CalendarMessage"] = message;
         return RedirectToAction(nameof(Index));
     }

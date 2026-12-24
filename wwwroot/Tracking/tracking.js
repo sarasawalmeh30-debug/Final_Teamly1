@@ -208,6 +208,7 @@ function renderProvider() {
         Pending: "Pending Request",
         Rejected: "Rejected",
         Expired: "Expired",
+        Withdrawn: "Withdrawn",
         Accepted: "Accepted"
     };
 
@@ -215,6 +216,7 @@ function renderProvider() {
         Pending: "pending",
         Rejected: "rejected",
         Expired: "rejected",
+        Withdrawn: "rejected",
         Accepted: "accepted"
     };
 
@@ -253,6 +255,11 @@ function updateRemainingTime() {
 
     if (provider.status === "Rejected" || provider.status === "Expired") {
         getElement("timeRemaining").textContent = "Request rejected";
+        return;
+    }
+
+    if (provider.status === "Withdrawn") {
+        getElement("timeRemaining").textContent = "Request withdrawn";
         return;
     }
 
@@ -321,6 +328,15 @@ function renderTeamProcess() {
         getElement("confirmedText").textContent = "Not confirmed";
 
         getElement("projectStatus").textContent = provider.status === "Expired" ? "Request Expired" : "Request Rejected";
+        getElement("projectStatus").className = "status-badge rejected";
+    }
+
+    if (provider.status === "Withdrawn") {
+        waitingStep.classList.add("active");
+        waitingCircle.innerHTML = '<i class="fa fa-times"></i>';
+        getElement("waitingText").textContent = "Request withdrawn";
+        getElement("confirmedText").textContent = "Not confirmed";
+        getElement("projectStatus").textContent = "Cancelled";
         getElement("projectStatus").className = "status-badge rejected";
     }
 
@@ -443,6 +459,12 @@ function renderAlternativeProviders() {
         location.className = "alternative-location";
         location.textContent = provider.location || "Location not listed";
         info.append(name, service, location);
+        if (provider.planTier === 2) {
+            const featured = document.createElement("span");
+            featured.className = "featured-badge";
+            featured.textContent = "Featured";
+            name.after(featured);
+        }
         top.append(avatar, info, rating);
 
         const profileButton = document.createElement("button");
@@ -509,7 +531,7 @@ function mapRequest(r) {
     return { id:r.id, requestId:r.id, providerProfileId:r.providerProfileId, name, service:r.service, budget:r.providerBudget,
         rating:Number(r.providerRating)||0, location:r.providerLocation||project.location, price:Number(r.providerPrice)||0,
         bio:r.providerDescription||"", status:r.status, responseDeadline:r.responseDueAt?new Date(r.responseDueAt).getTime():0,
-        date:scheduled?scheduled.toLocaleDateString():"", time:scheduled?scheduled.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }):"",
+        date:scheduled?scheduled.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"", time:scheduled?scheduled.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }):"",
         timeRange:scheduled?scheduled.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", hour12: true }):"", initials:name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase() };
 }
 
@@ -525,7 +547,7 @@ async function loadTracking() {
         }
         const data = await window.TEAMLY.request(`/api/projects/${projectId}/tracking`);
         project = { ...data, id:data.id, name:data.name, type:data.serviceCategory, services:[data.serviceCategory],
-            date:data.eventDate?new Date(data.eventDate).toLocaleDateString():"", budget:Number(data.budget)||0, currency:"JOD",
+            date:data.eventDate?new Date(data.eventDate).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"", budget:Number(data.budget)||0, currency:"JOD",
             providers:(data.requests||[]).map(mapRequest) };
         const requestedId = Number(params.get("requestId"));
         restoredTrackingProviderId = requestedId || [...project.providers].sort(newestFirst)[0]?.id || null;

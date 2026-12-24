@@ -29,7 +29,7 @@ body:has(.tracking-intro){background:radial-gradient(ellipse at 90% 5%,#edf5e9,t
 .record-popup .delivery-route .proof{margin:10px 10px 0 0;object-fit:cover}
 @media(max-width:768px){
  body:has(.tracking-intro) #sidebar-container{width:0}
- .flow.workspace:has(.tracking-intro){margin-left:0;padding:68px 16px 24px}
+ .flow.workspace:has(.tracking-intro){margin-inline-start:0;padding:68px 16px 24px}
 }
 @container(max-width:700px){
  .tracking-guide ol{grid-template-columns:1fr;gap:10px}

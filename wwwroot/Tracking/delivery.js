@@ -1,5 +1,13 @@
 (() => {
     const table = document.querySelector(".delivery-list");
+    table.addEventListener("click", event => {
+        const trigger = event.target.closest(".record-open");
+        if (trigger) {
+            const dialog = trigger.closest("td").querySelector("dialog.record-popup");
+            if (dialog && !dialog.open) dialog.showModal();
+        }
+        event.target.closest(".record-close")?.closest("dialog")?.close();
+    });
     const filters = document.querySelectorAll(".dispatch-tabs button");
     let filter = "all";
     function render() {

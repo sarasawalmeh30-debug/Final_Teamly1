@@ -113,12 +113,13 @@ public sealed class ProjectsController(TeamlyDbContext db, UserManager<AppUser> 
     [Authorize(Roles = "Client")]
     public async Task<IActionResult> DeleteProject(int id)
     {
-        var p = await db.Projects.Include(x => x.Requests).SingleOrDefaultAsync(x => x.Id == id && x.ClientUserId == UserId);
-        if (p is null) return NotFound();
-        if (p.Status is ProjectStatus.InProgress or ProjectStatus.Completed || p.Requests.Any(x => x.Status == RequestStatus.Accepted))
-            return Conflict(new { error = "A project with accepted work cannot be deleted. Cancel it instead." });
-        p.Status = ProjectStatus.Cancelled; p.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync(); return NoContent();
+        try
+        {
+            await workflow.CancelAsync(UserId, id);
+            return NoContent();
+        }
+        catch (KeyNotFoundException) { return NotFound(); }
+        catch (InvalidOperationException e) { return Conflict(new { error = e.Message }); }
     }
 
     [HttpPost("/api/projects/{id:int}/complete")]
@@ -223,11 +224,17 @@ public sealed class ProjectsController(TeamlyDbContext db, UserManager<AppUser> 
     [Authorize(Roles = "Client,IndividualProvider,CompanyProvider,CompanyEmployee,Admin")]
     public async Task<IActionResult> Tracking(int id)
     {
+        // The owner and admins follow every request. A provider or its team only sees its own.
+        var seesAll = User.IsInRole("Admin") || await db.Projects.AnyAsync(p => p.Id == id && p.ClientUserId == UserId);
+        var ownProfileIds = seesAll ? [] : await db.ProviderProfiles
+            .Where(p => p.UserId == UserId || p.Employees.Any(e => e.UserId == UserId && e.IsActive))
+            .Select(p => p.Id).ToListAsync();
+        if (!seesAll && !await db.ProjectRequests.AnyAsync(r => r.ProjectId == id && ownProfileIds.Contains(r.ProviderProfileId)))
+            return NotFound();
         var project = await db.Projects.AsNoTracking().Where(p => p.Id == id).Select(p => new
         {
             p.Id, p.Name, p.Description, p.Location, p.ServiceCategory, p.Budget, p.EventDate, p.Status,
-            ClientUserId = p.ClientUserId,
-            Requests = p.Requests.OrderBy(r => r.CreatedAt).Select(r => new
+            Requests = p.Requests.Where(r => seesAll || ownProfileIds.Contains(r.ProviderProfileId)).OrderBy(r => r.CreatedAt).Select(r => new
             {
                 r.Id, r.ProviderProfileId, Provider = r.Provider.DisplayBusinessName, Service = r.Booking == null ? r.Provider.ServiceCategory : r.Booking.Offer.ServiceCategory.Name,
                 Snapshot = r.Booking == null ? null : r.Booking.Snapshot,
@@ -242,15 +249,6 @@ public sealed class ProjectsController(TeamlyDbContext db, UserManager<AppUser> 
             ConversationId = p.Conversations.Select(c => (int?)c.Id).FirstOrDefault()
         }).SingleOrDefaultAsync();
         if (project is null) return NotFound();
-        var isAllowed = User.IsInRole("Admin") || project.ClientUserId == UserId;
-        if (!isAllowed)
-        {
-            var requestedProvider = await db.ProjectRequests.AnyAsync(r => r.ProjectId == id && r.Provider.UserId == UserId);
-            var employeeCompanyIds = await db.CompanyEmployees.Where(e => e.UserId == UserId && e.IsActive)
-                .Select(e => e.CompanyProviderProfileId).ToListAsync();
-            var isCompanyMember = await db.ProjectRequests.AnyAsync(r => r.ProjectId == id && employeeCompanyIds.Contains(r.ProviderProfileId));
-            if (!requestedProvider && !isCompanyMember) return NotFound();
-        }
         return Ok(new
         {
             project.Id, project.Name, project.Description, project.Location, project.ServiceCategory, project.Budget,
@@ -318,15 +316,16 @@ public sealed class ProjectsController(TeamlyDbContext db, UserManager<AppUser> 
                 Rating = p.Reviews.Select(r => (double?)r.Rating).Average(), ReviewCount = p.Reviews.Count
             }).ToListAsync();
 
+        var tiers = await ProviderPlans.Tiers(db);
         var ranked = candidates.Select(p =>
         {
             var offer = p.Offers.FirstOrDefault(o => requested.Contains(o.Name, comparer));
             var service = p.HasOffers ? offer?.Name : Services(p.ServiceCategory).FirstOrDefault(s => requested.Contains(s, comparer));
             return new { p.Id, p.Name, p.ProviderType, Service = service, OfferId = offer?.Id,
-                p.Location, p.Description, p.StartingPrice, p.Rating, p.ReviewCount };
+                p.Location, p.Description, p.StartingPrice, p.Rating, p.ReviewCount, PlanTier = tiers.GetValueOrDefault(p.Id) };
         }).Where(p => p.Service != null)
           .OrderByDescending(p => p.Location.Contains(request.Location, StringComparison.OrdinalIgnoreCase))
-          .ThenByDescending(p => p.Rating ?? 0).ThenBy(p => p.Id).Take(9);
+          .ThenByDescending(p => p.PlanTier).ThenByDescending(p => p.Rating ?? 0).ThenBy(p => p.Id).Take(9);
         return Ok(ranked);
     }
 

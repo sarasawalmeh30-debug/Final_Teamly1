@@ -83,6 +83,8 @@ public class ProjectWorkflowService(TeamlyDbContext db)
             ?? throw new KeyNotFoundException("Request not found.");
         if (request.Status != RequestStatus.Pending)
             throw new InvalidOperationException("Only pending requests can be answered.");
+        if (accept && request.Project.Status is ProjectStatus.Completed or ProjectStatus.Cancelled)
+            throw new InvalidOperationException("The client closed this project, so the request can no longer be accepted.");
         if (accept && request.Provider.ProviderType == "Company")
         {
             var approvals = await db.CompanyRequestAssignments.Where(x => x.ProjectRequestId == request.Id).Select(x => x.Status).ToListAsync();
@@ -109,6 +111,13 @@ public class ProjectWorkflowService(TeamlyDbContext db)
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
             throw new InvalidOperationException("The response window expired; the client can choose another provider.");
+        }
+
+        if (accept)
+        {
+            var tier = await ProviderPlans.Tier(db, providerId);
+            if (ProviderPlans.MonthlyRequests(tier) is int limit && await ProviderPlans.AcceptedThisMonth(db, providerId) >= limit)
+                throw new InvalidOperationException($"You reached your {ProviderPlans.Name(tier)} plan limit for this month. Upgrade your plan to accept this request.");
         }
 
         var oldStatus = request.Status;
@@ -145,8 +154,8 @@ public class ProjectWorkflowService(TeamlyDbContext db)
                     conflict.History.Add(new RequestStatusHistory { PreviousStatus = RequestStatus.Pending,
                         NewStatus = RequestStatus.Rejected, Note = "The provider confirmed an overlapping booking." });
                     db.Notifications.Add(new Notification {
-                        UserId = conflict.Project.ClientUserId, Kind = "booking-conflict", Title = "الموعد أصبح محجوزًا",
-                        Body = $"تعذّر قبول طلبك لمشروع {conflict.Project.Name} لأن {request.Provider.DisplayBusinessName} أكّد حجزًا آخر في نفس الوقت. اختَر يومًا أو وقتًا آخر وأرسل طلبك من جديد."
+                        UserId = conflict.Project.ClientUserId, Kind = "booking-conflict", Title = "Time no longer available",
+                        Body = $"Your request for {conflict.Project.Name} could not be accepted because {request.Provider.DisplayBusinessName} confirmed another booking at the same time. Choose another day or time and send it again."
                     });
                 }
                 var ids = conflicts.Select(r => r.Id).ToArray();
@@ -182,6 +191,49 @@ public class ProjectWorkflowService(TeamlyDbContext db)
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return request;
+    }
+
+    public async Task CancelAsync(string clientId, int projectId)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        // Take the same locks as DecideAsync, so a provider cannot accept while the project closes.
+        var providerIds = await db.ProjectRequests.Where(r => r.ProjectId == projectId && r.Project.ClientUserId == clientId
+                && r.Status == RequestStatus.Pending)
+            .Select(r => r.ProviderProfileId).Distinct().OrderBy(id => id).ToListAsync();
+        foreach (var providerId in providerIds)
+            await db.LockProviderSchedule(providerId);
+        var project = await db.Projects.Include(p => p.Requests).ThenInclude(r => r.Provider)
+            .SingleOrDefaultAsync(p => p.Id == projectId && p.ClientUserId == clientId)
+            ?? throw new KeyNotFoundException("Project not found.");
+        if (project.Status is ProjectStatus.InProgress or ProjectStatus.Completed
+            || project.Requests.Any(r => r.Status == RequestStatus.Accepted))
+            throw new InvalidOperationException("A project with accepted work cannot be cancelled.");
+
+        var now = DateTime.UtcNow;
+        var pending = project.Requests.Where(r => r.Status == RequestStatus.Pending).ToList();
+        foreach (var request in pending)
+        {
+            request.Status = RequestStatus.Withdrawn;
+            request.History.Add(new RequestStatusHistory
+            {
+                ChangedByUserId = clientId, PreviousStatus = RequestStatus.Pending, NewStatus = RequestStatus.Withdrawn,
+                Note = "The client cancelled the project."
+            });
+            db.Notifications.Add(new Notification
+            {
+                UserId = request.Provider.UserId, Kind = "request-withdrawn", Title = "Client cancelled the project",
+                Body = $"The request for {project.Name} was withdrawn. No reply is needed.",
+                Link = $"/Provider/Requests/Index?requestId={request.Id}"
+            });
+        }
+        var requestIds = pending.Select(r => r.Id).ToArray();
+        if (requestIds.Length > 0)
+            await db.ProviderSlotReservations.Where(r => r.ProjectRequestId.HasValue && requestIds.Contains(r.ProjectRequestId.Value))
+                .ExecuteDeleteAsync();
+        project.Status = ProjectStatus.Cancelled;
+        project.UpdatedAt = now;
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     public async Task<int> ExpireDueRequestsAsync(CancellationToken cancellationToken = default)

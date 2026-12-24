@@ -62,7 +62,7 @@ else {<a href="/Bookings/Index">← All bookings</a>}
     @if(b.Payments.Any()){
         <details><summary>Payment records</summary>
         @foreach(var p in b.Payments.OrderByDescending(p=>p.Id)){
-            <p><strong>@p.PaymentType · @Money(p.Amount)</strong><small>@p.Method · @p.Status</small><small>@Stamp(p.CreatedAt) Amman</small></p>
+            <p><strong>@p.PaymentType · @Money(p.Amount)</strong><small>@p.Method · @(p.Status == "SimulatedCompleted" ? "Test payment completed" : p.Status)</small><small>@Stamp(p.CreatedAt) Amman</small></p>
         }</details>
     }
 </aside>

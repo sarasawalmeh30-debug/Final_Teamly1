@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
-    <link rel="stylesheet" href="dashboard.css?v=garden-1">
+    <link rel="stylesheet" href="dashboard.css?v=plans-1">
     <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script>
     <script src="/Provider/dashboard.js" asp-append-version="true" defer></script>
     <script src="/js/teamly-client.js"></script>
@@ -100,6 +100,11 @@
                         <ul class="profile-checklist" id="profileChecklist" aria-label="Profile setup checklist"></ul>
                         <a class="profile-link" href="/Provider/Profile/Index">Edit profile <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                     </article>
+                </section>
+
+                <section class="dashboard-panel insights-panel" id="insightsPanel" hidden>
+                    <div class="panel-heading"><div><span class="panel-kicker">BUSINESS PLAN</span><h2>Performance insights</h2></div></div>
+                    <dl id="insightsList"></dl>
                 </section>
 
                 <section class="dashboard-panel recent-panel">

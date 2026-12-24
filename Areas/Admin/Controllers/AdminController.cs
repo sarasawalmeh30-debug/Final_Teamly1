@@ -152,16 +152,20 @@ public sealed class AdminController(TeamlyDbContext db, UserManager<AppUser> use
         if (duplicate is not null && duplicate.Id != provider.UserId)
             return Conflict(new { error = "That email address is already assigned to another account." });
 
-        var previousUserName = provider.User.UserName;
-        var userNameResult = await users.SetUserNameAsync(provider.User, email);
-        if (!userNameResult.Succeeded)
-            return BadRequest(new { error = string.Join(" ", userNameResult.Errors.Select(x => x.Description)) });
-
-        var emailResult = await users.SetEmailAsync(provider.User, email);
-        if (!emailResult.Succeeded)
+        // Setting an email clears its confirmation, so leave an unchanged one alone.
+        if (!string.Equals(email, provider.User.Email, StringComparison.OrdinalIgnoreCase))
         {
-            await users.SetUserNameAsync(provider.User, previousUserName);
-            return BadRequest(new { error = string.Join(" ", emailResult.Errors.Select(x => x.Description)) });
+            var previousUserName = provider.User.UserName;
+            var userNameResult = await users.SetUserNameAsync(provider.User, email);
+            if (!userNameResult.Succeeded)
+                return BadRequest(new { error = string.Join(" ", userNameResult.Errors.Select(x => x.Description)) });
+
+            var emailResult = await users.SetEmailAsync(provider.User, email);
+            if (!emailResult.Succeeded)
+            {
+                await users.SetUserNameAsync(provider.User, previousUserName);
+                return BadRequest(new { error = string.Join(" ", emailResult.Errors.Select(x => x.Description)) });
+            }
         }
 
         provider.DisplayBusinessName = name;
@@ -184,15 +188,19 @@ public sealed class AdminController(TeamlyDbContext db, UserManager<AppUser> use
         if (duplicate is not null && duplicate.Id != client.Id)
             return Conflict(new { error = "That email address is already assigned to another account." });
 
-        var previousUserName = client.UserName;
-        var userNameResult = await users.SetUserNameAsync(client, email);
-        if (!userNameResult.Succeeded)
-            return BadRequest(new { error = string.Join(" ", userNameResult.Errors.Select(x => x.Description)) });
-        var emailResult = await users.SetEmailAsync(client, email);
-        if (!emailResult.Succeeded)
+        // Setting an email clears its confirmation, so leave an unchanged one alone.
+        if (!string.Equals(email, client.Email, StringComparison.OrdinalIgnoreCase))
         {
-            await users.SetUserNameAsync(client, previousUserName);
-            return BadRequest(new { error = string.Join(" ", emailResult.Errors.Select(x => x.Description)) });
+            var previousUserName = client.UserName;
+            var userNameResult = await users.SetUserNameAsync(client, email);
+            if (!userNameResult.Succeeded)
+                return BadRequest(new { error = string.Join(" ", userNameResult.Errors.Select(x => x.Description)) });
+            var emailResult = await users.SetEmailAsync(client, email);
+            if (!emailResult.Succeeded)
+            {
+                await users.SetUserNameAsync(client, previousUserName);
+                return BadRequest(new { error = string.Join(" ", emailResult.Errors.Select(x => x.Description)) });
+            }
         }
 
         client.DisplayName = d.DisplayName.Trim();

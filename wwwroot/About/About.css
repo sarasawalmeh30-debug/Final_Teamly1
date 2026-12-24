@@ -205,7 +205,7 @@
     position: relative;
     display: grid;
     min-width: 0;
-    min-height: 420px;
+    mix-blend-mode: multiply;
     place-items: center;
     overflow: hidden;
     border: 0;
@@ -243,33 +243,11 @@
     to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 
-.hero-hub-svg { position: relative; z-index: 1; display: block; width: min(100%, 580px); height: auto; overflow: visible; transform: scale(1.05); transform-origin: center; }
-.hub-planet { stroke: rgba(255, 255, 255, 0.82); stroke-width: 1.4; }
-.hub-planet-surface { opacity: 0.94; }
-.hub-planet-shade { mix-blend-mode: multiply; }
-.hub-planet-atmosphere { stroke: rgba(174, 207, 169, .52); stroke-width: 2; filter: drop-shadow(0 0 5px rgba(168, 205, 161, .45)); }
-.hub-center-logo { overflow: visible; transform-box: fill-box; transform-origin: center; animation: hub-center-breathe 4.2s ease-in-out infinite; }
-.hub-orbit-line { fill: none; stroke: #668D6A; stroke-width: 1.8; opacity: .5; }
-.orbit-line-outer { stroke: #91AE91; opacity: .58; animation: hub-ring-breathe 8s ease-in-out infinite; }
-.orbit-line-mid { stroke: #668D6A; opacity: .48; }
-.hub-orbit-front { fill: none; stroke: rgba(86, 132, 88, .78); stroke-width: 2.6; opacity: .92; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(53, 94, 59, .2)); }
-.orbit-line-mid-front { stroke: rgba(115, 157, 113, .84); stroke-width: 2.1; }
-.hub-brand-text { fill: #354B5E; font: 800 19px Arial, sans-serif; letter-spacing: 2px; }
-.hub-brand-subtitle { fill: #75889A; font: 700 7px Arial, sans-serif; letter-spacing: 1.6px; }
-.hub-card-label { fill: #526A7F; font: 800 9px Arial, sans-serif; letter-spacing: 1.6px; }
-.hub-project-mini { fill: #667D91; font: 800 7px Arial, sans-serif; letter-spacing: .8px; }
-.hub-orbiting { will-change: transform; }
-.hub-orbit-item { transform-box: fill-box; transform-origin: center; animation: hub-orbit-item-float 4.6s ease-in-out infinite; }
-.projects-orbit .hub-orbit-item { animation-delay: -1.7s; }
-.ideas-orbit .hub-orbit-item { animation-delay: -3.2s; }
-.hub-status-dot { transform-box: fill-box; transform-origin: center; animation: hub-status-pulse 3.2s ease-in-out infinite; }
-.idea-glow { transform-box: fill-box; transform-origin: center; animation: hub-idea-glow 4.8s ease-in-out infinite; }
-@keyframes hub-status-pulse { 0%, 100% { opacity: .72; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.1); } }
-@keyframes hub-idea-glow { 0%, 100% { opacity: .4; transform: scale(.96); } 50% { opacity: .72; transform: scale(1.05); } }
-@keyframes hub-center-breathe { 0%, 100% { transform: scale(1); opacity: .94; } 50% { transform: scale(1.04); opacity: 1; } }
-@keyframes hub-ring-breathe { 0%, 100% { opacity: .28; } 50% { opacity: .43; } }
-@keyframes hub-orbit-item-float { 0%, 100% { transform: translateY(0) rotate(-.5deg); } 50% { transform: translateY(-5px) rotate(.5deg); } }
-@media (prefers-reduced-motion: reduce) { .hub-status-dot, .idea-glow, .hub-center-logo, .orbit-line-outer, .hub-orbit-item { animation: none; } }
+.hero-garden {
+    display: block;
+    width: min(100%, 580px);
+    height: auto;
+}
 
 .art-orbit {
     position: absolute;
@@ -1278,7 +1256,6 @@
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .hero-art,
     .art-glass-card,
     .about-button-glass,
     .story-art-window,
@@ -1327,11 +1304,6 @@
         max-width: 620px;
         font-size: clamp(40px, 10vw, 58px);
         letter-spacing: -1.7px;
-    }
-
-    .hero-art {
-        min-height: 350px;
-        border-radius: 26px;
     }
 
     .story-grid {
@@ -1395,10 +1367,6 @@
 
     .about-actions .about-button {
         width: 100%;
-    }
-
-    .hero-art {
-        min-height: 300px;
     }
 
     .art-card-main {

@@ -524,3 +524,9 @@ dialog.request-detail {
     .request-detail footer {padding:12px}
     .request-detail footer > * {flex:auto;font-size:13px;padding:10px}
 }
+
+/* Monthly plan usage: calm until the limit is reached. */
+.free-request-alert:not(.is-full) { border-color: #d7e5d3; background: linear-gradient(110deg, #f1f7ef, #fbfdfa); color: #355e3b; }
+.free-request-alert:not(.is-full) a { color: #2b5034; }
+.free-request-alert:not(.is-full)::before { background: #dcebd8; content: "\2713"; }
+.decision-error a { color: inherit; font-weight: 750; text-decoration: underline; }

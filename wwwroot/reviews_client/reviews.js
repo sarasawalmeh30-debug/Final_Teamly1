@@ -143,7 +143,7 @@
 
     loadSidebar();
     window.TEAMLY.me().then(user => {
-        if (!user.roles?.includes("Client")) { location.replace("../login/login.html"); return; }
+        if (!user.roles?.includes("Client")) { location.replace("/Client/Account/Login"); return; }
         load();
-    }).catch(() => location.replace("../login/login.html"));
+    }).catch(() => location.replace("/Client/Account/Login"));
 })();

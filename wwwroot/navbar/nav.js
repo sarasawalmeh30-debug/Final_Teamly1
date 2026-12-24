@@ -43,22 +43,25 @@ function workspaceUrlFor(user, lastWorkspacePage = null) {
     if (typeof lastWorkspacePage === "string") {
         try {
             const lastUrl = new URL(lastWorkspacePage, window.location.origin);
-            const allowedRoots = roles.includes("admin") ? ["/admin/", "/admain/", "/settings/", "/needhelp/"]
-                : roles.some(role => ["individualprovider", "companyprovider", "companyemployee"].includes(role))
-                    ? ["/provider/", "/company/", "/chat_butween_them/", "/settings/", "/zoom/"]
+            const allowedRoots = roles.includes("admin") ? ["/admin/", "/admain/", "/bookings", "/client/settings/", "/settings/", "/needhelp/"]
+                : roles.some(role => ["individualprovider", "companyprovider"].includes(role))
+                    ? ["/provider/", "/company/", "/bookings", "/client/conversation/", "/client/settings/", "/chat_butween_them/", "/settings/", "/zoom/"]
                     : roles.includes("client")
                         ? ["/client/", "/select_provider/", "/show_profie_from_client/", "/account_profile/", "/tracking/", "/chat_butween_them/", "/payment_client/", "/ai_chat/", "/settings/", "/needhelp/", "/zoom/"]
                         : [];
-            if (lastUrl.origin === window.location.origin && allowedRoots.some(root => lastUrl.pathname.toLowerCase().startsWith(root))) {
+            const lastPath = lastUrl.pathname.toLowerCase();
+            const resumable = !/^\/(client\/(help|account)|needhelp)\//.test(lastPath) && lastPath !== window.location.pathname.toLowerCase();
+            if (resumable && lastUrl.origin === window.location.origin && allowedRoots.some(root => lastPath.startsWith(root))) {
                 return lastUrl.href;
             }
         } catch { /* Fall back to the role's workspace landing page. */ }
     }
     if (roles.includes("admin")) return new URL("/Admin/Dashboard/Index", window.location.origin).href;
-    if (roles.some(role => ["individualprovider", "companyprovider", "companyemployee"].includes(role))) {
+    if (roles.some(role => ["individualprovider", "companyprovider"].includes(role))) {
         return new URL("/Provider/Dashboard/Index", window.location.origin).href;
     }
     if (roles.includes("client")) return new URL("/Client/AiChat/Index", window.location.origin).href;
+    // Company employees reply from their email invitation and have no workspace.
     return homeUrl;
 }
 const syncAccountActions = () => window.TEAMLY.me().then(user => ({ user, signedIn: true })).catch(() => ({ user: null, signedIn: false }));
@@ -119,8 +122,8 @@ accountActions.forEach(action => action.addEventListener("click", async event =>
 
 // Mark the section/page this shared navigation points to when the page opens.
 const currentUrl = new URL(window.location.href);
-const isHomePage = currentUrl.pathname.toLowerCase().endsWith("/home_page/home.html");
-const isAboutPage = currentUrl.pathname.toLowerCase().endsWith("/about/about.html");
+const isHomePage = currentUrl.pathname === "/";
+const isAboutPage = currentUrl.pathname.toLowerCase() === "/about/index";
 navItems.forEach((link) => {
     const targetUrl = new URL(link.href, window.location.href);
     const samePage = targetUrl.pathname.toLowerCase() === currentUrl.pathname.toLowerCase();

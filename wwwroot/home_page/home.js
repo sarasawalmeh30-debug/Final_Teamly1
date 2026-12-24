@@ -9,12 +9,13 @@ async function initServiceCarousel() {
     const originals = [...carousel.querySelectorAll(".carousel-card")];
     try {
         const services = await window.TEAMLY.request("/api/services");
-        const existing = new Map(originals.map((card,i)=>[card.querySelector("h3").textContent.trim(),i]));
+        const existing = new Map(originals.map((card,i)=>[card.dataset.service,i]));
         services.sort((a,b)=>(existing.get(a.name) ?? Infinity)-(existing.get(b.name) ?? Infinity));
         const items = services.map((service,i)=>{
             const original = originals[existing.get(service.name)];
             const card = (original || originals[0]).cloneNode(true);
             card.dataset.index = i;
+            card.dataset.service = service.name; // The visible name is translated in Arabic.
             const image = card.querySelector("img");
             image.src = service.imageUrl || original?.querySelector("img").src || "/img/Halls.jpeg";
             image.alt = service.name;
@@ -111,13 +112,13 @@ async function initServiceCarousel() {
                 return;
             }
     
-            const service = card.querySelector('h3')?.textContent.trim();
+            const service = card.dataset.service;
             if (!service) return;
             window.location.href = `/Client/Marketplace/Index?service=${encodeURIComponent(service)}`;
         });
         card.setAttribute('role', 'link');
         card.setAttribute('tabindex', '0');
-        card.setAttribute('aria-label', `Browse ${card.querySelector('h3')?.textContent.trim()} providers`);
+        card.setAttribute('aria-label', `Browse ${card.dataset.service} providers`);
         card.addEventListener('keydown', event => {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();

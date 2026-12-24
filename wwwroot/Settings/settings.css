@@ -1,6 +1,9 @@
 @import url("../client-headers/scenes.css");
 .teamly-settings { min-height: 100vh; background: radial-gradient(ellipse at 12% 0%, rgba(168,201,165,.20), transparent 38%), var(--bg); }
 .settings-layout { min-height: 100vh; }
+.public-policy :is(.settings-back,.settings-heading,.back-to-settings) { display:none !important; }
+.public-policy .settings-content { width:min(1040px,92%); padding:32px 0 48px; }
+.public-policy .policy-content { text-align:start; overflow-wrap:anywhere; }
 .settings-back,.back-to-settings { display: inline-flex; align-items: center; gap: 9px; color: var(--primary-deep); font-weight: 700; }
 .settings-back { width: fit-content; margin-bottom: 27px; gap: 7px; color: #68766b; font-size: 13px; font-weight: 500; text-decoration: none; transition: color .18s ease, transform .18s ease; }
 .settings-back:hover { color: var(--primary-deep); transform: translateX(-2px); }
@@ -289,7 +292,7 @@ body.client-settings .settings-content {
     margin-right: auto;
     margin-left: 36px;
 }
-body.client-settings .settings-layout { margin-left: 260px; }
+body.client-settings .settings-layout { margin-inline-start: 260px; }
 body.admin-settings .settings-workspace {
     display: grid;
     min-height: 100vh;
@@ -312,7 +315,7 @@ body.admin-settings .settings-content {
     body.admin-settings .settings-content { width: calc(100% - 36px); margin-right: auto; margin-left: auto; }
 }
 @media (max-width: 768px) {
-    body.client-settings .settings-layout { margin-left: 0; }
+    body.client-settings .settings-layout { margin-inline-start: 0; }
     body.client-settings .settings-content { width: calc(100% - 36px); margin-right: auto; margin-left: auto; padding-top: 76px; }
 }
 
@@ -326,7 +329,7 @@ body.client-settings .settings-content {
     container-type:inline-size;
 }
 .client-settings .settings-back {margin-bottom:14px;color:#426645}
-.client-settings .settings-heading {--scene:url("../client-headers/settings-banner.png");--zoom:121%}
+.client-settings .settings-heading {--scene:url("../client-headers/settings-scene.webp")}
 .client-settings .settings-heading::after {margin:0}
 .client-settings .settings-heading .settings-eyebrow {display:none}
 .client-settings .settings-heading h1 {

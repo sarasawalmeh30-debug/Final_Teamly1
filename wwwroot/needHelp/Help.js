@@ -157,7 +157,7 @@ form.addEventListener("submit", async (event) => {
 
 // The real support chat will need to be connected to a chat page/service.
 document.getElementById("support-chat-btn").addEventListener("click", () => {
-    alert("Your support chat will be available once a Teamly support specialist connects with you.");
+    window.TEAMLY.showNotice("Your support chat will be available once a Teamly support specialist connects with you.");
 });
 
 });

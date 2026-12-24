@@ -2,8 +2,8 @@
 const loginForm = document.getElementById("loginForm");
 const loginMessage = document.getElementById("loginMessage");
 const loginReturnTo = new URLSearchParams(window.location.search).get("returnTo");
-if (["../select_provider/select_provider.html", "../Show_Profie_from_client/Profile.html?resumeSelection=1"].includes(loginReturnTo)) {
-    document.querySelectorAll('.signup-link a[href="../choose_account/choose_account.html"]').forEach(link => {
+if (["/Client/Marketplace/Index", "/Client/ProviderProfile/Index?resumeSelection=1"].includes(loginReturnTo)) {
+    document.querySelectorAll('.signup-link a[href="/Client/Account/ChooseAccount"]').forEach(link => {
         const target = new URL(link.getAttribute("href"), window.location.href);
         target.searchParams.set("returnTo", loginReturnTo);
         link.href = target.pathname + target.search;
