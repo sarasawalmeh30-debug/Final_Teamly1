@@ -222,3 +222,8 @@
 .admin-main .status-grid > .stat b { color: #26382b; font-variant-numeric: tabular-nums; }
 .admin-main .status-grid > .stat span { color: #617064; }
 .admin-main .status-grid > .stat:hover { transform: translateY(-2px); box-shadow: 0 12px 22px color-mix(in srgb, var(--stat-accent) 13%, transparent); }
+
+/* Buttons that submit a form sit in the row like any other button. */
+.admin-main form[data-quiet],
+.project-modal form[data-quiet],
+.notification-controls form { display: contents; }

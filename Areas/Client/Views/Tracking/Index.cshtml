@@ -1,5 +1,13 @@
+@model TrackingViewModel
 @{
     Layout = null;
+    var provider = Model.Provider;
+    var steps = Model.Steps;
+    var name = provider?.Name ?? "No provider selected";
+    var service = provider?.Service ?? "Not selected";
+    var initials = provider is null ? "--" : Show.Initials(provider.Name);
+    var rating = provider is null ? "--" : Show.Rating(provider.Rating);
+    var when = provider?.ScheduledFor is { } slot ? $"{Show.Day(slot)} at {Show.Time(slot)}" : Model.EventDate is { } day ? Show.Day(day) : "Not set";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -18,7 +26,7 @@
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 
     <!-- Tracking CSS -->
-    <link rel="stylesheet" href="tracking.css?v=reject1">
+    <link rel="stylesheet" href="/Tracking/tracking.css" asp-append-version="true">
     <link rel="stylesheet" href="../sidebar_client/sidbar.css">
 <script src="/js/teamly-client.js" asp-append-version="true"></script></head>
 
@@ -30,11 +38,10 @@
     <div id="sidebar-container"></div>
 
     <!-- Main Page -->
-    <main class="tracking-main">
+    <main class="tracking-main" id="tracking">
 
         <!-- Page Heading -->
         <header class="tracking-heading">
-    <base href="/Tracking/">
 
             <div>
                 <h1>Request Tracking</h1>
@@ -48,11 +55,21 @@
                 <summary aria-label="Choose a provider to track">
                     <span class="picker-copy">
                         <small>Tracking provider</small>
-                        <strong id="pickerName">Choose a provider</strong>
+                        <strong id="pickerName">@(provider is null ? "Choose a provider" : $"{provider.Name} · #{Model.ProjectId}")</strong>
                     </span>
-                    <span id="pickerStatus" hidden></span>
+                    <span id="pickerStatus" data-state="@provider?.Status" hidden="@(provider is null)">@provider?.Status</span>
                 </summary>
-                <nav id="requestOptions" aria-label="Requests by project"></nav>
+                <nav id="requestOptions" aria-label="Requests by project">
+                    @foreach (var group in Model.Projects)
+                    {
+                        <h4>#@group.Id · @group.Name</h4>
+                        @foreach (var request in group.Requests)
+                        {
+                            <a asp-action="Index" asp-route-projectId="@group.Id" asp-route-requestId="@request.Id" aria-current="@(request.Id == provider?.Id ? "page" : null)"><span class="picker-copy"><strong>@request.Provider</strong><small>@request.Service</small></span><span class="picker-pill" data-state="@request.Status">@request.Status</span></a>
+                        }
+                    }
+                    @if (Model.Projects.Count == 0) { <text>No requests yet.</text> }
+                </nav>
             </details>
         </div>
 
@@ -70,17 +87,15 @@
                         <div>
                             <span class="section-label">PROJECT NAME</span>
 
-                            <h2 id="projectName" dir="auto"></h2>
+                            <h2 id="projectName" dir="auto">@Model.Name</h2>
 
                             <p class="project-id">
                                 Project ID:
-                                <strong id="projectId">TML-2026-014</strong>
+                                <strong id="projectId">@Model.ProjectId</strong>
                             </p>
                         </div>
 
-                        <span class="status-badge" id="projectStatus">
-                            In Progress
-                        </span>
+                        <span class="status-badge @TrackingViewModel.Badge(provider?.Status)" id="projectStatus">@steps.Project</span>
 
                     </div>
 
@@ -93,7 +108,7 @@
 
                             <div>
                                 <span>Location</span>
-                                <strong id="projectLocation">Amman, Jordan</strong>
+                                <strong id="projectLocation">@Model.Location</strong>
                             </div>
                         </div>
 
@@ -102,7 +117,7 @@
 
                             <div>
                                 <span>Provider budget</span>
-                                <strong id="projectBudget" aria-live="polite">—</strong>
+                                <strong id="projectBudget">@(provider?.Budget is { } budget ? Show.Number(budget) + " JOD" : "Not set")</strong>
                             </div>
                         </div>
 
@@ -111,7 +126,7 @@
 
                             <div>
                                 <span>Selected Team</span>
-                                <strong id="projectTeamCount">1 Provider</strong>
+                                <strong id="projectTeamCount">@Model.Team @(Model.Team == 1 ? "Provider" : "Providers")</strong>
                             </div>
                         </div>
 
@@ -123,7 +138,7 @@
 
                         <h3>Team Process</h3>
 
-                        <div class="process-line" id="processLine">
+                        <div class="process-line @(provider?.Status == RequestStatus.Accepted ? "is-confirmed" : "")" id="processLine">
 
                             <div class="process-step completed">
 
@@ -137,26 +152,27 @@
                             </div>
 
 
-                            <div class="process-step active" id="waitingStep">
+                            <div class="process-step @(provider is null || provider.Status == RequestStatus.Accepted ? "" : "active")" id="waitingStep">
 
                                 <div class="step-circle" id="waitingCircle">
-                                    2
+                                    @if (provider is null || provider.Status == RequestStatus.Pending) { <text>2</text> }
+                                    else { <i class="fa @(provider.Status == RequestStatus.Accepted ? "fa-check" : "fa-times")"></i> }
                                 </div>
 
                                 <h4>Waiting</h4>
-                                <p id="waitingText">Awaiting reply</p>
+                                <p id="waitingText">@steps.Waiting</p>
 
                             </div>
 
 
-                            <div class="process-step" id="confirmedStep">
+                            <div class="process-step @(provider?.Status == RequestStatus.Accepted ? "confirmed" : "")" id="confirmedStep">
 
                                 <div class="step-circle" id="confirmedCircle">
                                     <i class="fa fa-check"></i>
                                 </div>
 
                                 <h4>Confirmed</h4>
-                                <p id="confirmedText">Not confirmed</p>
+                                <p id="confirmedText">@steps.Confirmed</p>
 
                             </div>
 
@@ -177,29 +193,25 @@
                             <p>Provider request information</p>
                         </div>
 
-                        <span class="status-badge pending" id="providerStatus">
-                            Pending Request
-                        </span>
+                        <span class="status-badge @TrackingViewModel.Badge(provider?.Status)" id="providerStatus">@(provider is null ? "No Request" : provider.Status == RequestStatus.Pending ? "Pending Request" : provider.Status.ToString())</span>
 
                     </div>
 
 
                     <div class="provider-information">
 
-                        <div class="provider-avatar" id="providerAvatar">
-                            JD
-                        </div>
+                        <div class="provider-avatar" id="providerAvatar">@initials</div>
 
                         <div class="provider-details">
 
-                            <h3 id="providerName">Jordan Doe</h3>
+                            <h3 id="providerName">@name</h3>
 
-                            <p id="providerService">Photographer</p>
+                            <p id="providerService">@service</p>
 
                             <div class="provider-rating">
                                 <i class="fa fa-star"></i>
 
-                                <span id="providerRating">4.8</span>
+                                <span id="providerRating">@rating</span>
 
                                 <span class="rating-label">Rating</span>
                             </div>
@@ -210,7 +222,7 @@
 
 
                     <!-- Timer -->
-                    <div class="request-timer" id="requestTimerBox">
+                    <div class="request-timer" id="requestTimerBox" hidden="@(provider?.Status != RequestStatus.Pending)">
 
                         <div class="timer-icon">
                             <i class="fa fa-clock-o"></i>
@@ -221,7 +233,7 @@
 
                             <p>
                                 Time remaining:
-                                <strong id="timeRemaining">23h 18m</strong>
+                                <strong id="timeRemaining">@Model.TimeLeft</strong>
                             </p>
                         </div>
 
@@ -229,7 +241,7 @@
 
 
                     <!-- PENDING STATE -->
-                    <div class="state-panel pending-panel" id="pendingPanel">
+                    <div class="state-panel pending-panel" id="pendingPanel" hidden="@(provider is not null && provider.Status != RequestStatus.Pending)">
 
                         <div class="state-heading">
                             <i class="fa fa-info-circle"></i>
@@ -237,9 +249,7 @@
                             <h3>What Happens Next?</h3>
                         </div>
 
-                        <p>
-                            Follow each provider’s response here. If a request is declined or expires, you can choose another provider.
-                        </p>
+                        <p>@(provider is null ? "Choose a provider to send a new request." : "Follow each provider’s response here. If a request is declined or expires, you can choose another provider.")</p>
 
                     </div>
 
@@ -247,12 +257,16 @@
                     <!-- REJECTED STATE -->
                     <div class="state-panel alternatives-panel"
                          id="alternativesPanel"
-                         hidden>
+                         hidden="@(!Model.Declined)">
 
-                        <div class="rejection-reason" id="rejectionReason" hidden>
+                        @if (!string.IsNullOrWhiteSpace(provider?.RejectionReason))
+                        {
+                        <div class="rejection-reason" id="rejectionReason">
                             <i class="fa fa-commenting-o" aria-hidden="true"></i>
-                            <div><strong>Reason for rejection</strong><p dir="auto"></p></div>
+                            @* Only TEAMLY's own note is translated. A provider's words stay as written. *@
+                            <div><strong>Reason for rejection</strong><p dir="auto" translate="@(provider.RejectionReason == "The provider confirmed an overlapping booking." ? "yes" : "no")">@provider.RejectionReason</p></div>
                         </div>
+                        }
 
                         <div class="state-heading">
                             <i class="fa fa-lightbulb-o"></i>
@@ -260,29 +274,49 @@
                             <h3>Suggested providers for you</h3>
                         </div>
 
-                        <p class="state-description" id="alternativesDescription">
-                            Here are matched photography providers based on
-                            your project. Choose the provider that works
-                            best for you.
-                        </p>
+                        <p class="state-description" id="alternativesDescription">Explore matching services and check availability.</p>
 
                         <div id="alternativeProviders" class="alternative-list">
-                            <!-- Alternative providers added by JavaScript -->
+                            @foreach (var other in Model.Alternatives)
+                            {
+                                <article class="alternative-provider @(Model.Picked?.ProviderProfileId == other.Id ? "selected" : "")">
+                                    <div class="alternative-top">
+                                        <div class="provider-avatar small-avatar">@Show.Initials(other.Name)</div>
+                                        <div class="alternative-info">
+                                            <h4>@other.Name</h4>
+                                            @if (other.PlanTier == 2) { <span class="featured-badge">Featured</span> }
+                                            <p>@other.Service</p>
+                                            <small class="alternative-location">@(string.IsNullOrWhiteSpace(other.Location) ? "Location not listed" : other.Location)</small>
+                                        </div>
+                                        <div class="alternative-rating @(other.Rating > 0 ? "" : "unrated")" aria-label="@(other.Rating > 0 ? $"Rating {Show.Rating(other.Rating)} out of 5" : "No reviews yet")">@(other.Rating > 0 ? "★ " + Show.Rating(other.Rating) : "New")</div>
+                                    </div>
+                                    <a class="profile-btn" asp-controller="ProviderProfile" asp-action="Index" asp-route-providerId="@other.Id" asp-route-offerId="@other.OfferId"
+                                       asp-route-returnTo="tracking" asp-route-projectId="@Model.ProjectId" asp-route-requestId="@provider!.Id" aria-label="View Profile — @other.Name">View Profile</a>
+                                </article>
+                            }
+                            @if (Model.Alternatives.Count == 0)
+                            {
+                                <p class="no-alternatives">There are no alternative providers for this service right now.</p>
+                            }
                         </div>
 
-                        <button type="button"
-                                class="send-request-btn"
-                                id="sendRequestBtn"
-                                disabled>
+                        <form asp-action="Send" method="post">
+                            <input type="hidden" name="projectId" value="@Model.ProjectId">
+                            <input type="hidden" name="requestId" value="@provider?.Id">
+                            <button type="submit"
+                                    class="send-request-btn"
+                                    id="sendRequestBtn"
+                                    disabled="@(Model.Picked is null)">
 
-                            <i class="fa fa-paper-plane"></i>
-                            Send Request
+                                <i class="fa fa-paper-plane"></i>
+                                Send Request
 
-                        </button>
+                            </button>
+                        </form>
 
                         <p class="selection-message"
                            id="selectionMessage"
-                           aria-live="polite"></p>
+                           aria-live="polite">@(Model.Picked is { } pick ? $"{pick.Provider.DisplayBusinessName} selected for {Show.IsoDay(pick.ScheduledFor)} at {Show.Time(pick.ScheduledFor)}. Click Send Request to send the request." : "")</p>
 
                     </div>
 
@@ -290,7 +324,7 @@
                     <!-- ACCEPTED STATE -->
                     <div class="state-panel connect-panel"
                          id="connectPanel"
-                         hidden>
+                         hidden="@(provider?.Status != RequestStatus.Accepted)">
 
                         <div class="connect-icon">
                             <i class="fa fa-check"></i>
@@ -303,12 +337,12 @@
                             <p>
                                 Open your project chat and start communication
                                 with
-                                <strong id="acceptedProviderName">Jordan Doe</strong>.
+                                <strong id="acceptedProviderName">@name</strong>.
                             </p>
 
                         </div>
 
-                        <a href="/Client/Conversation/Index"
+                        <a asp-controller="Conversation" asp-action="Index" asp-route-conversation="@Model.ConversationId" asp-route-projectId="@Model.ProjectId"
                            class="open-chat-btn"
                            id="openChatBtn">
 
@@ -347,11 +381,11 @@
 
                         <div>
                             <span>Providers Selected</span>
-                            <strong id="selectedCount">1 of 1</strong>
+                            <strong id="selectedCount">@Model.Team of @Model.Team</strong>
                         </div>
 
                         <div class="progress-bar">
-                            <div id="teamProgress"></div>
+                            <div id="teamProgress" style="width:@(Model.Team > 0 ? "100%" : "0%")"></div>
                         </div>
 
                     </div>
@@ -360,19 +394,17 @@
                     <div class="team-provider">
 
                         <div class="provider-avatar small-avatar"
-                             id="sideProviderAvatar">
-                            JD
-                        </div>
+                             id="sideProviderAvatar">@initials</div>
 
                         <div class="side-provider-details">
 
-                            <h4 id="sideProviderName">Jordan Doe</h4>
+                            <h4 id="sideProviderName">@name</h4>
 
-                            <p id="sideProviderService">Photographer</p>
+                            <p id="sideProviderService">@service</p>
 
                             <div class="side-rating">
                                 <i class="fa fa-star"></i>
-                                <span id="sideProviderRating">4.8</span>
+                                <span id="sideProviderRating">@rating</span>
                             </div>
 
                         </div>
@@ -384,10 +416,7 @@
 
                         <span>Request Status</span>
 
-                        <span class="status-badge pending"
-                              id="sideProviderStatus">
-                            Pending
-                        </span>
+                        <span class="status-badge @TrackingViewModel.Badge(provider?.Status)" id="sideProviderStatus">@(provider?.Status.ToString() ?? "No Request")</span>
 
                     </div>
 
@@ -412,17 +441,17 @@
 
                     <div class="detail-item">
                         <span>Services Needed</span>
-                        <strong id="detailServices">Photography</strong>
+                        <strong id="detailServices">@(provider?.Service ?? (Model.Service.Length > 0 ? Model.Service : "Not selected"))</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Project Date</span>
-                        <strong id="detailDate">Not set</strong>
+                        <strong id="detailDate">@when</strong>
                     </div>
 
                     <div class="detail-item">
                         <span>Location</span>
-                        <strong id="detailLocation">Amman, Jordan</strong>
+                        <strong id="detailLocation">@Model.Location</strong>
                     </div>
 
                 </div>
@@ -434,7 +463,7 @@
 
         <p class="tracking-message"
            id="trackingMessage"
-           aria-live="polite"></p>
+           aria-live="polite">@(Model.Message ?? (Model.Picked is { } chosen ? $"{chosen.Provider.DisplayBusinessName} selected. Click Send Request to submit it." : ""))</p>
 
     </main>
 
@@ -442,33 +471,8 @@
 
 
 
-<!-- Provider Profile Modal -->
-<div class="profile-modal"
-     id="profileModal"
-     role="dialog"
-     aria-modal="true"
-     aria-labelledby="profileModalName"
-     hidden>
-
-    <div class="profile-modal-content">
-
-    <button type="button"
-                class="close-modal-btn"
-                id="closeProfileModal"
-                aria-label="Close profile">
-
-            <i class="fa fa-times"></i>
-
-        </button>
-
-        
-
-    </div>
-
-</div>
-
-
-<script src="tracking.js?v=reject1"></script>
-<script src="../sidebar_client/sidbar.js"> </script>
+<script src="/js/client-pages.js" asp-append-version="true"></script>
+<script src="/Tracking/tracking.js" asp-append-version="true"></script>
+<script src="/sidebar_client/sidbar.js" asp-append-version="true"></script>
 </body>
 </html>

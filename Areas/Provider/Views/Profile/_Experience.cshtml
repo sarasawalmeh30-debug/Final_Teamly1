@@ -1,0 +1,15 @@
+@model (string Index, ExperienceViewModel Item)
+@{
+    var field = $"Experience[{Model.Index}].";
+    var item = Model.Item;
+}
+<div class="experience-editor-item">
+    <input type="hidden" name="Experience.Index" value="@Model.Index">
+    <button class="remove-entry-button" type="button">Remove</button>
+    <div class="experience-editor-grid">
+        <div class="profile-field"><label for="experience-@Model.Index-project">Project or Company</label><input id="experience-@Model.Index-project" type="text" name="@(field)Project" maxlength="100" value="@item.Project"></div>
+        <div class="profile-field"><label for="experience-@Model.Index-role">Job Title or Role</label><input id="experience-@Model.Index-role" type="text" name="@(field)Role" maxlength="100" value="@item.Role"></div>
+        <div class="profile-field"><label for="experience-@Model.Index-period">Date or Period</label><input id="experience-@Model.Index-period" type="text" name="@(field)Period" maxlength="80" placeholder="2022 – 2024" value="@item.Period"></div>
+        <div class="profile-field"><label for="experience-@Model.Index-description">Description</label><textarea id="experience-@Model.Index-description" name="@(field)Description" rows="2" maxlength="500">@item.Description</textarea></div>
+    </div>
+</div>

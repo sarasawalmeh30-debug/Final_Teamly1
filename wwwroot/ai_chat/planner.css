@@ -151,3 +151,14 @@ body .ai-layout .ai-main .chat-section .chat-welcome h1 {
 html[dir="rtl"] .ai-layout .chat-input-form .send-button::after { margin: 2px 0 0 2px; transform: scaleX(-1); }
 html[dir="rtl"] .ai-layout .chat-input-form .send-button:hover:not(:disabled)::after { transform: translate(-2px, -2px) scaleX(-1); }
 @media (prefers-reduced-motion: reduce) { .ai-layout .chat-input-form .send-button, .ai-layout .chat-input-form .send-button::after { transition: none; } }
+
+/* Visitors see the website navbar above the chat and the footer below it. */
+body.ai-visitor { padding-top: 0; background: #f8faf6; }
+.ai-visitor .ai-layout { min-height: 0; padding-top: 112px; }
+.ai-visitor #footer-container > * { margin-top: 0; }
+.ai-visitor .ai-layout .ai-main { --chat-top: 137px; min-height: 0; max-width: 1580px; margin-inline: auto; padding: 0 var(--space) calc(var(--space) * 1.6); }
+.ai-visitor .ai-layout .chat-section:has(.conversation-pane) { min-height: min(560px, 100dvh); }
+@media (max-width: 768px) {
+    .ai-visitor .ai-layout { padding-top: 100px; }
+    .ai-visitor .ai-layout .ai-main { --chat-top: 115px; }
+}

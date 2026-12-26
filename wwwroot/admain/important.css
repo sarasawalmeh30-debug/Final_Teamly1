@@ -17,3 +17,30 @@
  #important-inbox .report-actions :is(a,form,button){width:100%;text-align:center}
  #important-inbox .detail-facts{grid-template-columns:1fr}
 }
+
+#important-inbox .reviewing{background:#fff5dc;color:#80590f}
+#important-inbox .resolved{background:#e6f4e6;color:#2d6538}
+.report-saved{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:12px 16px;border:1px solid #cfe5cf;border-radius:14px;background:#eef7ec;color:#2d5f37;font-weight:600}
+#important-inbox .report-log{display:grid;gap:10px}
+#important-inbox .report-log h3{margin-bottom:2px}
+#important-inbox .report-log article{padding:12px 14px;border:1px solid #dce9dc;border-radius:14px;background:#f6faf5}
+#important-inbox .report-log .is-reply{background:#fff;border-inline-start:3px solid #c9a75a}
+#important-inbox .report-log .is-decision{background:#e8f4e6;border-color:#bcd9bb}
+#important-inbox .report-log header{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:4px;font-size:12.5px;color:#5c7061;background:none;padding:0;border:0}
+#important-inbox .report-log header strong{font-size:14px;color:#2f5a38}
+#important-inbox .report-log time{margin-inline-start:auto}
+#important-inbox .report-forms form{display:grid;gap:12px;justify-items:start}
+#important-inbox .report-forms fieldset{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}
+#important-inbox .report-forms legend,#important-inbox .report-text>span{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#3f5a45}
+#important-inbox .report-forms fieldset label{display:flex;align-items:center;gap:7px;margin:0;padding:8px 13px;border:1px solid #d3e3d3;border-radius:999px;background:#fff;font-size:13.5px;font-weight:500;cursor:pointer}
+#important-inbox .report-forms fieldset label:has(:checked){border-color:#3f6d47;background:#edf6eb;color:#28512f}
+#important-inbox .report-forms input{accent-color:#355e3b;margin:0;width:auto}
+#important-inbox .report-text{display:block;width:100%;margin:0}
+#important-inbox .report-forms textarea{display:block;width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #cddfcd;border-radius:13px;background:#fff;color:#29362d;font:inherit;font-size:15px;resize:vertical}
+#important-inbox .report-forms textarea:focus{outline:3px solid #cfe5cf;border-color:#5b8a62}
+#important-inbox .report-forms button{padding:10px 16px;background:#355e3b;color:#fff}
+#important-inbox .report-forms button:disabled{opacity:.6}
+#important-inbox .report-forms details{margin-top:16px;padding-top:14px;border-top:1px solid #dfeadf}
+#important-inbox .report-forms summary{cursor:pointer;font-weight:600;color:#2f5a38}
+#important-inbox .report-forms details form{margin-top:12px}
+#important-inbox .report-forms details p{font-size:13.5px;color:#5c7061}

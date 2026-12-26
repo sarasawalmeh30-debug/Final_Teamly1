@@ -38,37 +38,8 @@ const signupActions = navbar.querySelectorAll(".nav-signup");
 const homeUrl = new URL("/", window.location.origin).href;
 const loginUrl = new URL("/Client/Account/Login", window.location.origin).href;
 const signupUrl = new URL("/Client/Account/ChooseAccount", window.location.origin).href;
-function workspaceUrlFor(user, lastWorkspacePage = null) {
-    const roles = (user?.roles || []).map(role => String(role).toLowerCase());
-    if (typeof lastWorkspacePage === "string") {
-        try {
-            const lastUrl = new URL(lastWorkspacePage, window.location.origin);
-            const allowedRoots = roles.includes("admin") ? ["/admin/", "/admain/", "/bookings", "/client/settings/", "/settings/", "/needhelp/"]
-                : roles.some(role => ["individualprovider", "companyprovider"].includes(role))
-                    ? ["/provider/", "/company/", "/bookings", "/client/conversation/", "/client/settings/", "/chat_butween_them/", "/settings/", "/zoom/"]
-                    : roles.includes("client")
-                        ? ["/client/", "/select_provider/", "/show_profie_from_client/", "/account_profile/", "/tracking/", "/chat_butween_them/", "/payment_client/", "/ai_chat/", "/settings/", "/needhelp/", "/zoom/"]
-                        : [];
-            const lastPath = lastUrl.pathname.toLowerCase();
-            const resumable = !/^\/(client\/(help|account)|needhelp)\//.test(lastPath) && lastPath !== window.location.pathname.toLowerCase();
-            if (resumable && lastUrl.origin === window.location.origin && allowedRoots.some(root => lastPath.startsWith(root))) {
-                return lastUrl.href;
-            }
-        } catch { /* Fall back to the role's workspace landing page. */ }
-    }
-    if (roles.includes("admin")) return new URL("/Admin/Dashboard/Index", window.location.origin).href;
-    if (roles.some(role => ["individualprovider", "companyprovider"].includes(role))) {
-        return new URL("/Provider/Dashboard/Index", window.location.origin).href;
-    }
-    if (roles.includes("client")) return new URL("/Client/AiChat/Index", window.location.origin).href;
-    // Company employees reply from their email invitation and have no workspace.
-    return homeUrl;
-}
 const syncAccountActions = () => window.TEAMLY.me().then(user => ({ user, signedIn: true })).catch(() => ({ user: null, signedIn: false }));
-Promise.all([
-    syncAccountActions(),
-    window.TEAMLY.session.lastWorkspacePage().catch(() => null)
-]).then(([{ user, signedIn }, lastWorkspacePage]) => {
+syncAccountActions().then(({ user, signedIn }) => {
     accountActions.forEach(action => {
         action.textContent = signedIn ? "Log Out" : "Log In";
         action.classList.toggle("is-signed-in", signedIn);
@@ -87,7 +58,7 @@ Promise.all([
         const displayName = String(user.displayName || user.email || "My Account").trim();
         const initial = [...displayName][0]?.toLocaleUpperCase() || "U";
         action.classList.add("nav-account");
-        action.href = workspaceUrlFor(user, lastWorkspacePage);
+        action.href = user.workspace;
         action.setAttribute("aria-label", `Open ${displayName}'s account`);
         const avatar = document.createElement("span");
         avatar.className = "nav-account-avatar";
@@ -100,17 +71,6 @@ Promise.all([
     });
     window.dispatchEvent(new CustomEvent("teamly:auth-state", { detail: { user: signedIn ? user : null } }));
 });
-signupActions.forEach(action => action.addEventListener("click", async event => {
-    if (!action.classList.contains("nav-account")) return;
-    event.preventDefault();
-    try {
-        const user = await window.TEAMLY.me();
-            const lastWorkspacePage = await window.TEAMLY.session.lastWorkspacePage().catch(() => null);
-        window.location.assign(workspaceUrlFor(user, lastWorkspacePage));
-    } catch {
-        window.location.assign(loginUrl);
-    }
-}));
 accountActions.forEach(action => action.addEventListener("click", async event => {
     const { signedIn } = await syncAccountActions();
     if (!signedIn) return;

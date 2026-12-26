@@ -4,8 +4,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const registrationTypeButtons = document.querySelectorAll("[data-registration-type]");
     const serviceSelect = document.getElementById("service");
     const serviceOrbitStage = document.getElementById("serviceOrbitStage");
-    let serviceGlassCards = Array.from(document.querySelectorAll(".service-glass-card[data-service]"));
-    let defaultCenterCard = serviceGlassCards.find(function (card) { return card.classList.contains("is-featured"); });
+    let serviceGlassCards = [];
+    let defaultCenterCard = null;
     const serviceIconRain = document.getElementById("serviceIconRain");
     const companyServicesCard = document.getElementById("companyServicesCard");
     const companyServicesCardList = document.getElementById("companyServicesCardList");
@@ -25,6 +25,12 @@ document.addEventListener("DOMContentLoaded", function () {
         "Special Effects": "fa-magic",
         "cakes": "fa-birthday-cake"
     });
+    // Services that the admin adds later use the general icon.
+    const modelledIcons = {
+        "Photography": "photography", "Videography": "videography", "Event Staff": "event-staff", "Event Planners": "event-planners",
+        "Favors & Gifts": "favors-gifts", "Decoration": "decoration", "Catering": "catering", "Music & DJ": "music-dj",
+        "Video Editing": "video-editing", "Venues & Halls": "venues-halls", "Special Effects": "special-effects", "cakes": "catering"
+    };
     function syncServiceCards() {
         const current = Array.from(serviceSelect.options).filter(option => option.value);
         serviceGlassCards.forEach(function (card) { card.remove(); });
@@ -34,9 +40,9 @@ document.addEventListener("DOMContentLoaded", function () {
             const card = document.createElement("div");
             card.className = "service-glass-card" + (index === 0 ? " is-featured" : "");
             card.dataset.service = name;
-            const icon = document.createElement("i");
-            icon.className = "fa " + (serviceIcons[name] || "fa-briefcase");
-            icon.setAttribute("aria-hidden", "true");
+            const icon = document.createElement("img");
+            icon.src = "/Provider/icons/" + (modelledIcons[name] || "service") + ".webp";
+            icon.alt = "";
             const label = document.createElement("span"); label.textContent = name;
             card.append(icon, label); serviceOrbitStage.insertBefore(card, companyServicesCard);
             serviceIcons[name] ||= "fa-briefcase";
@@ -148,9 +154,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }, 650);
         }
     }
-    document.addEventListener("teamly:services-loaded", syncServiceCards);
-    if (serviceSelect.dataset.servicesLoaded) syncServiceCards();
-    else showServices([]);
+    syncServiceCards();
     // Swap only the contents of one slot so the other cards never cross paths.
     setInterval(() => {
         if (performance.now() < pauseUntil || document.hidden || reducedMotion.matches || !serviceOrbitStage.offsetWidth || perimeter.length <= capacity) return;
@@ -248,9 +252,6 @@ document.addEventListener("DOMContentLoaded", function () {
         password: document.getElementById("companyPassword"),
         confirmPassword: document.getElementById("companyConfirmPassword"),
         phone: document.getElementById("companyPhone"),
-        startingPrice: document.getElementById("companyStartingPrice"),
-        pricingUnit: document.getElementById("companyPricingUnit"),
-        pricingQuantity: document.getElementById("companyPricingQuantity"),
         location: document.getElementById("companyLocation")
     };
     const fields = {
@@ -260,9 +261,6 @@ document.addEventListener("DOMContentLoaded", function () {
         confirmPassword: document.getElementById("confirmPassword"),
         phone: document.getElementById("providerPhone"),
         service: document.getElementById("service"),
-        startingPrice: document.getElementById("startingPrice"),
-        pricingUnit: document.getElementById("pricingUnit"),
-        pricingQuantity: document.getElementById("pricingQuantity"),
         location: document.getElementById("providerLocation")
     };
     const photosInput = document.getElementById("photos");
@@ -599,15 +597,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!fields.service.value) fail("service", "Choose the service you offer.", fields.service);
         else setError("service", "", fields.service);
 
-        if (fields.startingPrice.value === "" || !fields.startingPrice.validity.valid || Number(fields.startingPrice.value) < 0) {
-            fail("startingPrice", "Enter a valid starting price of 0 JOD or more.", fields.startingPrice);
-        } else setError("startingPrice", "", fields.startingPrice);
-
-        if (!fields.pricingUnit.value) fail("pricingUnit", "Choose what your price covers.", fields.pricingUnit);
-        else setError("pricingUnit", "", fields.pricingUnit);
-        if (!Number.isInteger(Number(fields.pricingQuantity.value)) || Number(fields.pricingQuantity.value) < 1) fail("pricingQuantity", "Enter a whole quantity of at least 1.", fields.pricingQuantity);
-        else setError("pricingQuantity", "", fields.pricingQuantity);
-
         if (fields.location.value.trim().length < 2) fail("providerLocation", "Enter at least one service location.", fields.location);
         else setError("providerLocation", "", fields.location);
 
@@ -665,9 +654,6 @@ document.addEventListener("DOMContentLoaded", function () {
         validateCompanyField(companyFields.phone, companyPhoneDigits.length >= 7 && companyPhoneDigits.length <= 15, "Enter a valid phone number with 7 to 15 digits.");
         validateCompanyField(companyFields.password, companyFields.password.value.length >= 8, "Use at least 8 characters for the password.");
         validateCompanyField(companyFields.confirmPassword, Boolean(companyFields.confirmPassword.value) && companyFields.confirmPassword.value === companyFields.password.value, "Passwords do not match.");
-        validateCompanyField(companyFields.startingPrice, companyFields.startingPrice.value !== "" && companyFields.startingPrice.validity.valid && Number(companyFields.startingPrice.value) >= 0, "Enter a valid starting price of 0 JOD or more.");
-        validateCompanyField(companyFields.pricingUnit, Boolean(companyFields.pricingUnit.value), "Choose what your price covers.");
-        validateCompanyField(companyFields.pricingQuantity, Number.isInteger(Number(companyFields.pricingQuantity.value)) && Number(companyFields.pricingQuantity.value) >= 1, "Enter a whole quantity of at least 1.");
         validateCompanyField(companyFields.location, companyFields.location.value.trim().length >= 2, "Enter at least one service location.");
 
         const selectedServices = companyServiceCheckboxes()

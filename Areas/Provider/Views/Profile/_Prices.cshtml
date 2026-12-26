@@ -1,0 +1,26 @@
+@model (Terms Terms, bool Named, string OldUnit)
+@{
+    var terms = Model.Terms;
+    string Money(decimal value) => Show.Number(value) + " JOD";
+}
+@if (Model.Named) { <h4>@terms.Service</h4> }
+<ul class="price-list">
+    @if (terms.Price > 0)
+    {
+        <li class="is-main"><span>@(terms.PerItem ? "Base price" : terms.Unit == "hour" ? "Price per hour" : "Service price")</span><strong>@Money(terms.Price)</strong>@if (!terms.PerItem && terms.Unit is null) { <small>@Model.OldUnit</small> }</li>
+    }
+    @foreach (var option in terms.Options ?? [])
+    {
+        @if (option.Choices is { Length: > 0 } choices)
+        {
+            @foreach (var choice in choices)
+            {
+                <li><span>@choice.Label</span>@if (choice.Price > 0) { <strong>+@Money(choice.Price)</strong> } else { <em>Included</em> }</li>
+            }
+        }
+        else if (option.Kind is ServiceOption.Number or ServiceOption.Extra)
+        {
+            <li><span>@option.Label</span>@if (option.Price > 0) { <strong>@Money(option.Price)</strong> @if (option.Kind == ServiceOption.Number) { <small>Per piece</small> } } else { <em>Included</em> }</li>
+        }
+    }
+</ul>

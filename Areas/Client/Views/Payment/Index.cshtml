@@ -70,12 +70,15 @@
                             var fee = b.DepositPaid ? b.Payments.Sum(p => p.Amount) : b.Terms.Commission(r.PackageCount);
                             var later = b.DepositPaid ? b.Balance : b.Total - b.Deposit;
                             var paymentTitle = b.DepositPaid ? b.Stage : "Deposit + TEAMLY fee";
-                            <div class="summary-row"><span>Service total · @r.PackageCount @(r.PackageCount==1?"package":"packages") × @b.Terms.Price.ToString("0.00") JOD</span><strong>@b.Total.ToString("0.00") JOD</strong></div>
+                            <div class="summary-row"><span>@(b.Terms.PerItem ? "Service total" : $"Service total · {r.PackageCount} {(r.PackageCount==1?"package":"packages")} × {b.Terms.Price:0.00} JOD")</span><strong>@b.Total.ToString("0.00") JOD</strong></div>
+                            @if(b.Terms.Extras>0){<div class="summary-row"><span>Includes chosen options</span><strong>@b.Terms.Extras.ToString("0.00") JOD</strong></div>}
                             <div class="summary-row"><span>TEAMLY fee @(fee>0?"· 15%":"")</span><strong>@fee.ToString("0.00") JOD</strong></div>
                             <div class="summary-row order-price"><span>Total including fee</span><strong>@((b.Total+fee).ToString("0.00")) JOD</strong></div>
                             <div class="summary-row"><span>Provider deposit · @(b.Terms.Fixed?"Fixed":b.Terms.Deposit.ToString("0.##")+"%") @(b.DepositPaid?"· Recorded":"")</span><strong>@b.Deposit.ToString("0.00") JOD</strong></div>
 
-                            @if(b.Claim>0){<div class="summary-row"><span>Compensation · @(b.ClaimPaid?"Recorded":b.Stage)</span><strong>@b.Claim JOD</strong></div>}
+                            @if(b.Claim>0){<div class="summary-row"><span>Compensation · @(b.ClaimPaid?"Recorded":b.Stage)</span><strong>@b.Claim.ToString("0.00") JOD</strong></div>}
+                            @if(b.Stage==ClaimDeadlines.Unpaid || b.ClaimOverdue()){<p class="checkout-help claim-late">This compensation is overdue. You cannot make new bookings until it is paid.</p>}
+                            else if(b.Stage=="Compensation due" && b.ClaimDue is DateTime limit){<div class="summary-row"><span>Pay by</span><strong>@limit.AddHours(3).ToString("dd MMM yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</strong></div>}
                             <div class="pay-split">
                                 <div><span>Due now</span><strong>@b.Due().ToString("0.00") JOD</strong>
                                 @if(b.Due()>0){<small>@paymentTitle</small>}</div>

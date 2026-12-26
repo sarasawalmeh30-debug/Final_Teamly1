@@ -6,6 +6,11 @@
         request?.abort();
         content.replaceChildren();
     });
+    content.addEventListener("submit", event => {
+        const button = event.target.querySelector("button[type=submit]");
+        button.disabled = true;
+        button.querySelector("span").textContent = "Sending";
+    });
     for (const card of document.querySelectorAll(".inbox-card")) {
         const input = card.querySelector("input");
         const projects = input.id === "chatSearch";
@@ -56,7 +61,8 @@
             dialog.showModal();
             dialog.scrollTop = 0;
             if (!projects) {
-                content.replaceChildren(button.nextElementSibling.content.cloneNode(true));
+                content.replaceChildren(button.closest("tr").querySelector("template").content.cloneNode(true));
+                if ("reply" in button.dataset) content.querySelector("textarea").focus();
                 return;
             }
             const {signal} = request = new AbortController();
@@ -70,4 +76,6 @@
             }
         });
     }
+    // A reply that was not sent opens again with its text.
+    document.querySelector("tr[data-unsent='true'] button[data-reply]")?.click();
 })();

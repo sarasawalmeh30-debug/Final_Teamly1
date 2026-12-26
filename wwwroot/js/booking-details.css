@@ -119,3 +119,17 @@
  .signature-people{grid-template-columns:1fr;padding:12px;gap:10px}
  .signature-people>div+div{border:0;padding:0}
 }
+
+.agreement-page .claim-limit{margin:12px 0;padding:13px 16px;border:1px solid #e6d9ad;border-radius:14px;background:#fff8e3;color:#6d5214}
+.agreement-page .claim-limit.is-late{border-color:#f0cabf;background:#fff1ed;color:#96351f}
+.agreement-page .claim-limit p{margin:4px 0 0;font-size:14px}
+.agreement-page .case-file{display:inline-flex;align-items:center;gap:8px;margin:4px 0 12px;padding:9px 15px;border:1px solid #cfe0cd;border-radius:999px;background:#fff;color:#2f5a38;font-size:14px;font-weight:600;text-decoration:none}
+.agreement-page .case-file:hover{background:#edf6eb}
+.agreement-page .case-messages article{margin:0 0 10px;padding:12px 15px;border:1px solid #dce9dc;border-radius:14px;background:#f6faf5}
+.agreement-page .case-messages .is-reply{background:#fff}
+.agreement-page .case-messages .is-decision{background:#e8f4e6;border-color:#bcd9bb}
+.agreement-page .case-messages header{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-size:13px;color:#5c7061}
+.agreement-page .case-messages header strong{font-size:14px;color:#2f5a38}
+.agreement-page .case-messages p{margin:4px 0 0}
+.agreement-page .report-reply textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px 13px;border:1px solid #cddfcd;border-radius:13px;background:#fff;color:inherit;font:inherit;resize:vertical}
+.agreement-page .report-reply p{font-size:13px;color:#5c7061}

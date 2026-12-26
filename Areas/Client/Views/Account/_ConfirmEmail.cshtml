@@ -1,0 +1,25 @@
+@model CodePrompt
+@{
+    var status = Model.Error ?? Model.Delivery switch
+    {
+        "pending" => "Sending your code. Check your inbox shortly.",
+        "failed" => "The code could not be sent. Your account is saved. Try again in one minute.",
+        "recent" => "Use the last code you received, or resend it in one minute.",
+        _ => "We sent a code that is valid for 10 minutes. Check your inbox or spam folder."
+    };
+}
+<link rel="stylesheet" href="/js/email-verification.css" asp-append-version="true">
+<dialog class="teamly-code-dialog" id="codeDialog" aria-labelledby="verification-heading" data-delivery="@Model.Delivery">
+    <form asp-action="Confirm" method="post">
+        <a class="code-close" asp-action="Login" aria-label="Close">×</a>
+        <span class="code-envelope" aria-hidden="true">✉</span>
+        <h2 id="verification-heading">Confirm your email</h2>
+        <p class="code-recipient">Enter the 6-digit confirmation code sent to<br><bdi dir="ltr">@Model.Email</bdi></p>
+        <label for="teamly-verification-code">Confirmation code</label>
+        <input id="teamly-verification-code" name="code" type="text" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9٠-٩]{6}" required autofocus>
+        <p role="status" aria-live="polite" data-error="@(Model.Error is not null || Model.Delivery == "failed" ? "true" : "false")">@status</p>
+        <button type="submit">Confirm and sign in</button>
+        <button type="submit" form="resendCode" data-resend>Resend code</button>
+    </form>
+    <form id="resendCode" asp-action="SendCode" method="post" hidden></form>
+</dialog>

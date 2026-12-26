@@ -1,7 +1,8 @@
 @model TEAMLY.Web.Models.Terms
 <div class="flow-grid">
-    <p><b>@Model.Service</b> · @Model.Price JOD</p>
-    <p>Deposit <b>@Model.Due(ViewData["Packages"] as int? ?? 1) JOD</b> @(Model.Fixed ? "fixed" : Model.Deposit + "%")</p>
+    <p><b>@Model.Service</b> · @if (Model.PerItem) { <span>Priced by item</span> } @if (!Model.PerItem || Model.Price > 0) { <text>@Model.Price JOD</text> }</p>
+    <p>Deposit @if (Model.PerItem) { <b>@(Model.Fixed ? Model.Deposit + " JOD" : Model.Deposit + "%")</b> } else { <b>@Model.Due(ViewData["Packages"] as int? ?? 1) JOD</b> @(Model.Fixed ? "fixed" : Model.Deposit + "%") }</p>
+    @if (Model.Capacity is { } seats) { <p><span>Hall capacity</span> · <b>@seats</b></p> }
     <p>Scope · <bdi>@Model.Description</bdi></p>
     <p>Cancellation · <bdi>@Model.Cancellation</bdi></p>
     <p>Refunds · <bdi>@Model.Refund</bdi></p>
@@ -14,4 +15,19 @@
 @foreach (var rule in Model.Rules)
 {
     <p>@rule.Item · @rule.Damage · @rule.Description · @rule.Fee JOD per unit (max @rule.Quantity)</p>
+}
+@if (Model.Options is { Length: > 0 } options)
+{
+    <link rel="stylesheet" href="/css/service-options.css" asp-append-version="true">
+    <details class="offer-choices"><summary><span>Client options</span> · <bdi>@options.Length</bdi></summary>
+        <dl class="offer-details">
+        @foreach (var option in options)
+        {
+            <div><dt>@option.Label</dt><dd>
+                @if (option.Choices is { Length: > 0 } picks) { foreach (var pick in picks) { <span class="offer-choice"><span>@pick.Label</span>@if (pick.Price > 0) { <bdi> +@pick.Price.ToString("0.##") JOD</bdi> }</span> } }
+                else { <span class="offer-choice"><span>@(option.Kind switch { "number" => "Client enters a number", "extra" => "Optional extra", "photos" => "Client adds photos", _ => "Client writes details" })</span>@if (option.Price > 0) { <bdi> +@option.Price.ToString("0.##") JOD</bdi> <span>@(option.Kind == "number" ? "for each piece" : "")</span> }</span> }
+            </dd></div>
+        }
+        </dl>
+    </details>
 }

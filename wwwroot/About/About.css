@@ -449,21 +449,23 @@
 .about-video-dialog {
     position: fixed;
     inset: 0;
-    width: min(1000px, calc(100vw - 36px));
+    /* The card has the video's own 16:9 shape, so the picture covers it to the edges on any screen. */
+    width: min(1000px, calc(100vw - 36px), calc((100dvh - 36px) * 16 / 9));
+    height: auto;
+    aspect-ratio: 16 / 9;
     max-width: none;
-    max-height: calc(100dvh - 36px);
+    max-height: none;
     margin: auto;
-    padding: 54px 14px 14px;
-    overflow: visible;
-    border: 1px solid rgba(255, 255, 255, .2);
-    border-radius: 22px;
-    background: linear-gradient(145deg, #243b2a, #142119);
-    box-shadow: 0 28px 90px rgba(10, 24, 13, .45), inset 0 1px 0 rgba(255, 255, 255, .12);
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 20px;
+    background: #0a100c;
+    box-shadow: 0 28px 90px rgba(10, 24, 13, .45);
 }
 
 .about-video-dialog[open] {
-    display: grid;
-    place-items: center;
+    display: block;
 }
 
 .about-video-dialog::backdrop {
@@ -474,14 +476,15 @@
 .about-video-dialog video {
     display: block;
     width: 100%;
-    max-height: calc(100dvh - 112px);
-    border-radius: 12px;
-    background: #0a100c;
-    object-fit: contain;
+    height: 100%;
+    object-fit: cover;
 }
+
+.about-video-dialog video:fullscreen { object-fit: contain; }
 
 .about-video-close {
     position: absolute;
+    z-index: 1;
     top: 11px;
     right: 11px;
     display: grid;
@@ -490,7 +493,7 @@
     place-items: center;
     border: 1px solid rgba(255, 255, 255, .18);
     border-radius: 50%;
-    background: rgba(255, 255, 255, .11);
+    background: rgba(20, 33, 25, .62);
     color: #fff;
     cursor: pointer;
     transition: background .18s ease, transform .18s ease;
@@ -498,7 +501,7 @@
 
 .about-video-close:hover {
     transform: rotate(90deg);
-    background: rgba(255, 255, 255, .2);
+    background: rgba(20, 33, 25, .85);
 }
 
 .about-video-close:focus-visible {
@@ -508,12 +511,9 @@
 
 @media (max-width: 560px) {
     .about-video-dialog {
-        width: calc(100vw - 20px);
-        padding: 48px 8px 8px;
-        border-radius: 16px;
+        width: min(calc(100vw - 20px), calc((100dvh - 20px) * 16 / 9));
+        border-radius: 14px;
     }
-
-    .about-video-dialog video { border-radius: 9px; }
 }
 
 .placeholder-caption {

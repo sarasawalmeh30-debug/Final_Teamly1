@@ -1,0 +1,45 @@
+@model TEAMLY.Web.Areas.Provider.Models.ClientChoices
+@using System.Globalization
+@{
+    string Money(decimal value) => "+" + value.ToString("0.##", CultureInfo.InvariantCulture) + " JOD";
+    var extras = Model.Rows.Where(x => x.Kind == ServiceOption.Extra).ToList();
+    var facts = Model.Rows.Where(x => x.Kind is ServiceOption.Number or ServiceOption.Choice).ToList();
+    var total = Model.Rows.Sum(x => x.Price);
+}
+<link rel="stylesheet" href="/css/service-options.css" asp-append-version="true">
+<div class="choice-summary">
+    @if (facts.Count > 0)
+    {
+        <div class="choice-facts">
+            @foreach (var row in facts)
+            {
+                <div><span>@row.Label</span><strong>@row.Value</strong>@if (row.Price > 0) { <small><bdi>@Money(row.Price)</bdi></small> }</div>
+            }
+        </div>
+    }
+    @if (extras.Count > 0)
+    {
+        <div class="choice-extras">
+            @foreach (var row in extras)
+            {
+                <span><i class="fa fa-check" aria-hidden="true"></i><span>@row.Label</span>@if (row.Price > 0) { <small><bdi>@Money(row.Price)</bdi></small> }</span>
+            }
+        </div>
+    }
+    @foreach (var row in Model.Rows.Where(x => x.Kind == ServiceOption.Text))
+    {
+        <div class="choice-note"><span>@row.Label</span><p dir="auto" data-user-content translate="no">@row.Value</p></div>
+    }
+    @if (Model.Photos.Count > 0)
+    {
+        <div class="choice-note"><span>Photos of the style you like</span>
+            <div class="choice-photos">
+                @foreach (var id in Model.Photos)
+                {
+                    <a href="/Bookings/Style/@id" target="_blank" rel="noopener"><img src="/Bookings/Style/@id" alt="Style photo from the client" loading="lazy"></a>
+                }
+            </div>
+        </div>
+    }
+    @if (total > 0) { <p class="choice-total"><span>Options total</span><strong><bdi>@Money(total)</bdi></strong></p> }
+</div>

@@ -517,3 +517,13 @@ text-underline-offset: 4px;
 }
 
 }
+
+/* Room for the website navbar. It sits inside the page so the background runs behind the navbar. */
+body.ai-about { padding-top: 0; background: #F8FBF7; }
+.ai-about .ai-about-page { padding-top: 122px; padding-bottom: 60px; }
+html body.ai-about .ai-about-page > .back-link { top: 134px; }
+.ai-about #footer-container > * { margin-top: 0; }
+@media (max-width: 768px) {
+    .ai-about .ai-about-page { padding-top: 104px; }
+    html body.ai-about .ai-about-page > .back-link { top: 108px; }
+}

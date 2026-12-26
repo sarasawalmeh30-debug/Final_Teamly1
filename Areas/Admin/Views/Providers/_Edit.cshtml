@@ -1,0 +1,11 @@
+@model EditAccountViewModel
+@{
+    var errors = string.Join(" ", ViewData.ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
+}
+<form class="provider-edit-form" asp-action="Edit" asp-route-id="@Model.Id" method="post" data-modal-form data-title="Edit @Model.DisplayName" data-done="@Url.Action("Index", new { open = Model.Id })">
+    <label>Provider name<input asp-for="DisplayName" id="account-name" type="text" required minlength="2" maxlength="120"></label>
+    <label>Email address<input asp-for="Email" id="account-email" type="email" required maxlength="160"></label>
+    <label>Account status<select asp-for="Status" id="account-status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+    <p class="provider-edit-message" role="alert">@errors</p>
+    <div class="provider-detail-actions"><button type="button" class="provider-action" data-modal-close>Cancel</button><button type="submit" class="provider-action primary">Save changes</button></div>
+</form>

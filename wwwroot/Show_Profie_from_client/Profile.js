@@ -2,114 +2,38 @@
 // Provider Profile Data
 // ========================================
 
-const params = new URLSearchParams(window.location.search);
-
-async function initializeProfileSidebar() {
-    try {
-        const user = await window.TEAMLY.me();
-        document.body.classList.add("profile-authenticated");
-        document.body.classList.remove("profile-guest");
-        const container = document.getElementById("sidebar-container");
-        if (!container || container.querySelector("#sidebar")) return;
-        const response = await fetch("../sidebar_client/sidbar.html", { credentials: "same-origin", cache: "no-cache" });
-        if (!response.ok) throw new Error(`Sidebar request failed (${response.status}).`);
-        container.innerHTML = await response.text();
-        container.hidden = false;
-        window.initializeSidebar?.();
-    } catch {
-        document.body.classList.add("profile-guest");
-        document.body.classList.remove("profile-authenticated");
-    }
-}
-initializeProfileSidebar();
-
-const profileBackLink = document.querySelector(".profile-header .back-link");
-if (profileBackLink && params.get("returnTo") === "tracking") {
-    const tracking = new URL("/Client/Tracking/Index", location.origin);
-    for (const key of ["projectId", "requestId"]) {
-        if (/^\d+$/.test(params.get(key))) tracking.searchParams.set(key, params.get(key));
-    }
-    profileBackLink.href = tracking.href;
-    profileBackLink.innerHTML = '<i class="fa fa-arrow-left"></i> Back to Tracking';
-}
-
+// The server renders the profile and saves the choice. This runs the gallery, the calendar and the price.
 const provider = {
-    id: Number(params.get("providerId")) || null,
-    name: params.get("name") || "Provider profile",
-    service: params.get("service") || "Photography",
-    rating: params.get("rating") || "4.8",
-    location: params.get("location") || "Amman, Jordan",
-    price: params.get("price") || "100 JOD",
-    pricingUnit: params.get("pricingUnit") || "package",
-    pricingQuantity: Math.max(1, Number(params.get("pricingQuantity")) || 1),
-    description:
-        params.get("description") ||
-        "Capturing beautiful moments and creating memorable photography experiences.",
-    providerType: params.get("providerType") || "individual",
-
-    video: params.get("video") || "",
-
-    bookedDays: [],
+    ...JSON.parse(document.getElementById("provider-data").textContent),
     bookedTimesByDay: {}
 };
 
+// Each service has its own unit. Older terms use the unit on the profile.
+const priceUnit = () => currentTerms()?.Unit ?? provider.pricingUnit;
+const priceQuantity = () => currentTerms()?.Unit ? 1 : provider.pricingQuantity;
 const pricingUnitLabels = {
     hour: ["hour", "hours"], photo: ["photo", "photos"], video: ["finished video", "finished videos"],
     favor: ["favor", "favors"], item: ["item", "items"], package: ["package", "packages"]
 };
-function rateUnitText(quantity = provider.pricingQuantity) {
-    const labels = pricingUnitLabels[provider.pricingUnit] || ["service unit", "service units"];
+function rateUnitText(quantity = priceQuantity()) {
+    const labels = pricingUnitLabels[priceUnit()] || ["service unit", "service units"];
     return `${quantity} ${quantity === 1 ? labels[0] : labels[1]}`;
 }
+// Some prices need no quantity: a fixed package, or items the client counts one by one in the choices.
+const perItem = () => !!currentTerms()?.PerItem;
+const asksQuantity = () => !perItem() && priceUnit() !== "package";
+const byHour = () => !perItem() && priceUnit() === "hour";
 function estimatePrice(quantity) {
+    if (perItem()) return (Math.round(currentTerms().Price * 100) + Math.round(optionsTotal() * 100)) / 100;
     if(offerField.dataset.price) {
         const unit = Number(offerField.dataset.price);
-        return Math.round(unit * 100) * packageCount(quantity) / 100;
+        return Math.round(unit * 100) * packageCount(quantity) / 100 + optionsTotal();
     }
-    const price = Number.parseFloat(provider.price);
+    const price = Number(provider.price ?? NaN);
     if (!Number.isFinite(price) || quantity < 1) return null;
-    return provider.pricingUnit === "hour"
-        ? (quantity / provider.pricingQuantity) * price
-        : Math.ceil(quantity / provider.pricingQuantity) * price;
-}
-
-
-// ========================================
-// Display Provider Information
-// ========================================
-
-function displayProvider() {
-    document.getElementById("provider-name").textContent = provider.name;
-
-    document.getElementById("provider-service").textContent =
-        provider.service;
-
-    const rating = Number(provider.rating) > 0 ? Number(provider.rating).toFixed(1) : provider.rating;
-    document.getElementById("provider-rating").textContent = rating;
-
-    document.getElementById("provider-location").textContent =
-        provider.location;
-
-    document.getElementById("provider-description").textContent =
-        provider.description;
-
-    const rateText = `${provider.price} / ${rateUnitText()}`;
-    document.getElementById("provider-price").textContent = rateText;
-
-    document.getElementById("provider-avatar").textContent =
-        provider.name.trim().charAt(0).toUpperCase() || "P";
-
-    document.getElementById("detail-service").textContent =
-        provider.service;
-
-    document.getElementById("detail-location").textContent =
-        provider.location;
-
-    document.getElementById("detail-rating").textContent =
-        Number(provider.rating) > 0 ? `${rating} / 5` : rating;
-
-    document.getElementById("detail-price").textContent = rateText;
-
+    return priceUnit() === "hour"
+        ? (quantity / priceQuantity()) * price
+        : Math.ceil(quantity / priceQuantity()) * price;
 }
 
 
@@ -117,7 +41,7 @@ function displayProvider() {
 // Portfolio Image Viewer
 // ========================================
 
-let portfolioButtons = Array.from(document.querySelectorAll(".portfolio-item"));
+const portfolioButtons = Array.from(document.querySelectorAll(".portfolio-item"));
 
 const imageModal = document.getElementById("image-modal");
 const expandedImage = document.getElementById("expanded-image");
@@ -188,35 +112,6 @@ document.addEventListener("keydown", event => {
 });
 
 
-// Update portfolio count
-
-function renderPortfolioImages(items) {
-    const grid = document.getElementById("portfolio-grid");
-    grid.replaceChildren();
-    const imageItems = items.filter(item => !isPortfolioVideo(item.assetUrl));
-    imageItems.forEach((item, index) => {
-        const button = document.createElement("button");
-        button.className = "portfolio-item";
-        button.type = "button";
-        button.setAttribute("aria-label", `View portfolio image ${index + 1}: ${item.title || "Provider work"}`);
-        button.dataset.image = item.assetUrl;
-        const image = document.createElement("img");
-        image.src = item.assetUrl;
-        image.alt = item.title || `Provider portfolio image ${index + 1}`;
-        const overlay = document.createElement("span");
-        overlay.innerHTML = '<i class="fa fa-search-plus" aria-hidden="true"></i>';
-        button.append(image, overlay);
-        grid.append(button);
-    });
-    portfolioButtons = Array.from(grid.querySelectorAll(".portfolio-item"));
-    portfolioButtons.forEach((button, index) => button.addEventListener("click", () => showPortfolioImage(index)));
-    document.getElementById("portfolio-count").textContent = `${imageItems.length} Photos`;
-}
-
-function isPortfolioVideo(url) {
-    return /\.(mp4|mov|webm)(?:$|[?#])/i.test(String(url || ""));
-}
-
 const profileVideoModal = document.getElementById("profile-video-modal");
 const profileVideoPlayer = document.getElementById("profile-video-player");
 let lastVideoButton = null;
@@ -244,22 +139,8 @@ profileVideoModal.addEventListener("click", event => {
     if (event.target === profileVideoModal) closeProfileVideo();
 });
 
-function renderProfileVideos(items) {
-    const list = document.getElementById("video-buttons");
-    list.replaceChildren();
-    const videos = items.filter(item => isPortfolioVideo(item.assetUrl));
-    if (videos.length === 0 && provider.video) videos.push({ assetUrl: provider.video, title: "Profile video" });
-    list.closest(".video-section").hidden = videos.length === 0;
-    videos.forEach((video, index) => {
-        const button = document.createElement("button");
-        button.className = "video-button";
-        button.type = "button";
-        button.innerHTML = '<i class="fa fa-video-camera" aria-hidden="true"></i>';
-        button.append(document.createTextNode(video.title || `Watch Video ${index + 1}`));
-        button.addEventListener("click", () => openProfileVideo(video.assetUrl, button));
-        list.append(button);
-    });
-}
+document.querySelectorAll("#video-buttons [data-video]").forEach(button =>
+    button.addEventListener("click", () => openProfileVideo(button.dataset.video, button)));
 
 
 // ========================================
@@ -274,32 +155,7 @@ const timeAvailability = document.getElementById("time-availability");
 const availabilityNote = document.getElementById("availability-note");
 const timeOptions = document.getElementById("time-options");
 const selectedTimeMessage = document.getElementById("selected-time");
-selectedTimeMessage.setAttribute("aria-atomic","true");
 const durationSelect = document.getElementById("duration-hours");
-durationSelect.parentElement.insertAdjacentHTML("afterend", `
-    <div id="booking-options">
-        <section class="booking-info">
-            <h3><i class="fa fa-calendar-o" aria-hidden="true"></i> Booking details</h3>
-            <div class="booking-fields">
-                <div>
-                    <div class="end-fields">
-                        <label>End date<input type="date" id="booking-end-date" aria-describedby="booking-duration"></label>
-                        <label>Time · Amman<select id="booking-end-time" aria-describedby="booking-duration"><option value="">Select time</option></select></label>
-                    </div>
-                    <small id="booking-duration" aria-live="polite"></small>
-                </div>
-                <label>Location<input dir="auto" id="delivery-location" maxlength="300" placeholder="Venue or street address"></label>
-            </div>
-            <label>Notes (optional)<textarea dir="auto" id="delivery-notes" maxlength="1500" rows="2" placeholder="Add access instructions or special requests"></textarea></label>
-        </section>
-        <section class="booking-terms" aria-labelledby="terms-title">
-            <div class="terms-heading">
-                <h3 id="terms-title"><i class="fa fa-file-text-o" aria-hidden="true"></i> Terms</h3>
-                <label id="offer-label" hidden>Service<select id="offer-select"></select></label>
-            </div>
-            <div id="offer-summary" aria-live="polite"></div>
-        </section>
-    </div>`);
 const endDate = document.getElementById("booking-end-date");
 const endTime = document.getElementById("booking-end-time");
 for (let h = 0; h < 24; h++) {
@@ -314,6 +170,22 @@ function endLabel() {
     return `${endDate.value} ${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
 }
 const offerField = document.getElementById("offer-select");
+const periodCount = document.getElementById("period-count");
+const periodUnit = document.getElementById("period-unit");
+const currentTerms = () => provider.offers[offerField.selectedIndex]?.terms;
+// Rented items and halls stay booked until an end time, so the client has to choose one.
+const needsEnd = () => currentTerms()?.Override === 2 || ["Decoration", "Venues & Halls"].includes(currentTerms()?.Service);
+function setEnd(hours) {
+    [endDate.value, endTime.value] = new Date(ammanStart().getTime() + (hours + 3) * 3600000).toISOString().slice(0, 16).split("T");
+}
+function applyPeriod() {
+    const count = Number(periodCount.value);
+    if (!selectedDate || !selectedTime || !Number.isInteger(count) || count < 1 || count > 365) return;
+    setEnd(count * Number(periodUnit.value));
+    refreshEnd();
+}
+periodCount.addEventListener("input", applyPeriod);
+periodUnit.addEventListener("change", applyPeriod);
 function ammanStart() {
     const minutes = timeToMinutes(selectedTime);
     return new Date(Date.UTC(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(),
@@ -331,35 +203,53 @@ function durationChanged() {
         ? [Math.floor(hours / 24), hours % 24].map((n,i) => n ? n+" "+(i?"hour":"day")+(n===1?"":"s") : "").filter(Boolean).join(" · ") : "Choose a later end time in whole hours.";
 }
 function packageCount(quantity = selectedBookingQuantity) {
-    return quantity ? Math.ceil(quantity / provider.pricingQuantity) : 1;
+    if (perItem()) return 1;
+    return quantity ? Math.ceil(quantity / priceQuantity()) : 1;
 }
 function refreshEnd(){
     durationChanged();
     if(!selectedTime || !selectedDate) return;
     if(!selectedDurationHours) {
-        selectedTimeMessage.textContent="Choose a valid end time.";
+        selectedTimeMessage.textContent=needsEnd() && !bookingEnd() ? "Choose how long you need it to see the total." : "Choose a valid end time.";
         return;
     }
-    if(provider.pricingUnit==="hour") selectedBookingQuantity=selectedDurationHours;
+    if(byHour()) selectedBookingQuantity=selectedDurationHours;
     const price=estimatePrice(selectedBookingQuantity);
     detailAvailability.textContent=selectedTime+" – "+endLabel();
     selectedTimeMessage.textContent=detailAvailability.textContent;
     if(!selectedBookingQuantity || !Number.isFinite(price)) return;
+    if (perItem() && price <= 0) {
+        const hint = document.createElement("div");
+        hint.textContent = "Choose what you need below to see the total.";
+        selectedTimeMessage.append(hint);
+        return;
+    }
     const format = n => n.toLocaleString("en-US", {maximumFractionDigits:2});
+    const extra = optionsTotal();
     const total = document.createElement("strong");
     total.className = "booking-total";
-    const unit = Number(offerField.dataset.price) || Number.parseFloat(provider.price);
+    const unit = perItem() ? currentTerms().Price : Number(offerField.dataset.price) || Number(provider.price ?? NaN);
     const count = packageCount();
-    const units = provider.pricingQuantity === 1 ? rateUnitText(count) : count + " × " + rateUnitText();
-    total.textContent = units + " × " + format(unit) + " JOD";
+    const units = priceQuantity() === 1 ? rateUnitText(count) : count + " × " + rateUnitText();
+    if (!perItem()) total.textContent = units + " × " + format(unit) + " JOD";
+    else if (unit > 0) total.append(Object.assign(document.createElement("small"), { textContent: "Base price" }), " " + format(unit) + " JOD");
     const amount = document.createElement("span");
     amount.textContent = "Total "+format(price)+" JOD";
     total.append(amount);
     selectedTimeMessage.append(total);
+    if (extra > 0 && unit > 0) {
+        const options = document.createElement("div");
+        const label = document.createElement("span");
+        const sum = document.createElement("bdi");
+        label.textContent = "Includes chosen options";
+        sum.textContent = " +" + format(extra) + " JOD";
+        options.append(label, sum);
+        selectedTimeMessage.append(options);
+    }
     if (offerField.dataset.deposit) {
         const cents = Math.round(price * 100);
         const rate = Math.round(Number(offerField.dataset.deposit) * 100);
-        const deposit = offerField.dataset.fixed === "true" ? rate : Math.round(cents * rate / 10000);
+        const deposit = offerField.dataset.fixed === "true" ? Math.min(rate, cents) : Math.round(cents * rate / 10000);
         const fee = Math.round(cents * 15 / 100);
         const breakdown = document.createElement("div");
         breakdown.textContent = "Due on acceptance: " + ((deposit + fee)/100).toFixed(2)
@@ -368,7 +258,179 @@ function refreshEnd(){
         selectedTimeMessage.append(breakdown);
     }
 }
-endDate.onchange = endTime.onchange = refreshEnd;
+endDate.onchange = endTime.onchange = () => { periodCount.value = ""; refreshEnd(); };
+
+// ========================================
+// Service choices
+// ========================================
+
+const choiceSection = document.getElementById("booking-choices");
+const choiceFields = document.getElementById("choice-fields");
+const choiceTotal = document.getElementById("choice-total");
+const maxStylePhotos = 4;
+let stylePhotos = [];
+let choiceAnswers = {};
+
+function optionsTotal() {
+    const cents = Object.entries(choiceAnswers).reduce((sum, [index, value]) => {
+        const option = currentTerms().Options[index];
+        const price = option.Kind === "number" ? option.Price * Number(value)
+            : option.Kind === "choice" ? option.Choices.find(x => x.Label === value).Price : option.Price;
+        return sum + Math.round(price * 100);
+    }, 0);
+    return cents / 100;
+}
+function answer(index, value) {
+    if (value) choiceAnswers[index] = String(value); else delete choiceAnswers[index];
+    const total = optionsTotal();
+    choiceTotal.hidden = total === 0;
+    choiceTotal.querySelector("strong").textContent = "+" + total.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " JOD";
+    refreshEnd();
+}
+function renderChoices(options = []) {
+    choiceAnswers = {};
+    stylePhotos.forEach(photo => URL.revokeObjectURL(photo.url));
+    stylePhotos = [];
+    choiceTotal.hidden = true;
+    choiceSection.hidden = !options.length;
+    choiceFields.replaceChildren();
+    const el = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text) node.textContent = text;
+        return node;
+    };
+    const priceTag = (price, unit = "") => {
+        const tag = el("small", "choice-price");
+        const amount = el("bdi", "", "+" + price + " JOD");
+        tag.append(amount);
+        if (unit) tag.append(" ", el("span", "", unit));
+        return tag;
+    };
+    const group = (kind, className) => {
+        const rows = options.map((option, index) => [option, index]).filter(([option]) => option.Kind === kind);
+        if (!rows.length) return [null, rows];
+        const host = el("div", className);
+        choiceFields.append(host);
+        return [host, rows];
+    };
+
+    const [numbers, numberRows] = group("number", "choice-numbers");
+    for (const [option, index] of numberRows) {
+        const label = el("label", "choice-number");
+        const field = el("input");
+        field.type = "number"; field.min = 1; field.max = option.Label === "Guests" && currentTerms().Capacity || 100000; field.step = 1; field.inputMode = "numeric"; field.placeholder = "0";
+        field.dataset.option = index;
+        label.append(el("span", "", option.Label), field);
+        if (option.Label === "Guests" && currentTerms().Capacity) {
+            const fits = el("small", "choice-price");
+            fits.append(el("span", "", "Fits up to"), " ", el("bdi", "", String(currentTerms().Capacity)));
+            label.append(fits);
+        }
+        const sum = el("bdi", "choice-sum");
+        if (option.Price > 0) {
+            const tag = priceTag(option.Price, "for each piece");
+            tag.append(sum);
+            label.append(tag);
+        }
+        field.oninput = () => {
+            const valid = field.validity.valid && field.value;
+            sum.textContent = valid ? " = " + (Math.round(option.Price * 100) * Number(field.value) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " JOD" : "";
+            answer(index, valid ? field.value : "");
+        };
+        numbers.append(label);
+    }
+    const [picks, pickRows] = group("choice", "choice-picks");
+    for (const [option, index] of pickRows) {
+        const set = el("fieldset", "choice-pick");
+        set.append(el("legend", "", option.Label));
+        for (const choice of option.Choices) {
+            const label = el("label", "choice-card");
+            const field = el("input");
+            field.type = "radio"; field.name = "choice-" + index;
+            // Clicking the chosen card again clears it, because every question is optional.
+            field.onclick = () => {
+                const again = choiceAnswers[index] === choice.Label;
+                field.checked = !again;
+                answer(index, again ? "" : choice.Label);
+            };
+            label.append(field, el("span", "", choice.Label));
+            if (choice.Price > 0) label.append(priceTag(choice.Price));
+            set.append(label);
+        }
+        picks.append(set);
+    }
+    const [extras, extraRows] = group("extra", "choice-pick choice-extra-list");
+    if (extras) extras.append(el("strong", "choice-legend", "Extra services"));
+    for (const [option, index] of extraRows) {
+        const label = el("label", "choice-card");
+        const field = el("input");
+        field.type = "checkbox";
+        field.onchange = () => answer(index, field.checked ? "true" : "");
+        label.append(field, el("span", "", option.Label));
+        if (option.Price > 0) label.append(priceTag(option.Price));
+        extras.append(label);
+    }
+    const [texts, textRows] = group("text", "choice-texts");
+    for (const [option, index] of textRows) {
+        const label = el("label");
+        const field = el("textarea");
+        field.rows = 2; field.maxLength = 1000; field.dir = "auto";
+        field.placeholder = "Write what you have in mind";
+        field.onchange = () => answer(index, field.value.trim());
+        label.append(el("span", "", option.Label), field);
+        texts.append(label);
+    }
+    const [photos, photoRows] = group("photos", "choice-upload");
+    if (photoRows.length) {
+        photos.append(el("strong", "choice-legend", photoRows[0][0].Label));
+        const drop = el("label", "choice-drop");
+        const input = el("input");
+        input.type = "file"; input.accept = "image/jpeg,image/png,image/webp"; input.multiple = true;
+        const icon = el("i", "fa fa-cloud-upload");
+        icon.setAttribute("aria-hidden", "true");
+        drop.append(input, icon, el("span", "", "Add up to 4 photos"), el("small", "", "JPG, PNG or WebP · Up to 10 MB each"));
+        const list = el("div", "choice-photos");
+        const note = el("p", "choice-error");
+        note.setAttribute("role", "alert");
+        const show = () => {
+            list.replaceChildren(...stylePhotos.map(photo => {
+                const item = el("div");
+                const image = el("img");
+                image.src = photo.url; image.alt = photo.file.name;
+                const remove = el("button", "", "×");
+                remove.type = "button";
+                remove.setAttribute("aria-label", "Remove photo");
+                remove.onclick = () => {
+                    URL.revokeObjectURL(photo.url);
+                    stylePhotos = stylePhotos.filter(other => other !== photo);
+                    note.textContent = "";
+                    show();
+                };
+                item.append(image, remove);
+                return item;
+            }));
+            drop.hidden = stylePhotos.length >= maxStylePhotos;
+        };
+        const add = files => {
+            note.textContent = "";
+            for (const file of files) {
+                if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10000000) {
+                    note.textContent = "Use JPG, PNG or WebP photos of up to 10 MB each.";
+                    continue;
+                }
+                if (stylePhotos.length >= maxStylePhotos) { note.textContent = "Add up to 4 photos."; break; }
+                stylePhotos.push({ file, url: URL.createObjectURL(file) });
+            }
+            show();
+        };
+        input.onchange = () => { add([...input.files]); input.value = ""; };
+        drop.addEventListener("dragover", event => { event.preventDefault(); drop.classList.add("is-over"); });
+        drop.addEventListener("dragleave", () => drop.classList.remove("is-over"));
+        drop.addEventListener("drop", event => { event.preventDefault(); drop.classList.remove("is-over"); add([...event.dataTransfer.files]); });
+        photos.append(list, drop, note);
+    }
+}
 function renderOfferTerms(t) {
     const host = document.getElementById("offer-summary");
     const prices = document.createElement("dl");
@@ -386,7 +448,11 @@ function renderOfferTerms(t) {
         pair.append(label, detail);
         list.append(pair);
     }
-    row(prices, provider.pricingQuantity === 1 ? "Price per " + unitLabels[0] : "Price per " + rateUnitText(), t.Price + " JOD");
+    if (t.PerItem) {
+        row(prices, "Pricing", "Priced by item");
+        if (t.Price > 0) row(prices, "Base price", t.Price + " JOD");
+    } else row(prices, priceQuantity() === 1 ? "Price per " + unitLabels[0] : "Price per " + rateUnitText(), t.Price + " JOD");
+    row(prices, "Hall capacity", t.Capacity);
     row(prices, "Deposit", t.Deposit + (t.Fixed ? " JOD" : "%"));
     for (const [key,title] of Object.entries({
         Description:"What’s included", Cancellation:"Cancellation policy", Refund:"Deposit refunds",
@@ -397,7 +463,9 @@ function renderOfferTerms(t) {
     if (t.Rules?.length) {
         const heading = document.createElement("h4");
         heading.textContent = "Damage & loss fees";
-        host.append(heading);
+        const feeList = document.createElement("div");
+        feeList.className = "terms-fee-list";
+        host.append(heading, feeList);
         for (const rule of t.Rules) {
             const fees = document.createElement("dl");
             fees.className = "terms-policies terms-fees";
@@ -406,32 +474,36 @@ function renderOfferTerms(t) {
             row(fees, "Details", rule.Description);
             row(fees, "Fee per unit", rule.Fee + " JOD");
             row(fees, "Maximum units", rule.Quantity);
-            host.append(fees);
+            feeList.append(fees);
         }
     }
 }
-async function loadOffers(id) {
-    const published = await window.TEAMLY.request("/api/terms/provider/" + id);
-    const matchingOffer = params.get("returnTo") === "tracking" && params.get("offerId");
-    const offers = matchingOffer ? published.filter(o => String(o.id) === matchingOffer) : published;
+function showOffers() {
+    const { offers } = provider;
     if (!offers.length) {
         document.getElementById("offer-summary").textContent = "The provider must submit approved terms before you can pay.";
         return;
     }
     document.getElementById("offer-label").hidden = false;
-    for (const o of offers) {
-        o.terms = JSON.parse(o.content);
-        offerField.add(new Option(o.terms.Service, o.id));
-    }
+    for (const o of offers) offerField.add(new Option(o.terms.Service, o.id));
     offerField.onchange = () => {
         const t = offers[offerField.selectedIndex].terms;
         offerField.dataset.price=t.Price;
         offerField.dataset.deposit=t.Deposit;
         offerField.dataset.fixed=String(t.Fixed);
-        const rate = t.Price+" JOD / "+rateUnitText();
-        document.getElementById("provider-price").textContent=rate+" · "+t.Service;
+        document.getElementById("price-from").hidden = t.PerItem;
+        document.getElementById("see-prices").hidden = !t.PerItem;
+        document.getElementById("detail-price-label").textContent = t.PerItem ? "Price" : "Starting Price";
+        const rate = t.PerItem ? "Priced by item" : t.Price+" JOD / "+rateUnitText();
+        document.getElementById("provider-price").textContent=rate;
+        const priceService = document.getElementById("provider-price-service");
+        priceService.textContent=t.Service;
+        priceService.hidden=false;
         document.getElementById("detail-price").textContent=rate;
-        provider.service=t.Service;
+        refreshPricingLabels();
+        document.getElementById("period").hidden = byHour();
+        askQuantity();
+        renderChoices(t.Options);
         refreshEnd();
         renderOfferTerms(t);
     };
@@ -440,10 +512,14 @@ async function loadOffers(id) {
 const durationControlLabel = document.querySelector("label[for='duration-hours']");
 let unitLabels;
 function refreshPricingLabels() {
-    unitLabels = pricingUnitLabels[provider.pricingUnit] || ["service unit", "service units"];
-    durationControlLabel.textContent = provider.pricingUnit === "hour"
+    unitLabels = pricingUnitLabels[priceUnit()] || ["service unit", "service units"];
+    durationControlLabel.textContent = priceUnit() === "hour"
         ? "How many consecutive hours?"
         : `How many ${unitLabels[1]} do you need?`;
+}
+function askQuantity() {
+    durationSelect.hidden = durationControlLabel.hidden = !asksQuantity();
+    if (selectedDate && selectedTime) timeOptions.querySelector(".time-slot.selected")?.click();
 }
 refreshPricingLabels();
 const availabilityTimeSlots = [
@@ -461,6 +537,8 @@ let selectedDurationHours = null;
 let selectedBookingQuantity = null;
 
 function selectCalendarDate(day) {
+    // The earlier warning no longer applies once a date is chosen.
+    document.getElementById("select-message").textContent = "";
     selectedDate = new Date(displayedYear, displayedMonth, day);
     selectedTime = null;
     selectedDurationHours = null;
@@ -479,8 +557,7 @@ function getBookedTimes(date) {
 }
 
 function isFullyBooked(date, bookedTimes = getBookedTimes(date)) {
-    return provider.bookedDays.includes(date.getDate()) ||
-        availabilityTimeSlots.every(time => bookedTimes.includes(time));
+    return availabilityTimeSlots.every(time => bookedTimes.includes(time));
 }
 
 function renderTimeAvailability(date) {
@@ -515,14 +592,23 @@ function renderTimeAvailability(date) {
         if (!isBooked) {
             button.addEventListener("click", () => {
                 selectedTime = time;
-                endDate.value = endTime.value = "";
+                endDate.value = endTime.value = periodCount.value = "";
                 document.getElementById("booking-duration").textContent = "";
                 selectedDurationHours = null;
                 selectedBookingQuantity = null;
                 timeOptions.querySelectorAll(".time-slot.selected").forEach(slot => slot.classList.remove("selected"));
                 button.classList.add("selected");
                 populateDurationOptions(time, bookedTimes);
-                selectedTimeMessage.textContent = provider.pricingUnit === "hour"
+                if (!asksQuantity()) {
+                    selectedBookingQuantity = priceQuantity();
+                    if (!needsEnd()) setEnd(1);
+                    refreshEnd();
+                    if (selectedDurationHours) return;
+                    detailAvailability.textContent = `Starts at ${time}`;
+                    detailAvailability.classList.remove("is-booked");
+                    return;
+                }
+                selectedTimeMessage.textContent = priceUnit() === "hour"
                     ? `Start time: ${time}. Choose how many consecutive hours you need.`
                     : `Start time: ${time}. Choose how many ${unitLabels[1]} you need.`;
                 detailAvailability.textContent = `Starts at ${time}`;
@@ -551,9 +637,9 @@ function formatClock(minutes) {
 
 function populateDurationOptions(startTime, bookedTimes) {
     const startIndex = availabilityTimeSlots.indexOf(startTime);
-    durationSelect.replaceChildren(new Option(provider.pricingUnit === "hour" ? "Choose hours" : "Choose quantity", ""));
+    durationSelect.replaceChildren(new Option(priceUnit() === "hour" ? "Choose hours" : "Choose quantity", ""));
     durationSelect.disabled = false;
-    if (provider.pricingUnit !== "hour") {
+    if (priceUnit() !== "hour") {
         [...Array.from({ length: 100 }, (_, index) => index + 1), 150, 200, 250, 500].forEach(quantity => {
             durationSelect.add(new Option(`${quantity} ${quantity === 1 ? unitLabels[0] : unitLabels[1]}`, String(quantity)));
         });
@@ -575,12 +661,12 @@ function populateDurationOptions(startTime, bookedTimes) {
 
 durationSelect.addEventListener("change", () => {
     selectedBookingQuantity = Number(durationSelect.value) || null;
-    selectedDurationHours = provider.pricingUnit === "hour" ? selectedBookingQuantity : 1;
+    selectedDurationHours = priceUnit() === "hour" ? selectedBookingQuantity : 1;
     if (!selectedDate || !selectedTime || !selectedBookingQuantity) {
         selectedTimeMessage.textContent = "Choose a quantity to see your estimated total.";
         return;
     }
-    if(!bookingEnd() || provider.pricingUnit==="hour") [endDate.value, endTime.value] = new Date(ammanStart().getTime() + (selectedDurationHours + 3) * 3600000).toISOString().slice(0,16).split("T");
+    if (priceUnit() === "hour" || !bookingEnd() && !needsEnd()) setEnd(selectedDurationHours);
     refreshEnd();
 });
 
@@ -640,8 +726,7 @@ function renderCalendar() {
 
         const isPast = date < today;
         const bookedTimes = getBookedTimes(date);
-        const isBooked = provider.bookedDays.includes(day) ||
-            availabilityTimeSlots.every(time => bookedTimes.includes(time));
+        const isBooked = availabilityTimeSlots.every(time => bookedTimes.includes(time));
         const hasBookedTimes = bookedTimes.length > 0 && !isBooked;
         const isSelected =
             selectedDate &&
@@ -734,137 +819,43 @@ document.getElementById("next-month").addEventListener("click", () => {
 // Select Provider
 // ========================================
 
-function buildSelectedProvider() {
-    return {
-        id: provider.id,
-        name: provider.name,
-        service: provider.service,
-        rating: Number(provider.rating) || 0,
-        location: provider.location,
-        price: Number.parseFloat(provider.price) || 0,
-        pricingUnit: provider.pricingUnit,
-        pricingQuantity: provider.pricingQuantity,
-        quantity: selectedBookingQuantity,
-        packageCount: packageCount(),
-        estimatedPrice: estimatePrice(selectedBookingQuantity),
-        replacesProviderId: params.get("returnTo") === "tracking" ? Number(params.get("trackingProviderId")) || undefined : undefined,
-        bio: provider.description,
-        date: [selectedDate.getFullYear(), String(selectedDate.getMonth() + 1).padStart(2, "0"), String(selectedDate.getDate()).padStart(2, "0")].join("-"),
-        time: selectedTime,
-        scheduledFor: ammanStart().toISOString(),
-        offerPrice: Number(offerField.dataset.price)||null,
-        offerId: Number(offerField.value) || null,
-        deliveryLocation: document.getElementById("delivery-location").value,
-        deliveryNotes: document.getElementById("delivery-notes").value,
-        durationHours: selectedDurationHours,
-        endTime: formatClock(timeToMinutes(selectedTime) + selectedDurationHours * 60),
-        timeRange: selectedTime+" – "+endLabel()
-    };
-}
+const selectForm = document.getElementById("select-form");
+const selectButton = document.getElementById("select-provider");
 
-async function persistProviderSelection(selectedProvider) {
+selectForm.addEventListener("submit", async event => {
+    event.preventDefault();
     const message = document.getElementById("select-message");
-    try {
-        const reservation = await window.TEAMLY.request(`/api/providers/${provider.id}/reservations`, {
-            method: "POST", body: { scheduledFor: selectedProvider.scheduledFor, durationHours: selectedProvider.durationHours }
-        });
-        selectedProvider.reservationId = reservation.id;
-        const savedBookings = await window.TEAMLY.session.get("provider-bookings").catch(() => []);
-        const bookings = Array.isArray(savedBookings) ? savedBookings : [];
-        const existingIndex = bookings.findIndex(item =>
-            (selectedProvider.id != null && item.id != null && Number(item.id) === Number(selectedProvider.id)) ||
-            (String(item.name || "").toLowerCase() === selectedProvider.name.toLowerCase() &&
-             String(item.service || "").toLowerCase() === selectedProvider.service.toLowerCase())
-        );
-        if (existingIndex >= 0) bookings[existingIndex] = selectedProvider;
-        else bookings.push(selectedProvider);
-        await window.TEAMLY.session.put("provider-bookings", bookings);
-        if (params.get("returnTo") === "tracking") {
-            await window.TEAMLY.session.put("tracking-return", { alternativeProvider: selectedProvider });
-        }
-        return true;
-    } catch (error) {
-        console.error("Could not save provider selection:", error);
-        message.textContent = error.message || "Could not save your selection. Please try again.";
-        message.classList.add("is-error");
-        return false;
-    }
-}
-
-document.getElementById("select-provider").addEventListener("click", async () => {
-    const message = document.getElementById("select-message");
-    message.classList.remove("is-error");
-
-    if (!selectedDate) {
-        message.textContent =
-            "Please select a date before continuing.";
-        message.classList.add("is-error");
-
-        return;
-    }
-
-    if (isFullyBooked(selectedDate)) {
-        message.textContent = "This day is fully booked. Please choose another date.";
-        message.classList.add("is-error");
-
-        return;
-    }
-
-    if (!provider.pricingUnit) {
-        message.textContent = "This provider has not set a pricing unit yet.";
-        message.classList.add("is-error");
-        return;
-    }
-
+    const show = text => { message.textContent = text; message.classList.toggle("is-error", Boolean(text)); };
+    show("");
+    if (!selectedDate) return show("Please select a date before continuing.");
+    if (isFullyBooked(selectedDate)) return show("This day is fully booked. Please choose another date.");
     durationChanged();
-    if (!bookingEnd() || !selectedTime || !selectedDurationHours || !selectedBookingQuantity) {
-        message.textContent = "Please choose a start time and quantity before continuing.";
-        message.classList.add("is-error");
-
+    if (!bookingEnd() || !selectedTime || !selectedDurationHours || !selectedBookingQuantity)
+        return show(selectedTime && selectedBookingQuantity && needsEnd() ? "Choose how long you need it before continuing."
+            : asksQuantity() ? "Please choose a start time and quantity before continuing." : "Please choose a start time before continuing.");
+    if (perItem() && !(estimatePrice() > 0)) return show("Choose at least one item with a price.");
+    if (choiceFields.querySelector("input:invalid")) {
+        choiceFields.querySelector("input:invalid").reportValidity();
         return;
     }
 
-    let user = null;
-    try { user = await window.TEAMLY.me(); } catch { /* Guests can select; only sending the request requires login. */ }
-    if (!user) {
-        try {
-            const selectedProvider = buildSelectedProvider();
-            const savedBookings = await window.TEAMLY.session.get("provider-bookings").catch(() => []);
-            const bookings = Array.isArray(savedBookings) ? savedBookings : [];
-            const existingIndex = bookings.findIndex(item => Number(item.id) === Number(selectedProvider.id));
-            if (existingIndex >= 0) bookings[existingIndex] = selectedProvider;
-            else bookings.push(selectedProvider);
-            await window.TEAMLY.session.put("provider-bookings", bookings);
-        } catch (error) {
-            message.textContent = error.message || "Could not preserve your selection. Please try again.";
-            message.classList.add("is-error");
-            return;
-        }
-        const returnParams = new URLSearchParams({ profileSelected: provider.name, selectedService: provider.service });
-        window.location.assign(`/Client/Marketplace/Index?${returnParams}`);
-        return;
+    const form = new FormData(selectForm);
+    form.set("StartsAt", ammanStart().toISOString());
+    form.set("DurationHours", selectedDurationHours);
+    form.set("Quantity", selectedBookingQuantity);
+    form.set("OfferId", offerField.value);
+    form.set("DeliveryLocation", document.getElementById("delivery-location").value);
+    form.set("DeliveryNotes", document.getElementById("delivery-notes").value);
+    form.set("Choices", JSON.stringify(choiceAnswers));
+    for (const photo of stylePhotos) form.append("Photos", photo.file);
+    selectButton.disabled = true;
+    try {
+        const saved = await window.TEAMLY.request(selectForm.getAttribute("action"), { method: "POST", body: form });
+        window.location.assign(saved.next);
+    } catch (error) {
+        show(error.message || "Could not save your selection. Please try again.");
+        selectButton.disabled = false;
     }
-
-    if (!(user.roles || []).includes("Client")) {
-        message.textContent = "Please sign in with a client account to select a provider.";
-        message.classList.add("is-error");
-        return;
-    }
-
-    if (!await persistProviderSelection(buildSelectedProvider())) return;
-
-    if (params.get("returnTo") === "tracking") {
-        const back = new URLSearchParams({ alternativeSelected: "1", projectId: params.get("projectId") || "", requestId: params.get("requestId") || "" });
-        window.location.href = `/Client/Tracking/Index?${back}`;
-        return;
-    }
-
-    // Return to the provider list so the client sees the updated selection.
-    const returnParams = new URLSearchParams({
-        profileSelected: provider.name,
-        selectedService: provider.service
-    });
-    window.location.href = `/Client/Marketplace/Index?${returnParams.toString()}`;
 });
 
 
@@ -872,41 +863,17 @@ document.getElementById("select-provider").addEventListener("click", async () =>
 // Initialize
 // ========================================
 
-async function loadProviderProfile() {
-    let providerId = Number(params.get("providerId"));
-    if (!providerId) {
-        document.getElementById("provider-name").textContent = "Choose a provider";
-        document.getElementById("provider-description").textContent = "Return to provider search and open a registered provider profile.";
-        document.getElementById("portfolio-grid").replaceChildren();
-        document.getElementById("select-provider").disabled = true;
-        renderCalendar(); return;
-    }
-    try {
-        const data = await window.TEAMLY.request(`/api/providers/${providerId}`);
-        Object.assign(provider, { id:data.id, pricingUnit:data.pricingUnit || "package", pricingQuantity:Number(data.pricingQuantity) || 1, name:data.name, service:data.service, rating:String(data.averageRating || "New"), location:data.location, price:`${data.startingPrice ?? "Price on request"} JOD`, description:data.description, bookedDays:[], bookedTimesByDay:{} });
-        document.getElementById("featured-badge").hidden = data.planTier !== 2;
-        refreshPricingLabels();
-        displayProvider();
-        await loadOffers(providerId);
-        const portfolio = data.portfolio || [];
-        renderPortfolioImages(portfolio);
-        renderProfileVideos(portfolio);
-        await loadProviderAvailability();
-        renderCalendar();
-    } catch(error) { document.getElementById("provider-description").textContent=error.message; renderCalendar(); }
-}
-
 async function loadProviderAvailability() {
     if (!provider.id) return;
     const month=displayedMonth, year=displayedYear;
-    const from = new Date(Date.UTC(year,month,1,-3));
-    const to = new Date(Date.UTC(year,month+1,1,-3));
-    const rows = await window.TEAMLY.request(`/api/providers/${provider.id}/availability?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`);
+    const range = new URLSearchParams({ id: provider.id,
+        from: new Date(Date.UTC(year,month,1,-3)).toISOString(), to: new Date(Date.UTC(year,month+1,1,-3)).toISOString() });
+    const rows = await window.TEAMLY.request("/Client/ProviderProfile/Availability?" + range);
     if (displayedYear !== year || displayedMonth !== month) return;
     provider.bookedTimesByDay = {};
-    for (const slot of rows.filter(slot => !slot.mine)) {
-        const start = new Date(Date.parse(slot.scheduledFor)+3*3600000);
-        const end = new Date(start.getTime() + slot.durationHours * 3600000);
+    for (const slot of rows) {
+        const start = new Date(Date.parse(slot.startsAt)+3*3600000);
+        const end = new Date(start.getTime() + slot.hours * 3600000);
         const hour = new Date(start);
         hour.setUTCMinutes(0, 0, 0);
         while (hour < end) {
@@ -916,4 +883,10 @@ async function loadProviderAvailability() {
         }
     }
 }
-loadProviderProfile();
+
+renderCalendar();
+askQuantity();
+if (provider.id) {
+    showOffers();
+    loadProviderAvailability().then(renderCalendar).catch(error => console.error("Availability could not be loaded:", error));
+}

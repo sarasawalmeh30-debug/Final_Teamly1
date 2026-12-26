@@ -48,14 +48,25 @@
     <p id="claims-empty" hidden="@(Model.Count>0)">No matching bookings.</p>
 </section>
 @foreach(var r in Model.Where(r=>r.Booking==null)){
-    <dialog class="flow request-summary" id="request-@r.Id" aria-labelledby="request-title-@r.Id">
-        <h2 id="request-title-@r.Id">@r.Project.Name · Project #@r.ProjectId</h2>
-        <p>Client · <bdi>@r.Project.Client.DisplayName</bdi></p>
-        <p>Provider · <bdi>@r.Provider.DisplayBusinessName</bdi></p>
-        <p>@Time(r.ScheduledFor) · Amman · @r.PackageCount package(s)</p>
-        <p dir="auto">@r.Message</p>
-        <p>Project status · @r.Project.Status</p>
-        <p>No booking agreement or trip history is available for this request.</p>
-        <form method="dialog"><button>Close</button></form>
+    var state=r.Project.Status==ProjectStatus.InProgress ? "In progress" : r.Project.Status.ToString();
+    <dialog class="flow request-summary summary-popup" id="request-@r.Id" aria-labelledby="request-title-@r.Id">
+        <header><div><small>Project #@r.ProjectId</small><h2 id="request-title-@r.Id"><bdi>@r.Project.Name</bdi></h2></div>
+            <form method="dialog"><button aria-label="Close">×</button></form></header>
+        <div class="summary-body">
+            <section>
+                <div class="summary-heading"><h3>Request details</h3><span class="state-pill" data-state="@state">@state</span></div>
+                <dl>
+                    <div><dt>Client</dt><dd><bdi>@r.Project.Client.DisplayName</bdi></dd></div>
+                    <div><dt>Provider</dt><dd><bdi>@r.Provider.DisplayBusinessName</bdi></dd></div>
+                    <div><dt>Service</dt><dd>@r.Provider.ServiceCategory</dd></div>
+                    <div><dt>Packages</dt><dd>@r.PackageCount</dd></div>
+                    <div class="wide"><dt>Start · Amman</dt><dd>@Time(r.ScheduledFor)</dd></div>
+                </dl>
+            </section>
+            @if(!string.IsNullOrWhiteSpace(r.Message)){
+                <section><h3>Client message</h3><p dir="auto" data-user-content>@r.Message</p></section>
+            }
+            <p class="summary-note"><i class="fa fa-info-circle" aria-hidden="true"></i><span>No booking agreement or trip history is available for this request.</span></p>
+        </div>
     </dialog>
 }

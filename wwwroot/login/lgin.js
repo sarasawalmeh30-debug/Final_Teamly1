@@ -1,35 +1,8 @@
-
+// The server signs in, sends codes and resets passwords. This runs the invitation, the popup and the artwork.
 const loginForm = document.getElementById("loginForm");
 const loginMessage = document.getElementById("loginMessage");
-const loginReturnTo = new URLSearchParams(window.location.search).get("returnTo");
-if (["/Client/Marketplace/Index", "/Client/ProviderProfile/Index?resumeSelection=1"].includes(loginReturnTo)) {
-    document.querySelectorAll('.signup-link a[href="/Client/Account/ChooseAccount"]').forEach(link => {
-        const target = new URL(link.getAttribute("href"), window.location.href);
-        target.searchParams.set("returnTo", loginReturnTo);
-        link.href = target.pathname + target.search;
-    });
-}
-
-const forgotPassword = document.getElementById("forgotPassword");
-const resetOverlay = document.getElementById("resetOverlay");
-const closeReset = document.getElementById("closeReset");
-const backToLogin = document.getElementById("backToLogin");
-
-const resetForm = document.getElementById("resetForm");
-const resetTitle = document.getElementById("resetTitle");
-const resetDescription = document.getElementById("resetDescription");
-const resetLabel = document.getElementById("resetLabel");
-const resetInput = document.getElementById("resetInput");
-const resetExtraFields = document.getElementById("resetExtraFields");
-const resetSubmit = document.getElementById("resetSubmit");
-const resetMessage = document.getElementById("resetMessage");
-const resetProgress = document.getElementById("resetProgress");
 const loginSection = document.querySelector(".login-section");
 const invitationSeal = document.getElementById("invitationSeal");
-let loginSuccessTimer = 0;
-let resetStep = 1;
-let resetEmail = "";
-let resetToken = "";
 
 invitationSeal.addEventListener("click", function () {
     loginSection.classList.add("invitation-open");
@@ -37,285 +10,64 @@ invitationSeal.addEventListener("click", function () {
     window.setTimeout(function () { document.getElementById("email").focus(); }, 680);
 });
 
-function restoreLoginPage() {
-    if (loginSuccessTimer) window.clearTimeout(loginSuccessTimer);
-    loginSuccessTimer = 0;
-    loginSection.classList.remove("login-successful", "login-celebrating", "is-form-focused");
+// Coming back with the browser's Back button closes the invitation again.
+window.addEventListener("pageshow", function (event) {
+    loginSection.classList.remove("is-form-focused");
+    if (!event.persisted) return;
     loginSection.classList.remove("invitation-open");
     invitationSeal.setAttribute("aria-expanded", "false");
     loginMessage.textContent = "";
-    loginMessage.className = "message";
-}
-
-window.addEventListener("pageshow", restoreLoginPage);
-window.addEventListener("pagehide", function () {
-    if (loginSuccessTimer) window.clearTimeout(loginSuccessTimer);
-    loginSuccessTimer = 0;
+    document.querySelectorAll("form button[type=submit]").forEach(function (button) { button.disabled = false; });
 });
 
 loginForm.addEventListener("focusin", function (event) {
     if (event.target.matches("input")) loginSection.classList.add("is-form-focused");
 });
-
 loginForm.addEventListener("focusout", function (event) {
-    if (!event.relatedTarget || !event.relatedTarget.matches("input")) {
-        loginSection.classList.remove("is-form-focused");
-    }
+    if (!event.relatedTarget || !event.relatedTarget.matches("input")) loginSection.classList.remove("is-form-focused");
 });
-
-const emailInput = document.getElementById("email");
-const passwordInput = document.getElementById("password");
-const loginEmailError = document.getElementById("emailError");
-const loginPasswordError = document.getElementById("passwordError");
-
-function clearLoginFieldError(input, errorElement) {
-    input.classList.remove("input-invalid");
-    input.removeAttribute("aria-invalid");
-    errorElement.textContent = "";
+loginForm.addEventListener("input", function (event) {
+    if (!event.target.matches("#email, #password")) return;
+    event.target.classList.remove("input-invalid");
+    event.target.removeAttribute("aria-invalid");
+    document.getElementById(event.target.id + "Error").textContent = "";
     loginMessage.textContent = "";
-    loginMessage.className = "message";
-}
+});
 
-emailInput.addEventListener("input", function () { clearLoginFieldError(emailInput, loginEmailError); });
-passwordInput.addEventListener("input", function () { clearLoginFieldError(passwordInput, loginPasswordError); });
+// ---- Password reset popup
+const resetOverlay = document.getElementById("resetOverlay");
+const resetInput = document.getElementById("resetInput");
 
-// Open popup
 function openResetPopup() {
-resetOverlay.hidden = false;
-resetOverlay.setAttribute("aria-hidden", "false");
-document.body.style.overflow = "hidden";
-
-showResetStep(1);
-
-setTimeout(function () {
-    resetInput.focus();
-}, 0);
-
+    resetOverlay.hidden = false;
+    resetOverlay.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    setTimeout(function () { resetInput?.focus(); }, 0);
 }
-
-forgotPassword.addEventListener("click", openResetPopup);
-
-// Close popup and reset its interface
 function closeResetPopup() {
-if (resetSubmit.disabled) return;
-resetToken = "";
-resetOverlay.hidden = true;
-resetOverlay.setAttribute("aria-hidden", "true");
-document.body.style.overflow = "";
-
-resetForm.reset();
-
-resetStep = 1;
-resetEmail = "";
-
-resetExtraFields.innerHTML = "";
-resetMessage.textContent = "";
-resetMessage.className = "reset-message";
-
-resetSubmit.onclick = null;
-
+    // Leaving after the first step opens a clean sign-in page.
+    if (loginSection.dataset.open === "true") return window.location.assign("/Client/Account/Login");
+    resetOverlay.hidden = true;
+    resetOverlay.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    resetOverlay.querySelector("form")?.reset();
 }
-
-closeReset.addEventListener("click", closeResetPopup);
-backToLogin.addEventListener("click", closeResetPopup);
-
-// Close when clicking outside the popup
-resetOverlay.addEventListener("click", function (event) {
-if (event.target === resetOverlay) {
-closeResetPopup();
-}
-});
-
-// Escape key closes popup
-document.addEventListener("keydown", function (event) {
-if (event.key === "Escape" && !resetOverlay.hidden) {
-closeResetPopup();
-}
-});
-
-// Display the correct step
-function showResetStep(step) {
-resetStep = step;
-
-resetMessage.textContent = "";
-resetMessage.className = "reset-message";
-
-resetExtraFields.innerHTML = "";
-
-resetInput.hidden = false;
-resetInput.required = true;
-resetInput.value = "";
-resetInput.removeAttribute("pattern");
-resetInput.removeAttribute("maxlength");
-resetInput.removeAttribute("minlength");
-resetInput.removeAttribute("inputmode");
-resetInput.autocomplete = "off";
-
-resetSubmit.onclick = null;
-resetSubmit.type = "submit";
-
-const progressItems = resetProgress.querySelectorAll("span");
-
-progressItems.forEach(function (item, index) {
-    item.classList.toggle("active", index < step);
-});
-
-if (step === 1) {
-    resetTitle.textContent = "Forgot Password?";
-
-    resetDescription.textContent =
-        "No worries! Enter the email address associated with your account and we'll send you a verification code.";
-
-    resetLabel.textContent = "Email Address";
-
-    resetInput.type = "email";
-    resetInput.placeholder = "you@example.com";
-    resetInput.autocomplete = "email";
-
-    resetSubmit.textContent = "Send Verification Code";
-}
-
-else if (step === 2) {
-    resetTitle.textContent = "Verify Your Email";
-
-    resetDescription.textContent =
-        "Enter the 6-digit verification code sent to " + resetEmail + ".";
-
-    resetLabel.textContent = "Verification Code";
-
-    resetInput.type = "text";
-    resetInput.inputMode = "numeric";
-    resetInput.autocomplete = "one-time-code";
-    resetInput.placeholder = "Enter 6-digit code";
-    resetInput.maxLength = 6;
-    resetInput.pattern = "[0-9]{6}";
-
-    resetExtraFields.innerHTML = `
-        <button type="button" class="back-to-login" data-reset-resend>Resend code</button>
-    `;
-
-    resetSubmit.textContent = "Verify Code";
-}
-
-else if (step === 3) {
-    resetTitle.textContent = "Create New Password";
-
-    resetDescription.textContent =
-        "Choose a new password for your TEAMLY account.";
-
-    resetLabel.textContent = "New Password";
-
-    resetInput.type = "password";
-    resetInput.placeholder = "Enter new password";
-    resetInput.minLength = 10;
-    resetInput.autocomplete = "new-password";
-
-    resetExtraFields.innerHTML = `
-        <div class="reset-extra-group">
-            <label for="confirmNewPassword">
-                Confirm New Password
-            </label>
-
-            <input
-                type="password"
-                id="confirmNewPassword"
-                placeholder="Re-enter your password"
-                minlength="10"
-                autocomplete="new-password"
-                required
-            >
-        </div>
-    `;
-
-    resetSubmit.textContent = "Reset Password";
-}
-
-}
-
-async function resetRequest(action, body) {
-    return window.TEAMLY.request("/api/auth/password-reset/" + action, {method:"POST", body});
-}
-
-async function handleReset(resend) {
-    if (resetSubmit.disabled) return;
-    resetSubmit.disabled = true;
-    resetMessage.textContent = "";
-    resetMessage.className = "reset-message";
-    try {
-        if (resetStep === 1 || resend) {
-            if (!resend) {
-                if (!resetInput.reportValidity()) return;
-                resetEmail = resetInput.value.trim();
-            }
-            if (!resend) showResetStep(2);
-            resetSubmit.disabled = true;
-            resetDescription.textContent = "Enter the 6-digit code for " + resetEmail + ".";
-            resetMessage.textContent = "Requesting a verification code…";
-            await resetRequest("request", {email:resetEmail});
-            resetMessage.textContent = "If the email is registered, check your inbox or spam folder. You can request another code after one minute.";
-        } else if (resetStep === 2) {
-            const code = resetInput.value.trim().replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632));
-            if (!/^[0-9]{6}$/.test(code)) throw new Error("Enter the six digits from your email.");
-            const result = await resetRequest("verify", {email:resetEmail, code});
-            resetToken = result.token;
-            showResetStep(3);
-        } else {
-            const password = resetInput.value;
-            if (password.length < 10 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) ||
-                !/[0-9]/.test(password) || !/[^a-zA-Z0-9\s]/.test(password))
-                throw new Error("Use at least 10 characters with uppercase, lowercase, a number and a symbol.");
-            if (password !== document.getElementById("confirmNewPassword").value)
-                throw new Error("Passwords do not match.");
-            await resetRequest("complete", {email:resetEmail, token:resetToken, newPassword:password});
-            resetToken = "";
-            resetInput.value = "";
-            showResetSuccess();
-        }
-        if (!resetInput.hidden) resetInput.focus();
-    } catch (error) {
-        resetMessage.textContent = error.message || "Please try again.";
-        resetMessage.classList.add("error");
-    } finally {
-        resetSubmit.disabled = false;
+document.getElementById("forgotPassword").addEventListener("click", openResetPopup);
+document.getElementById("closeReset").addEventListener("click", closeResetPopup);
+document.getElementById("backToLogin").addEventListener("click", closeResetPopup);
+resetOverlay.addEventListener("click", function (event) { if (event.target === resetOverlay) closeResetPopup(); });
+document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !resetOverlay.hidden) closeResetPopup(); });
+if (!resetOverlay.hidden) openResetPopup();
+resetOverlay.addEventListener("submit", function (event) {
+    const button = event.submitter;
+    if (button?.dataset.wait) {
+        const message = document.getElementById("resetMessage");
+        message.textContent = button.dataset.wait;
+        message.classList.remove("error");
     }
-}
-
-resetForm.addEventListener("submit", event => { event.preventDefault(); void handleReset(false); });
-resetExtraFields.addEventListener("click", event => {
-    if (event.target.closest("[data-reset-resend]")) void handleReset(true);
+    // Disabled after the browser has read the form, so one press sends it once.
+    setTimeout(function () { resetOverlay.querySelectorAll("button[type=submit]").forEach(function (item) { item.disabled = true; }); }, 0);
 });
-// Final success screen
-function showResetSuccess() {
-resetStep = 3;
-
-resetProgress.querySelectorAll("span").forEach(function (item) {
-    item.classList.add("active");
-});
-
-resetTitle.textContent = "Password Reset Complete!";
-
-resetDescription.textContent =
-    "You can now sign in with your new password.";
-
-resetLabel.textContent = "";
-
-resetInput.hidden = true;
-resetInput.required = false;
-
-resetExtraFields.innerHTML = "";
-
-resetSubmit.textContent = "Back to Login";
-
-resetMessage.textContent =
-    "";
-
-resetMessage.className = "reset-message success";
-
-resetSubmit.type = "button";
-
-resetSubmit.onclick = closeResetPopup;
-
-}
 
 // Proximity response stays separate from the central heart's automatic 3D spin.
 (function setupLoginVisualInteraction() {

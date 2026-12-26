@@ -300,6 +300,10 @@ namespace TEAMLY.Web.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<string>("LastPage")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
 
@@ -346,6 +350,43 @@ namespace TEAMLY.Web.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("TEAMLY.Web.Models.AssistantMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Figure")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AssistantMessages");
+                });
+
             modelBuilder.Entity("TEAMLY.Web.Models.Booking", b =>
                 {
                     b.Property<int>("Id")
@@ -354,9 +395,18 @@ namespace TEAMLY.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Choices")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("Claim")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ClaimDue")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ClaimNotice")
+                        .HasColumnType("int");
 
                     b.Property<bool>("ClaimPaid")
                         .HasColumnType("bit");
@@ -663,6 +713,37 @@ namespace TEAMLY.Web.Migrations
                     b.ToTable("ContactMessages");
                 });
 
+            modelBuilder.Entity("TEAMLY.Web.Models.ContactReply", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("ContactMessageId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContactMessageId");
+
+                    b.ToTable("ContactReplies");
+                });
+
             modelBuilder.Entity("TEAMLY.Web.Models.Conversation", b =>
                 {
                     b.Property<int>("Id")
@@ -757,6 +838,80 @@ namespace TEAMLY.Web.Migrations
                         .IsUnique();
 
                     b.ToTable("EmployeeTaskInvitations");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.IssueMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("IssueReportId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Resolution")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Sender")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SenderUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IssueReportId");
+
+                    b.ToTable("IssueMessages");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.IssueReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AgreementId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AgreementId")
+                        .IsUnique();
+
+                    b.ToTable("IssueReports");
                 });
 
             modelBuilder.Entity("TEAMLY.Web.Models.Message", b =>
@@ -1081,6 +1236,159 @@ namespace TEAMLY.Web.Migrations
                     b.ToTable("ProjectRequests");
                 });
 
+            modelBuilder.Entity("TEAMLY.Web.Models.TeamDraft", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("OwnerKey")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProjectName")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerKey")
+                        .IsUnique();
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("TeamDrafts");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.TeamSelection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Choices")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DeliveryLocation")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("DeliveryNotes")
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)");
+
+                    b.Property<int>("DurationHours")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OfferId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OwnerKey")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("PackageCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProviderProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ScheduledFor")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OfferId");
+
+                    b.HasIndex("OwnerKey");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("ProviderProfileId");
+
+                    b.ToTable("TeamSelections");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.AdminNotificationRead", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("NotificationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NotificationId");
+
+                    b.HasIndex("AdminUserId", "NotificationId")
+                        .IsUnique();
+
+                    b.ToTable("AdminNotificationReads");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.FollowedProject", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FollowedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("AdminUserId", "ProjectId")
+                        .IsUnique();
+
+                    b.ToTable("FollowedProjects");
+                });
+
             modelBuilder.Entity("TEAMLY.Web.Models.ProviderBusyTime", b =>
                 {
                     b.Property<int>("Id")
@@ -1138,6 +1446,47 @@ namespace TEAMLY.Web.Migrations
                     b.ToTable("ProviderDecisions");
                 });
 
+            modelBuilder.Entity("TEAMLY.Web.Models.ProviderExperience", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Project")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ProviderProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderProfileId");
+
+                    b.ToTable("ProviderExperiences");
+                });
+
             modelBuilder.Entity("TEAMLY.Web.Models.ProviderProfile", b =>
                 {
                     b.Property<int>("Id")
@@ -1145,6 +1494,10 @@ namespace TEAMLY.Web.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdditionalServices")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("ApprovalStatus")
                         .IsRequired()
@@ -1189,6 +1542,10 @@ namespace TEAMLY.Web.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<string>("Representative")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
                     b.Property<string>("ReviewReason")
                         .HasColumnType("nvarchar(max)");
 
@@ -1203,6 +1560,10 @@ namespace TEAMLY.Web.Migrations
                     b.Property<decimal?>("StartingPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Tagline")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -1298,6 +1659,33 @@ namespace TEAMLY.Web.Migrations
                     b.HasIndex("ProviderProfileId");
 
                     b.ToTable("Subscriptions");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.RequestPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Image")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<int?>("TeamSelectionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId");
+
+                    b.HasIndex("TeamSelectionId");
+
+                    b.ToTable("RequestPhotos");
                 });
 
             modelBuilder.Entity("TEAMLY.Web.Models.RequestStatusHistory", b =>
@@ -1609,6 +1997,17 @@ namespace TEAMLY.Web.Migrations
                     b.Navigation("Conversation");
                 });
 
+            modelBuilder.Entity("TEAMLY.Web.Models.AssistantMessage", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("TEAMLY.Web.Models.Booking", b =>
                 {
                     b.HasOne("TEAMLY.Web.Models.ServiceOffer", "Offer")
@@ -1739,6 +2138,28 @@ namespace TEAMLY.Web.Migrations
                     b.Navigation("Employee");
                 });
 
+            modelBuilder.Entity("TEAMLY.Web.Models.IssueMessage", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.IssueReport", "IssueReport")
+                        .WithMany("Messages")
+                        .HasForeignKey("IssueReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("IssueReport");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.IssueReport", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.Agreement", "Agreement")
+                        .WithMany()
+                        .HasForeignKey("AgreementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Agreement");
+                });
+
             modelBuilder.Entity("TEAMLY.Web.Models.Message", b =>
                 {
                     b.HasOne("TEAMLY.Web.Models.Conversation", "Conversation")
@@ -1847,6 +2268,72 @@ namespace TEAMLY.Web.Migrations
                     b.Navigation("Provider");
                 });
 
+            modelBuilder.Entity("TEAMLY.Web.Models.TeamDraft", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.TeamSelection", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.ServiceOffer", "Offer")
+                        .WithMany()
+                        .HasForeignKey("OfferId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TEAMLY.Web.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TEAMLY.Web.Models.ProviderProfile", "Provider")
+                        .WithMany()
+                        .HasForeignKey("ProviderProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Offer");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Provider");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.AdminNotificationRead", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.Notification", "Notification")
+                        .WithMany()
+                        .HasForeignKey("NotificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Notification");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.ContactReply", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.ContactMessage", null)
+                        .WithMany("Replies")
+                        .HasForeignKey("ContactMessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.FollowedProject", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("TEAMLY.Web.Models.ProviderBusyTime", b =>
                 {
                     b.HasOne("TEAMLY.Web.Models.ProviderProfile", "ProviderProfile")
@@ -1863,6 +2350,17 @@ namespace TEAMLY.Web.Migrations
                     b.HasOne("TEAMLY.Web.Models.ProviderProfile", "Provider")
                         .WithMany()
                         .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Provider");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.ProviderExperience", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.ProviderProfile", "Provider")
+                        .WithMany("Experiences")
+                        .HasForeignKey("ProviderProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1915,6 +2413,23 @@ namespace TEAMLY.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("Provider");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.RequestPhoto", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.Booking", "Booking")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TEAMLY.Web.Models.TeamSelection", "TeamSelection")
+                        .WithMany("Photos")
+                        .HasForeignKey("TeamSelectionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Booking");
+
+                    b.Navigation("TeamSelection");
                 });
 
             modelBuilder.Entity("TEAMLY.Web.Models.RequestStatusHistory", b =>
@@ -2017,11 +2532,21 @@ namespace TEAMLY.Web.Migrations
                     b.Navigation("RequestAssignments");
                 });
 
+            modelBuilder.Entity("TEAMLY.Web.Models.ContactMessage", b =>
+                {
+                    b.Navigation("Replies");
+                });
+
             modelBuilder.Entity("TEAMLY.Web.Models.Conversation", b =>
                 {
                     b.Navigation("Messages");
 
                     b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.IssueReport", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("TEAMLY.Web.Models.Project", b =>
@@ -2046,6 +2571,8 @@ namespace TEAMLY.Web.Migrations
                 {
                     b.Navigation("Employees");
 
+                    b.Navigation("Experiences");
+
                     b.Navigation("Offers");
 
                     b.Navigation("Portfolio");
@@ -2062,6 +2589,11 @@ namespace TEAMLY.Web.Migrations
                     b.Navigation("Projects");
 
                     b.Navigation("Providers");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.TeamSelection", b =>
+                {
+                    b.Navigation("Photos");
                 });
 #pragma warning restore 612, 618
         }

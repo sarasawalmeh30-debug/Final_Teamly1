@@ -1,5 +1,13 @@
+@model ProfilePageViewModel
 @{
     Layout = null;
+    var saved = Model.Saved;
+    var form = Model.Form;
+    var name = ProfilePageViewModel.Public(Model.Name);
+    var errors = string.Join(" ", ViewData.ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage).Distinct());
+    var notice = errors.Length > 0 ? errors : TempData["Saved"] as string;
+    var priceText = System.Globalization.CultureInfo.InvariantCulture;
+    (string Value, string Label)[] units = [("hour", "Per hour"), ("photo", "Per photo"), ("video", "Per finished video"), ("favor", "Per favor / giveaway"), ("item", "Per item"), ("package", "Per package")];
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -12,9 +20,10 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
-    <link rel="stylesheet" href="profile.css?v=profile-layout-3">
-    <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script>
-    <script src="profile.js?v=profile-layout-3" defer></script>
+    <link rel="stylesheet" href="/Provider/profile.css" asp-append-version="true">
+    <script src="/Provider/provider_sidebar.js" defer asp-append-version="true"></script>
+    <script src="/js/client-pages.js" defer asp-append-version="true"></script>
+    <script src="/Provider/profile.js" defer asp-append-version="true"></script>
 <script src="/js/teamly-client.js"></script><link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
 </head>
 <body>
@@ -26,53 +35,120 @@
                     <h1>My Profile</h1>
                     <p>Manage your services, pricing and portfolio.</p>
                 </header>
-                <div class="profile-alert" id="profileAlert" role="status" aria-live="polite" hidden></div>
-                <div id="profileWorkspace" hidden>
+                <div class="profile-alert @(errors.Length > 0 ? "is-error" : "")" id="profileAlert" role="status" aria-live="polite" hidden="@(string.IsNullOrEmpty(notice))">@notice</div>
+                <div id="profileWorkspace">
                     <section class="profile-hero profile-card" aria-labelledby="profileName">
-                        <div class="profile-avatar-wrap"><img id="profileAvatar" alt="Provider profile" hidden><span id="profileAvatarFallback" class="profile-avatar-fallback">P</span></div>
-                        <div class="profile-hero-copy"><div class="profile-identity"><h2 id="profileName"></h2><span class="account-type-badge" id="accountTypeBadge"></span></div><p class="profile-specialty" id="profileSpecialty"></p><p class="profile-tagline" id="profileTagline" hidden></p></div>
-                        <div class="profile-hero-meta"><span><i class="fa fa-map-marker" aria-hidden="true"></i><span id="profileLocation">Location not added</span></span><span><i class="fa fa-star" aria-hidden="true"></i><span id="profileRating">No reviews yet</span></span></div>
-                        <div class="profile-rate"><span>Starting price</span><p class="starting-price" id="startingPrice">Not set</p></div>
-                        <button class="profile-button primary-button" id="editProfileButton" type="button"><i class="fa fa-pencil" aria-hidden="true"></i> Edit Profile</button>
+                        <div class="profile-avatar-wrap"><span id="profileAvatarFallback" class="profile-avatar-fallback">@Show.Initial(name)</span></div>
+                        <div class="profile-hero-copy"><div class="profile-identity"><h2 id="profileName">@name</h2><span class="account-type-badge" id="accountTypeBadge">@(Model.Company ? "Company" : "Individual")</span></div><p class="profile-specialty" id="profileSpecialty">@(saved.Service.Length > 0 ? saved.Service : "Not added")</p><p class="profile-tagline" id="profileTagline" dir="auto" hidden="@string.IsNullOrWhiteSpace(saved.Tagline)">@ProfilePageViewModel.Public(saved.Tagline)</p></div>
+                        <div class="profile-hero-meta"><span><i class="fa fa-map-marker" aria-hidden="true"></i><span id="profileLocation">@(saved.Location.Length > 0 ? ProfilePageViewModel.Public(saved.Location) : "Location not added")</span></span><span><i class="fa fa-star" aria-hidden="true"></i><span id="profileRating">@(Model.Reviews.Count == 0 ? "No reviews yet" : $"{Show.Rating(Model.Rating)} ({Model.Reviews.Count} {(Model.Reviews.Count == 1 ? "review" : "reviews")})")</span></span></div>
+                        @if (Model.Prices.Count == 0)
+                        {
+                            <div class="profile-rate"><span>Starting price</span><p class="starting-price" id="startingPrice">@(saved.StartingPrice is { } price ? $"{Show.Number(price)} JOD / {Show.Unit(saved.PricingUnit, saved.PricingQuantity)}" : "Not set")</p></div>
+                        }
+                        else
+                        {
+                            <div class="profile-rate profile-prices" id="profilePrices">
+                                <div class="prices-heading"><h3>Prices</h3><a href="/Provider/Terms/Index#revision">Edit prices</a></div>
+                                @foreach (var terms in Model.Prices)
+                                {
+                                    <partial name="_Prices" model="(terms, Model.Prices.Count > 1, Show.Unit(saved.PricingUnit, saved.PricingQuantity))" />
+                                }
+                            </div>
+                        }
+                        <button class="profile-button primary-button" id="editProfileButton" type="button" hidden="@Model.Editing"><i class="fa fa-pencil" aria-hidden="true"></i> Edit Profile</button>
                     </section>
 
-                    <form id="profileEditForm" hidden novalidate>
+                    <form id="profileEditForm" asp-action="Index" method="post" enctype="multipart/form-data" hidden="@(!Model.Editing)" novalidate>
                         <section class="profile-card edit-card" aria-labelledby="editDetailsHeading">
                             <div class="section-heading"><div><h2 id="editDetailsHeading">Edit Profile</h2></div></div>
                             <div class="profile-form-grid">
-                                <div class="profile-field"><label for="editDisplayName">Full Name or Company Name</label><input id="editDisplayName" type="text" maxlength="100" required></div>
-                                <div class="profile-field"><label for="editTagline">Professional Tagline</label><input id="editTagline" type="text" maxlength="120" placeholder="A short introduction"></div>
-                                <div class="profile-field"><label for="editLocation">Location</label><input id="editLocation" type="text" maxlength="100" placeholder="City, Country"></div>
-                                <div class="profile-field"><label for="editService">Main Service</label><select id="editService"><option value="">Choose a service</option><option>Photography</option><option>Videography</option><option>Event Staff</option><option>Event Planners</option><option>Favors &amp; Gifts</option><option>Decoration</option><option>Catering</option><option>Music &amp; DJ</option><option>Video Editing</option><option>Venues &amp; Halls</option><option>Special Effects</option></select></div>
-                                <div class="profile-field"><label for="editAdditionalServices">Additional Services</label><input id="editAdditionalServices" type="text" maxlength="250" placeholder="Separate services with commas"></div>
-                                <div class="profile-field full-width"><label for="editDescription">Professional Description</label><textarea id="editDescription" rows="5" maxlength="1500" placeholder="Describe your experience and the work you offer."></textarea></div>
-                                <div class="profile-field full-width company-only" id="authorizedProvidersEditor"><div class="team-editor-heading"><label>Company Employees</label><button class="profile-button secondary-button" id="addAuthorizedProvider" type="button"><i class="fa fa-plus" aria-hidden="true"></i> Add Employee</button></div><p class="team-editor-help">This internal list is visible to your company account and TEAMLY admins only.</p><div class="authorized-provider-editor-list" id="authorizedProviderEditorList"></div></div>
-                                <div class="profile-field"><label for="editPrice">Starting Price</label><input id="editPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter your starting price"><small>Currency is shown only when your profile provides it. Leave blank if no price is set.</small></div>
-                                <div class="profile-field"><label for="editPricingUnit">Price is for</label><select id="editPricingUnit" required><option value="">Choose a pricing unit</option><option value="hour">Per hour</option><option value="photo">Per photo</option><option value="video">Per finished video</option><option value="favor">Per favor / giveaway</option><option value="item">Per item</option><option value="package">Per package</option></select></div>
-                                <div class="profile-field"><label for="editPricingQuantity">Quantity covered by price</label><input id="editPricingQuantity" type="number" min="1" step="1" value="1"><small>For example, 50 favors for the package price.</small></div>
+                                <div class="profile-field"><label for="editDisplayName">Full Name or Company Name</label><input id="editDisplayName" name="DisplayName" value="@form.DisplayName" type="text" maxlength="160" required></div>
+                                <div class="profile-field"><label for="editTagline">Professional Tagline</label><input id="editTagline" name="Tagline" value="@form.Tagline" type="text" maxlength="120" placeholder="A short introduction"></div>
+                                <div class="profile-field"><label for="editLocation">Location</label><input id="editLocation" name="Location" value="@form.Location" type="text" maxlength="160" required placeholder="City, Country"></div>
+                                <div class="profile-field"><label for="editService">Main Service</label><select id="editService" name="Service" required><option value="">Choose a service</option>
+                                    @foreach (var service in Model.Services) { <option value="@service" selected="@(service == form.Service)">@service</option> }
+                                </select></div>
+                                <div class="profile-field full-width"><label for="editAdditionalServices">Additional Services</label><input id="editAdditionalServices" name="AdditionalServices" value="@form.AdditionalServices" type="text" maxlength="250" placeholder="Separate services with commas"></div>
+                                <div class="profile-field full-width"><label for="editDescription">Professional Description</label><textarea id="editDescription" name="Description" rows="5" maxlength="2000" placeholder="Describe your experience and the work you offer.">@form.Description</textarea></div>
+                                @if (Model.Company)
+                                {
+                                    @* Employees have one list, on the Company Team page. *@
+                                    <div class="profile-field full-width"><div class="team-editor-heading"><span class="profile-label">Company Employees</span><a class="quiet-action" href="/Company/Team/Index"><i class="fa fa-users" aria-hidden="true"></i> Manage company team</a></div></div>
+                                }
+                                @if (!Model.PricesFromTerms)
+                                {
+                                    <div class="profile-field"><label for="editPrice">Starting Price</label><input id="editPrice" name="StartingPrice" value="@form.StartingPrice?.ToString("0.##", priceText)" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter your starting price"><small>The price is in JOD. Leave blank if no price is set.</small></div>
+                                    <div class="profile-field"><label for="editPricingUnit">Price is for</label><select id="editPricingUnit" name="PricingUnit" required><option value="">Choose a pricing unit</option>
+                                        @foreach (var unit in units) { <option value="@unit.Value" selected="@(unit.Value == form.PricingUnit)">@unit.Label</option> }
+                                    </select></div>
+                                    <div class="profile-field"><label for="editPricingQuantity">Quantity covered by price</label><input id="editPricingQuantity" name="PricingQuantity" type="number" min="1" step="1" value="@form.PricingQuantity"><small>For example, 50 favors for the package price.</small></div>
+                                }
                             </div>
                         </section>
 
+                        @if (Model.PricesFromTerms)
+                        {
+                            <section class="profile-card edit-card edit-prices" aria-labelledby="editPricesHeading">
+                                <div class="section-heading"><div><h2 id="editPricesHeading">Prices</h2></div><a class="quiet-action" href="/Provider/Terms/Index#revision"><i class="fa fa-pencil" aria-hidden="true"></i> Edit prices</a></div>
+                                @foreach (var terms in Model.Prices)
+                                {
+                                    <div><partial name="_Prices" model='(terms, Model.Prices.Count > 1, "")' /></div>
+                                }
+                            </section>
+                        }
+
                         <section class="profile-card edit-card" aria-labelledby="experienceHeading">
-                            <div class="section-heading"><div><h2 id="experienceHeading">Work Experience</h2></div><button class="profile-button secondary-button" id="addExperienceButton" type="button"><i class="fa fa-plus" aria-hidden="true"></i> Add Experience</button></div>
-                            <div class="experience-editor-list" id="experienceEditorList"></div>
-                            <p class="editor-empty-hint" id="experienceEditorEmpty">No experience entries yet. Add one if you would like to share your work history.</p>
+                            <div class="section-heading"><div><h2 id="experienceHeading">Work Experience</h2></div><button class="quiet-action" id="addExperienceButton" type="button"><i class="fa fa-plus" aria-hidden="true"></i> Add Experience</button></div>
+                            <div class="experience-editor-list" id="experienceEditorList">
+                                @for (var i = 0; i < form.Experience.Count; i++)
+                                {
+                                    <partial name="_Experience" model="(i.ToString(), form.Experience[i])" />
+                                }
+                            </div>
+                            <template id="experienceTemplate"><partial name="_Experience" model='("NEW", new ExperienceViewModel())' /></template>
+                            <p class="editor-empty-hint" id="experienceEditorEmpty" hidden="@(form.Experience.Count > 0)">No experience entries yet. Add one if you would like to share your work history.</p>
                         </section>
 
                         <section class="profile-card edit-card" aria-labelledby="portfolioHeading">
                             <div class="section-heading"><div><h2 id="portfolioHeading">Portfolio</h2></div></div>
-                            <div class="portfolio-add-row"><div class="profile-field"><label for="portfolioFiles">Add images or video files</label><input id="portfolioFiles" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple><small>Images up to 2 MB each; videos up to 8 MB each.</small></div><div class="profile-field"><label for="portfolioVideoUrl">Add a video link</label><input id="portfolioVideoUrl" type="url" placeholder="https://..."></div><button class="profile-button secondary-button" id="addVideoLinkButton" type="button">Add Link</button></div>
-                            <div class="portfolio-edit-list" id="portfolioEditList"></div>
+                            <div class="portfolio-add-row"><div class="profile-field"><label for="portfolioFiles">Add images or video files</label><input id="portfolioFiles" name="Files" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple><small>Images up to 10 MB each; videos up to 50 MB each.</small></div><div class="profile-field"><label for="portfolioVideoUrl">Add a video link</label><input id="portfolioVideoUrl" type="url" placeholder="https://..."></div><button class="quiet-action" id="addVideoLinkButton" type="button">Add Link</button></div>
+                            <div class="portfolio-edit-list" id="portfolioEditList">
+                                @foreach (var item in Model.Portfolio.Where(x => !form.Removed.Contains(x.Id)))
+                                {
+                                    <div class="portfolio-edit-item" data-portfolio="@item.Id">
+                                        @if (item.Kind == "image") { <img class="portfolio-edit-thumb" src="@item.Url" alt=""> }
+                                        else { <span class="portfolio-edit-thumb">@(item.Kind == "video" ? "Video" : "Link")</span> }
+                                        <span class="portfolio-edit-name">@item.Title</span>
+                                        <button type="button" class="remove-entry-button portfolio-remove-button">Remove</button>
+                                    </div>
+                                }
+                                @foreach (var id in form.Removed) { <input type="hidden" name="Removed" value="@id"> }
+                            </div>
                         </section>
-                        <div class="edit-actions"><p class="save-disclaimer">Profile details and portfolio media are saved to your TEAMLY account. Work experience entries are not synced yet.</p><div><button class="profile-button secondary-button" id="cancelEditButton" type="button">Cancel</button><button class="profile-button primary-button" type="submit">Save Changes</button></div></div>
+                        <div class="edit-actions"><div><button class="profile-button primary-button" type="submit">Save Changes</button><button class="quiet-action" id="cancelEditButton" type="button">Cancel</button></div><p class="save-disclaimer">Your details, work experience and portfolio are saved to your TEAMLY account.</p></div>
                     </form>
 
-                    <div id="profileReadView">
-                        <section class="profile-card about-card" aria-labelledby="aboutHeading"><div class="section-heading"><div><h2 id="aboutHeading">About Me</h2></div></div><p class="about-description" id="aboutDescription"></p><p class="other-services" id="otherServices" hidden><strong>Additional services</strong> <span id="aboutAdditionalServices"></span></p></section>
-                        <section class="profile-card" aria-labelledby="portfolioReadHeading"><div class="section-heading"><div><h2 id="portfolioReadHeading">Portfolio</h2></div></div><div class="portfolio-gallery" id="portfolioGallery"></div><div class="empty-state" id="portfolioEmpty" hidden><span class="profile-section-icon"><i class="fa fa-picture-o" aria-hidden="true"></i></span><p>No portfolio items added yet.</p></div></section>
-                        <section class="profile-card company-only" id="authorizedProvidersCard" aria-labelledby="authorizedProvidersHeading" hidden><div class="section-heading"><div><h2 id="authorizedProvidersHeading">Company Employees</h2></div></div><ul class="authorized-providers-list" id="authorizedProvidersList"></ul></section>
-                        <section class="profile-card" aria-labelledby="experienceReadHeading"><div class="section-heading"><div><h2 id="experienceReadHeading">Work Experience</h2></div></div><div class="experience-list" id="experienceList"></div><div class="empty-state" id="experienceEmpty" hidden><span class="profile-section-icon"><i class="fa fa-briefcase" aria-hidden="true"></i></span><p>No work experience added yet.</p></div></section>
-                        <section class="profile-card reviews-card" aria-labelledby="reviewsHeading"><div class="section-heading"><div><h2 id="reviewsHeading">Ratings &amp; Reviews</h2></div></div><div class="rating-summary" id="ratingSummary" hidden><span class="rating-stars" id="ratingStars" aria-label="Rating"></span><strong id="ratingAverage"></strong><span id="ratingCount"></span></div><div class="empty-state compact-empty" id="reviewsEmpty"><p>No reviews yet.</p></div><div class="review-list" id="reviewList"></div></section>
+                    <div id="profileReadView" hidden="@Model.Editing">
+                        <section class="profile-card about-card" aria-labelledby="aboutHeading"><div class="section-heading"><div><h2 id="aboutHeading">@(Model.Company ? "Company Description" : "About Me")</h2></div></div><p class="about-description" id="aboutDescription" dir="auto" data-empty="@(string.IsNullOrWhiteSpace(saved.Description) ? "true" : "false")">@(string.IsNullOrWhiteSpace(saved.Description) ? "No professional description added yet." : ProfilePageViewModel.Public(saved.Description))</p><p class="other-services" id="otherServices" hidden="@string.IsNullOrWhiteSpace(saved.AdditionalServices)"><strong>Additional services</strong> <span id="aboutAdditionalServices">@ProfilePageViewModel.Public(saved.AdditionalServices)</span></p></section>
+                        <section class="profile-card" aria-labelledby="portfolioReadHeading"><div class="section-heading"><div><h2 id="portfolioReadHeading">Portfolio</h2></div></div><div class="portfolio-gallery" id="portfolioGallery">
+                            @foreach (var item in Model.Portfolio)
+                            {
+                                <article class="portfolio-item">
+                                    @if (item.Kind == "video") { <video class="portfolio-preview video-preview" src="@item.Url" controls preload="metadata" aria-label="@item.Title"></video> }
+                                    else if (item.Kind == "image") { <button type="button" class="portfolio-preview" data-photo="@item.Url" aria-label="Open @item.Title preview"><img src="@item.Url" alt="@item.Title"></button> }
+                                    else if (item.Url.StartsWith("http")) { <a class="portfolio-preview portfolio-link-preview" href="@item.Url" target="_blank" rel="noopener noreferrer">Open video link</a> }
+                                    <div class="portfolio-item-copy"><h3>@ProfilePageViewModel.Public(item.Title)</h3>@if (item.Description.Length > 0) { <p>@ProfilePageViewModel.Public(item.Description)</p> }</div>
+                                </article>
+                            }
+                        </div><div class="empty-state" id="portfolioEmpty" hidden="@(Model.Portfolio.Count > 0)"><span class="profile-section-icon"><i class="fa fa-picture-o" aria-hidden="true"></i></span><p>No portfolio items added yet.</p></div></section>
+                        <section class="profile-card" id="authorizedProvidersCard" aria-labelledby="authorizedProvidersHeading" hidden="@(!Model.Company || Model.Team.Count == 0)"><div class="section-heading"><div><h2 id="authorizedProvidersHeading">Company Employees</h2></div></div><ul class="authorized-providers-list" id="authorizedProvidersList">@foreach (var (person, position) in Model.Team) { <li><strong>@person</strong><span>@position</span></li> }</ul></section>
+                        <section class="profile-card" aria-labelledby="experienceReadHeading"><div class="section-heading"><div><h2 id="experienceReadHeading">Work Experience</h2></div></div><div class="experience-list" id="experienceList">
+                            @foreach (var item in saved.Experience)
+                            {
+                                <article class="experience-item"><span class="experience-marker" aria-hidden="true"></span><div class="experience-copy"><h3 dir="auto">@(string.IsNullOrWhiteSpace(item.Project) ? "Experience" : ProfilePageViewModel.Public(item.Project))</h3><p class="experience-role" dir="auto">@ProfilePageViewModel.Public(item.Role)</p><span class="experience-period">@item.Period</span><p class="experience-description" dir="auto">@ProfilePageViewModel.Public(item.Description)</p></div></article>
+                            }
+                        </div><div class="empty-state" id="experienceEmpty" hidden="@(saved.Experience.Count > 0)"><span class="profile-section-icon"><i class="fa fa-briefcase" aria-hidden="true"></i></span><p>No work experience added yet.</p></div></section>
+                        <section class="profile-card reviews-card" aria-labelledby="reviewsHeading"><div class="section-heading"><div><h2 id="reviewsHeading">Ratings &amp; Reviews</h2></div></div><div class="rating-summary" id="ratingSummary" hidden="@(Model.Reviews.Count == 0)"><span class="rating-stars" id="ratingStars" aria-label="@Show.Rating(Model.Rating) out of 5 stars">@ProfilePageViewModel.Stars(Model.Rating)</span><strong id="ratingAverage">@Show.Rating(Model.Rating)</strong><span id="ratingCount">@Model.Reviews.Count @(Model.Reviews.Count == 1 ? "review" : "reviews")</span></div><div class="empty-state compact-empty" id="reviewsEmpty" hidden="@(Model.Reviews.Count > 0)"><p>No reviews yet.</p></div><div class="review-list" id="reviewList">@foreach (var review in Model.Reviews) { <article class="review-item"><header><span>@review.Client</span><span class="review-stars">@ProfilePageViewModel.Stars(review.Rating)</span></header><p dir="auto">@ProfilePageViewModel.Public(review.Comment)</p></article> }</div></section>
                     </div>
                 </div>
             </main>

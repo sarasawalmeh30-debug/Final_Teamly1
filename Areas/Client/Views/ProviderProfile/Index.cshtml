@@ -1,5 +1,12 @@
+@model ProviderProfileViewModel
 @{
     Layout = null;
+    var signedIn = User.IsInRole("Client"); // Other accounts look at the profile as visitors do.
+    var back = Model.Back;
+    var service = Model.Offer?.Terms.Service ?? Model.Service;
+    // The calendar and the price are worked out in the browser from these published values.
+    var data = System.Text.Json.JsonSerializer.Serialize(new { id = Model.Id, pricingUnit = Model.PricingUnit, pricingQuantity = Model.PricingQuantity,
+        price = Model.Price, offers = Model.Offers.Select(x => new { id = x.Id, terms = x.Terms }) });
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -11,7 +18,8 @@
     <title>Provider Profile | TEAMLY</title>
 
     <link rel="stylesheet" href="../style.css">
-    <link rel="stylesheet" href="Profile.css?v=plans-1">
+    <link rel="stylesheet" href="/Show_Profie_from_client/Profile.css" asp-append-version="true">
+    <link rel="stylesheet" href="/css/service-options.css" asp-append-version="true">
     <link rel="stylesheet" href="../sidebar_client/sidbar.css">
 
     <link rel="stylesheet"
@@ -19,19 +27,25 @@
 <script src="/js/teamly-client.js" asp-append-version="true"></script>
 </head>
 
-<body>
+<body class="@(signedIn ? "profile-authenticated" : "profile-guest")">
 
-    <div id="sidebar-container"></div>
+    <div id="sidebar-container" data-guest="@(signedIn ? null : "true")"></div>
 
     <main class="profile-page">
 
         <!-- Header -->
         <header class="profile-header">
-    <base href="/Show_Profie_from_client/">
-            <a href="/Client/Marketplace/Index" class="back-link">
-                <i class="fa fa-arrow-left"></i>
-                Back to Providers
-            </a>
+            @if (back.Tracking)
+            {
+                <a asp-controller="Tracking" asp-action="Index" asp-route-projectId="@back.ProjectId" asp-route-requestId="@back.RequestId" class="back-link"><i class="fa fa-arrow-left"></i> Back to Tracking</a>
+            }
+            else
+            {
+                <a href="@Url.Action("Index", "Marketplace", back.Route(), null, null, Model.Id > 0 ? $"provider-{Model.Id}" : null)" class="back-link">
+                    <i class="fa fa-arrow-left"></i>
+                    Back to Providers
+                </a>
+            }
 
             <div class="header-title">
                 <h1>Provider Profile</h1>
@@ -43,40 +57,35 @@
         <!-- Provider Information -->
         <section class="provider-intro">
 
-            <div class="provider-avatar" id="provider-avatar">
-                S
-            </div>
+            <div class="provider-avatar" id="provider-avatar">@Show.Initial(Model.Name)</div>
 
             <div class="provider-intro-info">
-                <h2 id="provider-name">Sarah Photography</h2>
-                <span class="featured-badge" id="featured-badge" hidden><i class="fa fa-star" aria-hidden="true"></i> <span>Featured</span></span>
+                <h2 id="provider-name">@Model.Name</h2>
+                <span class="featured-badge" id="featured-badge" hidden="@(!Model.Featured)"><i class="fa fa-star" aria-hidden="true"></i> <span>Featured</span></span>
 
-                <p id="provider-service" class="provider-service">
-                    Photography
-                </p>
+                <p id="provider-service" class="provider-service">@Model.Service</p>
 
                 <div class="provider-meta">
                     <span>
                         <i class="fa fa-star"></i>
-                        <span id="provider-rating">4.8</span>
+                        <span id="provider-rating">@Show.Rating(Model.Rating)</span>
                     </span>
 
                     <span>
                         <i class="fa fa-map-marker"></i>
-                        <span id="provider-location">Amman, Jordan</span>
+                        <span id="provider-location">@Model.Location</span>
                     </span>
                 </div>
 
-                <p class="provider-description" id="provider-description">
-                    Capturing beautiful moments and creating
-                    memorable photography experiences.
-                </p>
+                <p class="provider-description" id="provider-description">@Model.Description</p>
 
             </div>
 
             <p class="starting-price">
-                    Starting from
-                    <strong id="provider-price">100 JOD</strong>
+                    <span id="price-from" hidden="@(Model.Offer?.Terms.PerItem == true)">Starting from</span>
+                    <strong id="provider-price">@Model.Rate</strong>
+                    <span id="provider-price-service" class="price-service" hidden="@(Model.Offer is null)">@service</span>
+                    <a id="see-prices" class="see-prices" href="@(Context.Request.Path + Context.Request.QueryString)#booking-choices" hidden="@(Model.Offer?.Terms.PerItem != true)">See the prices</a>
                 </p>
 
         </section>
@@ -87,49 +96,29 @@
             <div class="section-heading">
                 <div>
                     <h2><i class="fa fa-picture-o" aria-hidden="true"></i>Portfolio</h2>
-                    <p>Select a photo to view it full size.</p>
+                    @if (Model.Photos.Count > 0)
+                    {
+                        <p>Select a photo to view it full size.</p>
+                    }
                 </div>
 
-                <span class="portfolio-count" id="portfolio-count">0 Photos</span>
+                <span class="portfolio-count" id="portfolio-count" hidden="@(Model.Photos.Count == 0)">@Model.Photos.Count @(Model.Photos.Count == 1 ? "Photo" : "Photos")</span>
             </div>
+
+            @if (Model.Photos.Count == 0)
+            {
+                <p class="portfolio-empty"><i class="fa fa-camera" aria-hidden="true"></i> <span>This provider has not added photos yet.</span></p>
+            }
 
             <div class="portfolio-grid" id="portfolio-grid">
 
-                <button class="portfolio-item" data-image="../img/photo1.jpeg"
-                        aria-label="View portfolio image 1">
-                    <img src="../img/photo1.jpeg" alt="Previous work 1">
-                    <span><i class="fa fa-search-plus"></i></span>
-                </button>
-
-                <button class="portfolio-item" data-image="../img/photo2.jpeg"
-                        aria-label="View portfolio image 2">
-                    <img src="../img/photo2.jpeg" alt="Previous work 2">
-                    <span><i class="fa fa-search-plus"></i></span>
-                </button>
-
-                <button class="portfolio-item" data-image="../img/photo3.jpeg"
-                        aria-label="View portfolio image 3">
-                    <img src="../img/photo3.jpeg" alt="Previous work 3">
-                    <span><i class="fa fa-search-plus"></i></span>
-                </button>
-
-                <button class="portfolio-item" data-image="../img/photo7.jpeg"
-                        aria-label="View portfolio image 4">
-                    <img src="../img/photo7.jpeg" alt="Previous work 4">
-                    <span><i class="fa fa-search-plus"></i></span>
-                </button>
-
-                <button class="portfolio-item" data-image="../img/photo6.jpeg"
-                        aria-label="View portfolio image 5">
-                    <img src="../img/photo6.jpeg" alt="Previous work 5">
-                    <span><i class="fa fa-search-plus"></i></span>
-                </button>
-
-                <button class="portfolio-item" data-image="../img/photo5.jpeg"
-                        aria-label="View portfolio image 6">
-                    <img src="../img/photo5.jpeg" alt="Previous work 6">
-                    <span><i class="fa fa-search-plus"></i></span>
-                </button>
+                @for (var i = 0; i < Model.Photos.Count; i++)
+                {
+                    var photo = Model.Photos[i];
+                    <button class="portfolio-item" type="button" data-image="@photo.Url" aria-label="View portfolio image @(i + 1): @photo.Title">
+                        <img src="@photo.Url" alt="@photo.Title"><span><i class="fa fa-search-plus" aria-hidden="true"></i></span>
+                    </button>
+                }
 
             </div>
 
@@ -158,7 +147,7 @@
 
 
         <!-- Profile Video -->
-        <section class="profile-section video-section" hidden>
+        <section class="profile-section video-section" hidden="@(Model.Videos.Count == 0)">
 
             <div class="video-icon">
                 <i class="fa fa-play"></i>
@@ -172,7 +161,12 @@
                     previous work and experience.
                 </p>
 
-                <div class="video-buttons" id="video-buttons" aria-live="polite"></div>
+                <div class="video-buttons" id="video-buttons">
+                    @foreach (var video in Model.Videos)
+                    {
+                        <button class="video-button" type="button" data-video="@video.Url"><i class="fa fa-video-camera" aria-hidden="true"></i>@video.Title</button>
+                    }
+                </div>
             </div>
 
         </section>
@@ -186,6 +180,7 @@
         <!-- Availability and Provider Details -->
         <section class="availability-layout">
 
+            <div class="booking-column">
             <div class="profile-section availability-section">
 
                 <div class="section-heading">
@@ -258,8 +253,44 @@
                     <select id="duration-hours" class="duration-select" disabled>
                         <option value="">Choose a start time first</option>
                     </select>
-                    <p class="selected-time" id="selected-time" aria-live="polite"></p>
+                    <p class="selected-time" id="selected-time" aria-live="polite" aria-atomic="true"></p>
                 </section>
+            </div>
+
+                    <div id="booking-options">
+                        <section class="booking-info">
+                            <h3><i class="fa fa-calendar-o" aria-hidden="true"></i> Booking details</h3>
+                            <div class="booking-fields">
+                                <div>
+                                    <div class="period" id="period" hidden>
+                                        <label for="period-count">How long do you need it?</label>
+                                        <div><input type="number" id="period-count" min="1" max="365" step="1" inputmode="numeric" placeholder="1">
+                                        <select id="period-unit" aria-label="Hours or days"><option value="1">Hours</option><option value="24">Days</option></select></div>
+                                    </div>
+                                    <div class="end-fields">
+                                        <label>End date<input type="date" id="booking-end-date" aria-describedby="booking-duration"></label>
+                                        <label>Time · Amman<select id="booking-end-time" aria-describedby="booking-duration"><option value="">Select time</option></select></label>
+                                    </div>
+                                    <small id="booking-duration" aria-live="polite"></small>
+                                </div>
+                                <label>Location<input dir="auto" id="delivery-location" maxlength="300" placeholder="Venue or street address"></label>
+                            </div>
+                            <label>Notes (optional)<textarea dir="auto" id="delivery-notes" maxlength="1500" rows="2" placeholder="Add access instructions or special requests"></textarea></label>
+                        </section>
+                        <section class="booking-choices" id="booking-choices" aria-labelledby="choices-title" hidden>
+                            <h3 id="choices-title"><i class="fa fa-sliders" aria-hidden="true"></i> <span>What do you need?</span></h3>
+                            <p class="choices-hint">The provider sees your answers before accepting. Approximate numbers are fine.</p>
+                            <div id="choice-fields"></div>
+                            <p class="choice-total" id="choice-total" aria-live="polite" hidden><span>Options total</span><strong></strong></p>
+                        </section>
+                        <section class="booking-terms" aria-labelledby="terms-title">
+                            <div class="terms-heading">
+                                <h3 id="terms-title"><i class="fa fa-file-text-o" aria-hidden="true"></i> Terms</h3>
+                                <label id="offer-label" hidden>Service<select id="offer-select"></select></label>
+                            </div>
+                            <div id="offer-summary" aria-live="polite"></div>
+                        </section>
+                    </div>
 
             </div>
 
@@ -276,7 +307,7 @@
 
                     <div>
                         <span>Service</span>
-                        <strong id="detail-service">Photography</strong>
+                        <strong id="detail-service">@Model.Service</strong>
                     </div>
                 </div>
 
@@ -287,7 +318,7 @@
 
                     <div>
                         <span>Location</span>
-                        <strong id="detail-location">Amman, Jordan</strong>
+                        <strong id="detail-location">@Model.Location</strong>
                     </div>
                 </div>
 
@@ -298,7 +329,7 @@
 
                     <div>
                         <span>Rating</span>
-                        <strong id="detail-rating">4.8 / 5</strong>
+                        <strong id="detail-rating">@Show.Rating(Model.Rating)@(Model.Rating > 0 ? " / 5" : "")</strong>
                     </div>
                 </div>
 
@@ -308,8 +339,8 @@
                     </div>
 
                     <div>
-                        <span>Starting Price</span>
-                        <strong id="detail-price">100 JOD</strong>
+                        <span id="detail-price-label">@(Model.Offer?.Terms.PerItem == true ? "Price" : "Starting Price")</span>
+                        <strong id="detail-price">@Model.Rate</strong>
                     </div>
                 </div>
 
@@ -324,7 +355,17 @@
                     </div>
                 </div>
 
-                <button class="select-provider-button" id="select-provider">
+                <form id="select-form" asp-action="Select" method="post">
+                    <input type="hidden" name="ProviderId" value="@Model.Id">
+                    <input type="hidden" name="ReturnTo" value="@back.ReturnTo">
+                    <input type="hidden" name="ProjectId" value="@back.ProjectId">
+                    <input type="hidden" name="RequestId" value="@back.RequestId">
+                    @foreach (var (key, value) in back.Route())
+                    {
+                        <input type="hidden" name="@key" value="@value">
+                    }
+                </form>
+                <button class="select-provider-button" id="select-provider" type="submit" form="select-form" disabled="@(Model.Id == 0)">
                     <i class="fa fa-check-circle"></i>
                     Select Provider
                 </button>
@@ -342,8 +383,10 @@
 
     </main>
 
-    <script src="Profile.js?v=plans-1"></script>
-    <script src="../sidebar_client/sidbar.js?v=20261120-auth-sidebar-2"></script>
+    <script type="application/json" id="provider-data">@Html.Raw(data)</script>
+    <script src="/js/client-pages.js" asp-append-version="true"></script>
+    <script src="/Show_Profie_from_client/Profile.js" asp-append-version="true"></script>
+    <script src="/sidebar_client/sidbar.js" asp-append-version="true"></script>
 
 </body>
 </html>

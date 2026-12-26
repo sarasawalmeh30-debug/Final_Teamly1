@@ -31,6 +31,7 @@ public class TeamlyDbContext(DbContextOptions<TeamlyDbContext> options)
     public DbSet<CompanyEmployee> CompanyEmployees => Set<CompanyEmployee>();
     public DbSet<CompanyRequestAssignment> CompanyRequestAssignments => Set<CompanyRequestAssignment>();
     public DbSet<PortfolioItem> PortfolioItems => Set<PortfolioItem>();
+    public DbSet<ProviderExperience> ProviderExperiences => Set<ProviderExperience>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectRequest> ProjectRequests => Set<ProjectRequest>();
     public DbSet<ProviderSlotReservation> ProviderSlotReservations => Set<ProviderSlotReservation>();
@@ -39,14 +40,23 @@ public class TeamlyDbContext(DbContextOptions<TeamlyDbContext> options)
     public DbSet<ConversationParticipant> ConversationParticipants => Set<ConversationParticipant>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+    public DbSet<ContactReply> ContactReplies => Set<ContactReply>();
+    public DbSet<IssueReport> IssueReports => Set<IssueReport>();
+    public DbSet<IssueMessage> IssueMessages => Set<IssueMessage>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<StripeCheckout> StripeCheckouts => Set<StripeCheckout>();
     public DbSet<SandboxCheckout> SandboxCheckouts => Set<SandboxCheckout>();
     public DbSet<PaymentRecord> Payments => Set<PaymentRecord>();
     public DbSet<ProviderSubscription> Subscriptions => Set<ProviderSubscription>();
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<FollowedProject> FollowedProjects => Set<FollowedProject>();
+    public DbSet<AdminNotificationRead> AdminNotificationReads => Set<AdminNotificationRead>();
+    public DbSet<TeamSelection> TeamSelections => Set<TeamSelection>();
+    public DbSet<RequestPhoto> RequestPhotos => Set<RequestPhoto>();
+    public DbSet<TeamDraft> TeamDrafts => Set<TeamDraft>();
     public DbSet<AiConversation> AiConversations => Set<AiConversation>();
     public DbSet<AiMessage> AiMessages => Set<AiMessage>();
+    public DbSet<AssistantMessage> AssistantMessages => Set<AssistantMessage>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -62,6 +72,7 @@ public class TeamlyDbContext(DbContextOptions<TeamlyDbContext> options)
             .HasForeignKey(x => x.ProviderId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Agreement>().HasIndex(x => new { x.BookingId, x.Version }).IsUnique();
         b.Entity<BookingEvent>().HasIndex(x => new { x.BookingId, x.Version }).IsUnique();
+        b.Entity<IssueReport>().HasIndex(x => x.AgreementId).IsUnique();
         b.Entity<EmployeeTaskInvitation>().HasIndex(x => x.TokenHash).IsUnique();
 
         b.Entity<ClientProfile>().HasIndex(x => x.UserId).IsUnique();
@@ -83,6 +94,12 @@ public class TeamlyDbContext(DbContextOptions<TeamlyDbContext> options)
             value => value.ToUniversalTime(), value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
         b.Entity<ProjectRequest>().Property(x => x.ScheduledFor).HasConversion(utcBookingTime);
         b.Entity<ProviderSlotReservation>().Property(x => x.ScheduledFor).HasConversion(utcBookingTime);
+        b.Entity<TeamSelection>().Property(x => x.ScheduledFor).HasConversion(utcBookingTime);
+        b.Entity<TeamSelection>().HasOne(x => x.Offer).WithMany().HasForeignKey(x => x.OfferId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<TeamSelection>().HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RequestPhoto>().HasOne(x => x.TeamSelection).WithMany(x => x.Photos).HasForeignKey(x => x.TeamSelectionId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<RequestPhoto>().HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<TeamDraft>().HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<ProviderSlotReservation>().HasIndex(x => new { x.ProviderProfileId, x.ScheduledFor });
         b.Entity<ProviderSlotReservation>().HasOne(x => x.Provider).WithMany().HasForeignKey(x => x.ProviderProfileId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ProviderSlotReservation>().HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientUserId).OnDelete(DeleteBehavior.Restrict);
@@ -103,6 +120,8 @@ public class TeamlyDbContext(DbContextOptions<TeamlyDbContext> options)
         b.Entity<CompanyRequestAssignment>().HasOne(x => x.Employee).WithMany(x => x.RequestAssignments)
             .HasForeignKey(x => x.CompanyEmployeeId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<PortfolioItem>().HasOne(x => x.Provider).WithMany(x => x.Portfolio)
+            .HasForeignKey(x => x.ProviderProfileId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ProviderExperience>().HasOne(x => x.Provider).WithMany(x => x.Experiences)
             .HasForeignKey(x => x.ProviderProfileId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ConversationParticipant>().HasKey(x => new { x.ConversationId, x.UserId });
         b.Entity<ConversationParticipant>().HasOne(x => x.User).WithMany()

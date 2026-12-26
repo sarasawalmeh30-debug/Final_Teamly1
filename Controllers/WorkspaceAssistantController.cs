@@ -10,7 +10,10 @@ using TEAMLY.Web.Models;
 
 namespace TEAMLY.Web.Controllers;
 
-[ApiController]
+/// <summary>
+/// Sara, the assistant in the corner of every workspace. An ordinary MVC controller for signed-in accounts:
+/// it answers with data because the chat replies without reloading the page.
+/// </summary>
 [Authorize(Roles = "Admin,IndividualProvider,CompanyProvider,Client")]
 public sealed class WorkspaceAssistantController(
     TeamlyDbContext db,
@@ -18,42 +21,45 @@ public sealed class WorkspaceAssistantController(
     IHttpClientFactory clients,
     IConfiguration configuration,
     AssistantTools tools,
-    ILogger<WorkspaceAssistantController> logger) : ControllerBase
+    ILogger<WorkspaceAssistantController> logger) : Controller
 {
-    private string SessionKey => $"workspace-assistant:{UserId}";
     private string UserId => users.GetUserId(User)!;
 
-    [HttpGet("/api/workspace-assistant/session")]
-    public IActionResult GetSession()
+    /// <summary>The saved chat of this account.</summary>
+    [HttpGet, ResponseCache(NoStore = true)]
+    public async Task<IActionResult> Chat(CancellationToken cancellationToken) => Ok(new
     {
-        var saved = HttpContext.Session.GetString(SessionKey);
-        WorkspaceAssistantSession? state = null;
-        if (!string.IsNullOrWhiteSpace(saved))
-        {
-            try { state = System.Text.Json.JsonSerializer.Deserialize<WorkspaceAssistantSession>(saved); }
-            catch (System.Text.Json.JsonException) { HttpContext.Session.Remove(SessionKey); }
-        }
-        return Ok(new { messages = state?.Messages ?? [], mascotIntroShown = !AssistantWelcome.Pending(HttpContext.Session, UserId) });
-    }
+        messages = await Saved().Select(x => new WorkspaceAssistantTurn(x.Role, x.Content, x.Figure)).ToListAsync(cancellationToken),
+        mascotIntroShown = !AssistantWelcome.Pending(HttpContext.Session, UserId)
+    });
 
-    [HttpPost("/api/workspace-assistant/welcome")]
+    private IQueryable<AssistantMessage> Saved() => db.AssistantMessages.AsNoTracking().Where(x => x.UserId == UserId).OrderBy(x => x.Id);
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Welcome() =>
         Ok(new { show = await AssistantWelcome.Consume(db, HttpContext.Session, UserId) });
 
-    [HttpPut("/api/workspace-assistant/session")]
-    public async Task<IActionResult> SaveSession([FromBody] WorkspaceAssistantSession input, CancellationToken cancellationToken)
+    /// <summary>Stores the chat as it stands on the page. An empty chat clears it.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Save([FromBody] WorkspaceAssistantSession? input, CancellationToken cancellationToken)
     {
-        if (input.Messages is null || input.Messages.Count > 200 || input.Messages.Any(message => message is null ||
+        if (input?.Messages is not { Count: <= 200 } || input.Messages.Any(message => message is null ||
             message.Role is not ("user" or "assistant") || string.IsNullOrWhiteSpace(message.Content) || message.Content.Length > 4000 || message.Figure?.Length > 40))
             return BadRequest(new { error = "محتوى المحادثة غير صالح أو طويل." });
-        var state = new WorkspaceAssistantSession(input.Messages.TakeLast(100).ToList());
-        HttpContext.Session.SetString(SessionKey, System.Text.Json.JsonSerializer.Serialize(state));
-        await HttpContext.Session.CommitAsync(cancellationToken);
+        var turns = input.Messages.TakeLast(100).ToList();
+        var stored = await Saved().Select(x => new WorkspaceAssistantTurn(x.Role, x.Content, x.Figure)).ToListAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // Usually only the last question or answer is new.
+        var kept = stored.Count > 0 && turns.Take(stored.Count).SequenceEqual(stored) ? stored.Count : 0;
+        if (kept == 0) await db.AssistantMessages.Where(x => x.UserId == UserId).ExecuteDeleteAsync(cancellationToken);
+        db.AssistantMessages.AddRange(turns.Skip(kept).Select(x => new AssistantMessage { UserId = UserId, Role = x.Role, Content = x.Content, Figure = x.Figure }));
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return NoContent();
     }
 
     [Authorize(Roles = "Admin,IndividualProvider,CompanyProvider")]
-    [HttpGet("/api/workspace-assistant/requests")]
+    [HttpGet, ResponseCache(NoStore = true)]
     public async Task<IActionResult> Requests([FromQuery] DateTime? sinceUtc, CancellationToken cancellationToken)
     {
         var query = MyRequests();
@@ -80,11 +86,11 @@ public sealed class WorkspaceAssistantController(
         return Ok(new { pendingCount, requests = recent });
     }
 
-    [HttpPost("/api/workspace-assistant/ask")]
-    public async Task<IActionResult> Ask([FromBody] WorkspaceAssistantQuestion input, CancellationToken cancellationToken)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Ask([FromBody] WorkspaceAssistantQuestion? input, CancellationToken cancellationToken)
     {
-        var question = input.Question?.Trim();
-        if (string.IsNullOrWhiteSpace(question)) return BadRequest(new { error = "اكتب سؤالك أولاً." });
+        var question = input?.Question?.Trim();
+        if (input is null || string.IsNullOrWhiteSpace(question)) return BadRequest(new { error = "اكتب سؤالك أولاً." });
         if (question.Length > 2000) return BadRequest(new { error = "السؤال طويل؛ اختصره إلى 2000 حرف." });
         if (input.History is { Count: > 60 } || input.History?.Any(turn => turn is null ||
             (turn.Role is not ("user" or "assistant")) || string.IsNullOrWhiteSpace(turn.Content) || turn.Content.Length > 3000) == true)
@@ -114,8 +120,8 @@ public sealed class WorkspaceAssistantController(
     }
 
     /// <summary>Redraws a saved chart with today's numbers when a chat is reopened.</summary>
-    [HttpGet("/api/workspace-assistant/figure/{name}")]
-    public async Task<IActionResult> Figure(string name, [FromQuery] bool arabic, CancellationToken cancellationToken)
+    [HttpGet, ResponseCache(NoStore = true)]
+    public async Task<IActionResult> Figure(string name, bool arabic, CancellationToken cancellationToken)
     {
         var figure = await tools.Draw(new(UserId, AssistantTools.RoleOf(User), arabic), name, cancellationToken);
         return figure is null ? NotFound(new { error = "Chart not found." }) : Ok(figure);
@@ -175,11 +181,12 @@ public sealed class WorkspaceAssistantController(
 
             AssistantTools.ActionCard? card = null;
             if (result.TryGetProperty("action", out var action) && action.ValueKind == JsonValueKind.Object
-                && action.TryGetProperty("name", out var actionName) && actionName.GetString() is { } name && name != "none")
+                && action.TryGetProperty("name", out var actionName) && actionName.GetString() is { } name && name != "none"
+                && !AssistantTools.Unasked(name, answer, (input.History ?? []).Where(turn => turn.Role == "user").Select(turn => turn.Content).Append(question).TakeLast(3)))
             {
-                (card, var problem) = await tools.Prepare(me, name, action.TryGetProperty("args", out var args) ? args : default, cancellationToken);
-                // When the card cannot be prepared, the reason replaces the model's text.
-                if (problem is not null) answer = problem;
+                (card, var problem) = await tools.Prepare(me, name, action.TryGetProperty("args", out var args) ? args : default, cancellationToken,
+                    new Dictionary<string, string> { ["said"] = question });
+                answer = AssistantTools.Settle(answer, problem, input.History?.LastOrDefault(turn => turn.Role == "assistant")?.Content);
             }
             var figure = result.TryGetProperty("figure", out var chart) && chart.ValueKind == JsonValueKind.String
                 ? await tools.Draw(me, chart.GetString(), cancellationToken) : null;

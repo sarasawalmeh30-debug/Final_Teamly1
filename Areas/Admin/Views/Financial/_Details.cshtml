@@ -1,0 +1,33 @@
+@model ProjectPaymentsViewModel
+@{
+    var states = new[] { "successful", "pending", "failed", "refunded" };
+}
+<div data-title="#@Model.ProjectId · @Model.Project">
+    <dl class="financial-facts">
+        <div><dt>Client</dt><dd>@Model.Client</dd></div>
+        <div><dt>Transactions</dt><dd>@Model.Items.Count</dd></div>
+        <div><dt>Paid including commission</dt><dd>@Show.Money(Model.Paid)</dd></div>
+        <div><dt>TEAMLY commission</dt><dd>@Show.Money(Model.Fee)</dd></div>
+    </dl>
+    <div id="paymentLines">
+    @foreach (var x in Model.Items)
+    {
+        <article class="payment-line">
+            <header><strong>#@x.Id · @x.PaymentType</strong><span class="financial-status @(states.Contains(x.Status) ? x.Status : "unknown")">@Show.Label(x.Status)</span><b>@Show.Money(x.Amount)</b></header>
+            <p>@x.Method · @Show.Stamp(x.Created) Amman</p>
+            @if (x.BookingId is not null)
+            {
+                <p>Booking #@x.BookingId · @x.Provider</p>
+            }
+            @if (x.BalanceAfter is decimal balance)
+            {
+                <p>Service balance after payment · @Show.Money(balance)</p>
+            }
+            @if (!string.IsNullOrEmpty(x.Reference))
+            {
+                <p>Reference · @x.Reference</p>
+            }
+        </article>
+    }
+    </div>
+</div>

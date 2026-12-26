@@ -21,20 +21,26 @@ public class TermsController(TeamlyDbContext db) : Controller
         return p == null ? NotFound() : View(p);
     }
 
-    [HttpGet("/api/terms/review-status"), ResponseCache(NoStore = true)]
-    public async Task<IActionResult> ReviewStatus()
+    /// <summary>The open page asks for this while the application waits for a decision.</summary>
+    [HttpGet, ResponseCache(NoStore = true)]
+    public async Task<IActionResult> Status()
     {
         var review = await db.ProviderProfiles.AsNoTracking().Where(p => p.UserId == UserId)
             .Select(p => new { p.Id, p.ApprovalStatus, p.IsActive, p.ReviewReason }).SingleOrDefaultAsync();
         return review == null ? NotFound() : Ok(review);
     }
 
-    [HttpGet("/api/terms/provider/{id:int}"), AllowAnonymous]
-    public async Task<IActionResult> Published(int id) => Ok(await db.Offers.AsNoTracking()
-        .Where(o => o.ProviderId == id && o.State == "Approved" && o.Provider.IsActive && o.ServiceCategory.IsActive)
-        .Select(o => new { o.Id, o.Content, Mode = o.ServiceCategory.FulfillmentType }).ToListAsync());
+    /// <summary>Adds portfolio files to an application that is still being completed.</summary>
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(PortfolioFiles.RequestLimit)]
+    public async Task<IActionResult> Files(List<IFormFile> files, [FromServices] PortfolioFiles portfolio, CancellationToken ct)
+    {
+        if (await db.ProviderProfiles.Where(p => p.UserId == UserId).Select(p => (int?)p.Id).SingleOrDefaultAsync(ct) is not { } id) return NotFound();
+        if (PortfolioFiles.Refuse(files) is { } problem) return Conflict(new { error = problem });
+        await portfolio.Save(id, files, ct);
+        return Ok(new { saved = true });
+    }
 
-    [HttpPost("/api/terms/submit"), ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit([FromBody] Revision input)
     {
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
@@ -55,7 +61,7 @@ public class TermsController(TeamlyDbContext db) : Controller
                 return BadRequest(new { error = "Check the name, description and location." });
             if (input.PhoneNumber?.Trim() != p.User.PhoneNumber && input.PhoneNumber != null)
             {
-                static string Digits(string value) => new(value.Where(char.IsDigit).ToArray());
+                static string Digits(string value) => string.Concat(value.Where(char.IsDigit).TakeLast(9));
                 var digits = Digits(input.PhoneNumber);
                 if (input.PhoneNumber.Length > 30 || digits.Length is < 7 or > 15)
                     return BadRequest(new { error = "Enter a phone number with 7 to 15 digits." });
@@ -66,12 +72,7 @@ public class TermsController(TeamlyDbContext db) : Controller
                 p.User.PhoneNumber = input.PhoneNumber.Trim();
                 p.User.PhoneNumberConfirmed = false;
             }
-            if (input.StartingPrice is < 0 or > 100000000 || input.PricingQuantity < 1 ||
-                input.PricingUnit is not ("hour" or "photo" or "video" or "favor" or "item" or "package"))
-                return BadRequest(new { error = "Check the starting price, unit and quantity." });
-            p.StartingPrice = input.StartingPrice;
-            p.PricingQuantity = input.PricingQuantity;
-            p.PricingUnit = input.PricingUnit;
+            p.ListPrice(input.Terms);
             p.User.DisplayName = p.DisplayBusinessName = input.Name.Trim();
             p.Location = input.Location.Trim();
             p.Description = input.Description.Trim();
@@ -90,5 +91,5 @@ public class TermsController(TeamlyDbContext db) : Controller
     }
 
     public record Revision(Terms[] Terms, string Name, string Location, string Description, string PreviousStatus,
-        string? PhoneNumber, decimal? StartingPrice, string? PricingUnit, int PricingQuantity);
+        string? PhoneNumber);
 }

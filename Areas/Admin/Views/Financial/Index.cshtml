@@ -1,5 +1,11 @@
+@model FinancialPageViewModel
 @{
     Layout = null;
+    decimal Total(string status) => Model.Payments.Where(x => x.Status == status).Sum(x => x.Amount);
+    int Count(string status) => Model.Payments.Count(x => x.Status == status);
+    var volume = Model.Months.Sum(x => x.Total);
+    var states = new[] { "successful", "pending", "failed", "refunded", "active", "expired", "cancelled" };
+    string State(string status) => states.Contains(status) ? status : "unknown";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -18,35 +24,62 @@
 <body>
 <div class="admin-layout">
     <div id="admin-sidebar-container" class="admin-sidebar-container"></div>
-    <main class="admin-main financial-main">
+    <main data-admin-name="@ViewData["AdminName"]" class="admin-main financial-main">
         <header class="financial-header">
     <base href="/admain/">
             <div><a class="back-link" href="/Admin/Dashboard/Index"><i class="fa fa-angle-left" aria-hidden="true"></i> Dashboard</a><h1>Financial</h1><p>Payments, platform commissions, and provider subscriptions.</p></div>
-            <div class="financial-admin"><span class="avatar avatar-sm" id="financialAdminAvatar">A</span><span id="financialAdminName">Admin</span></div>
+            <div class="financial-admin"><span class="avatar avatar-sm">@Show.Initials((string)ViewData["AdminName"]!)[..1]</span><span>@ViewData["AdminName"]</span></div>
         </header>
-        <section class="financial-overview" aria-label="Financial summary" id="financialStats"><p class="financial-loading">Loading financial records…</p></section>
-        <section class="financial-chart-card" aria-labelledby="revenueTitle"><div class="financial-card-heading"><div><h2 id="revenueTitle">Successful payment volume</h2><p><span id="volumeSummary">Monthly payment amounts in JOD</span></p></div>
-            <span class="chart-currency">JOD</span></div><div id="revenueChart" class="revenue-chart"><p class="financial-loading">Loading payment activity…</p></div></section>
+        <section class="financial-overview" aria-label="Financial summary" id="financialStats">
+            <article class="financial-stat"><span><i class="fa fa-check-circle" aria-hidden="true"></i>Successful payments</span><strong>@Show.Money(Total("successful"))</strong><small>@($"{Count("successful")} transactions")</small></article>
+            <article class="financial-stat"><span><i class="fa fa-percent" aria-hidden="true"></i>TEAMLY commission</span><strong>@Show.Money(Model.Payments.Where(x => x.Status == "successful").Sum(x => x.Commission))</strong><small>15% standard rate</small></article>
+            <article class="financial-stat"><span><i class="fa fa-clock-o" aria-hidden="true"></i>Pending payments</span><strong>@Show.Money(Total("pending"))</strong><small>@($"{Count("pending")} transaction{(Count("pending") == 1 ? "" : "s")}")</small></article>
+            <article class="financial-stat"><span><i class="fa fa-undo" aria-hidden="true"></i>Refunded</span><strong>@Show.Money(Total("refunded"))</strong><small>@($"{Count("refunded")} transactions")</small></article>
+        </section>
+        <section class="financial-chart-card" aria-labelledby="revenueTitle"><div class="financial-card-heading"><div><h2 id="revenueTitle">Successful payment volume</h2><p><span>@($"{Show.Money(volume)} over the last 6 months{(Model.Payments.Any(x => x.Sandbox) ? " · Includes sandbox transactions" : "")}")</span></p></div>
+            <span class="chart-currency">JOD</span></div><div id="revenueChart" class="revenue-chart">@await Html.PartialAsync("_RevenueChart", Model.Months)</div></section>
         <section class="financial-card" aria-labelledby="transactionsTitle">
             <div class="financial-card-heading table-heading"><div><h2 id="transactionsTitle">Project payments</h2><p>Paid totals include TEAMLY commission. Open Details to see all transactions.</p></div><div class="financial-controls">
-                <label class="financial-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search transactions</span><input id="transactionSearch" type="search" placeholder="Search transactions"></label>
-                <label><span class="sr-only">Filter transaction status</span><select id="transactionStatus" class="form-control"><option value="all">All statuses</option><option value="successful">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select></label>
+                <label class="financial-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search transactions</span><input id="transactionSearch" data-record-search type="search" placeholder="Search transactions"></label>
+                <label><span class="sr-only">Filter transaction status</span><select id="transactionStatus" data-record-filter="status" class="form-control"><option value="all">All statuses</option><option value="successful">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select></label>
             </div></div>
-            <div class="financial-table-wrap"><table class="financial-table"><thead><tr><th>Project ID</th><th>Client</th><th>Project</th><th>Total paid</th><th>Commission</th><th>Transactions</th><th>Status</th><th>Latest</th><th></th></tr></thead><tbody id="transactionsBody"><tr><td colspan="9"><div class="financial-empty">Loading transactions…</div></td></tr></tbody></table></div><p class="financial-count" id="transactionsCount" aria-live="polite"></p>
+            <div class="financial-table-wrap"><table class="financial-table"><thead><tr><th>Project ID</th><th>Client</th><th>Project</th><th>Total paid</th><th>Commission</th><th>Transactions</th><th>Status</th><th>Latest</th><th></th></tr></thead><tbody data-records>
+            @foreach (var group in Model.Projects)
+            {
+                <tr data-search="@($"{group.ProjectId} {group.Client} {group.Project} {string.Join(" ", group.Items.Select(x => $"{x.Id} {x.Method} {x.Provider} {x.PaymentType}"))}".ToLowerInvariant())" data-status="@string.Join(" ", group.Items.Select(x => x.Status).Distinct())">
+                    <td><strong>#@group.ProjectId</strong></td><td>@group.Client</td><td>@group.Project</td><td>@Show.Money(group.Paid)</td><td>@Show.Money(group.Fee)</td><td>@group.Items.Count</td>
+                    <td>@foreach (var status in group.Items.Select(x => x.Status).Distinct())
+                    {
+                        <span class="financial-status @State(status)">@Show.Label(status)</span>
+                    }</td>
+                    <td>@Show.Date(group.Latest)</td>
+                    <td><button class="financial-details-btn" type="button" data-modal-url="@Url.Action("Details", new { id = group.ProjectId })">Details</button></td>
+                </tr>
+            }
+                <tr data-empty hidden="@(Model.Projects.Count > 0)"><td colspan="9"><div class="financial-empty">No projects match these filters.</div></td></tr>
+            </tbody></table></div><p class="financial-count" data-record-count="{shown} of {total} projects" aria-live="polite"></p>
         </section>
         <section class="financial-card" aria-labelledby="subscriptionsTitle">
             <div class="financial-card-heading"><div><h2 id="subscriptionsTitle">Provider subscriptions</h2><p>Plan fees and renewal dates.</p></div></div>
-            <div class="financial-table-wrap"><table class="financial-table"><thead><tr><th>Provider</th><th>Account type</th><th>Plan</th><th>Price</th><th>Status</th><th>Started</th><th>Renews</th></tr></thead><tbody id="subscriptionsBody"><tr><td colspan="7"><div class="financial-empty">Loading subscriptions…</div></td></tr></tbody></table></div>
+            <div class="financial-table-wrap"><table class="financial-table"><thead><tr><th>Provider</th><th>Account type</th><th>Plan</th><th>Price</th><th>Status</th><th>Started</th><th>Renews</th></tr></thead><tbody>
+            @foreach (var x in Model.Subscriptions)
+            {
+                <tr><td>@x.Provider</td><td>@(x.Type == "company" ? "Company" : "Individual")</td><td>@x.Plan</td><td>@x.Price.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture) @x.Currency</td>
+                    <td><span class="financial-status @State(x.Status)">@Show.Label(x.Status)</span></td><td>@Show.Date(x.Created)</td><td>@Show.Date(x.Renewal)</td></tr>
+            }
+            @if (Model.Subscriptions.Count == 0)
+            {
+                <tr><td colspan="7"><div class="financial-empty">No provider subscriptions recorded.</div></td></tr>
+            }
+            </tbody></table></div>
         </section>
-        <div class="financial-error" id="financialError" role="alert" hidden></div>
     </main>
 </div>
-<div class="financial-modal" id="transactionModal" role="dialog" aria-modal="true" aria-labelledby="transactionModalTitle" hidden>
-    <div class="financial-modal-card"><div class="financial-modal-head"><div><p class="eyebrow">PROJECT PAYMENTS</p><h2 id="transactionModalTitle">Transaction details</h2></div><button id="transactionModalClose" class="modal-close" type="button" aria-label="Close"><i class="fa fa-times" aria-hidden="true"></i></button></div><dl class="financial-facts" id="transactionDetails"></dl><div id="paymentLines"></div></div>
+<div class="financial-modal" id="transactionModal" data-record-modal role="dialog" aria-modal="true" aria-labelledby="transactionModalTitle" hidden>
+    <div class="financial-modal-card"><div class="financial-modal-head"><div><p class="eyebrow">PROJECT PAYMENTS</p><h2 id="transactionModalTitle" data-modal-title>Transaction details</h2></div><button id="transactionModalClose" data-modal-close class="modal-close" type="button" aria-label="Close"><i class="fa fa-times" aria-hidden="true"></i></button></div><div data-modal-body></div></div>
 </div>
-<script src="Admin_data.js"></script>
 <script src="/admain/pagination.js" asp-append-version="true"></script>
 <script src="admin-sidebar.js?v=assistant-mascot-20261206"></script>
-<script src="financial.js?v=project-payments"></script>
+<script src="/admain/admin-records.js" asp-append-version="true"></script>
 </body>
 </html>

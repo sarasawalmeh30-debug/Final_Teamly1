@@ -43,18 +43,24 @@ document.addEventListener("DOMContentLoaded", () => {
         activeIndex = Array.from(orbitIcons).indexOf(button);
     };
 
+    // A click restarts the wait, so the chosen service stays for a full turn before the next one.
+    const startCycle = () => {
+        window.clearInterval(autoCycle);
+        autoCycle = window.setInterval(() => {
+            activeIndex = (activeIndex + 1) % orbitIcons.length;
+            showService(orbitIcons[activeIndex]);
+        }, 8000);
+    };
+
     orbitIcons.forEach((button) => {
         button.addEventListener("click", () => {
-            window.clearInterval(autoCycle);
             showService(button);
+            startCycle();
         });
     });
 
     if (orbitIcons.length && detailPanel && activeDetail) {
         showService(orbitIcons[0]);
-        autoCycle = window.setInterval(() => {
-            activeIndex = (activeIndex + 1) % orbitIcons.length;
-            showService(orbitIcons[activeIndex]);
-        }, 8000);
+        startCycle();
     }
 });

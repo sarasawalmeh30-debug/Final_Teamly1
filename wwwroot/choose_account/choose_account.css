@@ -111,6 +111,13 @@
     .login-prompt { justify-content: center; text-align: center; margin-top: 8px; transform: none; }
 }
 
+/* The title, the question and the login link stay together beside the cards. */
+@media (min-width: 601px) {
+    .account-container { grid-template-areas: "back cards" "heading cards" "login cards" ". cards"; grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1.35fr); }
+    .account-heading, .login-prompt { text-align: start; transform: none; }
+    .login-prompt { margin-top: 16px; }
+}
+
 @media (min-width: 601px) and (max-width: 820px) {
     .account-container { column-gap: 36px; grid-template-columns: minmax(0, 1fr) minmax(270px, 0.9fr); }
     .account-card { min-height: 230px; padding: 24px 20px; }

@@ -1,0 +1,18 @@
+@model IReadOnlyList<TEAMLY.Web.Controllers.HomeService>
+@if (Model.Count == 0)
+{
+    <text>No services available yet.</text>
+}
+@for (var i = 0; i < Model.Count; i++)
+{
+    var service = Model[i];
+    <div data-service="@service.Name" class="carousel-card" data-index="@i">
+        <div class="card-content">
+            <img src="@service.Photo" alt="@service.Name">
+            <div class="card-info">
+                <h3>@service.Name</h3>
+                <p>@service.About</p>
+            </div>
+        </div>
+    </div>
+}

@@ -803,7 +803,7 @@ body.profile-guest #sidebar-container { display: none; }
     margin-bottom: 26px;
     border-color: var(--profile-line);
     border-radius: 24px;
-    background: linear-gradient(110deg, #f2f8ee, #fffef9 54%, #e2efde);
+    background: linear-gradient(110deg, #f2f8ee, #f8fbf7 54%, #e2efde);
     box-shadow: 0 14px 34px rgba(43, 73, 46, .08);
 }
 
@@ -1355,3 +1355,171 @@ body.profile-guest #sidebar-container { display: none; }
 /* Business plan badge */
 .featured-badge { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 6px; padding: 3px 9px; border: 1px solid #e3d09a; border-radius: 999px; background: #fdf8e9; color: #7a5c12; font-size: 11px; font-weight: 700; line-height: 1.4; }
 .featured-badge[hidden] { display: none; }
+
+/* ==============================
+   Cover, booking column and terms
+============================== */
+.profile-page { --panel:#fbfdfa; }
+.profile-page .profile-section, #booking-options section { background:var(--panel); border-color:#d3e4cf; border-radius:22px; box-shadow:0 8px 24px #28482a0d; }
+
+.profile-page .provider-intro {
+    --cover:clamp(84px,11cqw,116px);
+    grid-template-columns:auto minmax(0,1fr) minmax(200px,auto);
+    align-items:start;
+    gap:0 clamp(16px,2.2cqw,28px);
+    padding:calc(var(--cover) + 18px) clamp(20px,3cqw,34px) clamp(20px,2.6cqw,30px);
+    background:var(--panel);
+    border-color:#d3e4cf;
+}
+.profile-page .provider-intro::before {
+    content:"";
+    position:absolute;
+    inset:0 0 auto;
+    height:var(--cover);
+    background:linear-gradient(90deg,#17392899,#17392826 45%,#17392899),url("../home_page/card-print.webp") center 38% / 190px auto repeat-x #1d3f2b;
+    border-bottom:2px solid #c9b27a;
+}
+.profile-page .provider-intro::after {
+    inset:auto;
+    top:calc(var(--cover) - 74px);
+    inset-inline-end:-14px;
+    width:178px;
+    height:109px;
+    background:url("../home_page/card-bloom.webp") center / contain no-repeat;
+    opacity:1;
+    transform:scaleX(-1);
+}
+html[dir=rtl] .profile-page .provider-intro::after { transform:none; }
+.profile-page .provider-intro .provider-avatar {
+    width:124px;
+    height:124px;
+    margin-top:-78px;
+    border:6px solid var(--panel);
+    outline:0;
+    font-size:46px;
+    box-shadow:0 10px 24px #1f432a33;
+}
+.provider-intro .provider-service {
+    display:inline-block;
+    margin:2px 0 4px;
+    padding:5px 13px;
+    border-radius:999px;
+    background:#e6f1e3;
+    color:#2f5d38;
+    font-weight:650;
+}
+.provider-meta > span { border-color:#dbe8d8; background:#f4f9f2; color:#3f5a45; }
+.provider-description:not(:empty) { max-width:60ch; color:#4b5f50; unicode-bidi:plaintext; text-align:start; }
+.profile-page .provider-intro .starting-price {
+    gap:3px;
+    margin-top:34px;
+    padding:14px 20px;
+    border:1px solid #d3e4cf;
+    background:#edf6ea;
+    box-shadow:none;
+}
+.starting-price strong { font-size:21px; }
+.starting-price .price-service { color:#46634c; font-size:14px; }
+
+.portfolio-empty { display:flex; align-items:center; gap:12px; margin:0; padding:16px 18px; border:1px dashed #bcd3b8; border-radius:16px; background:#f3f8f1; color:#4b6650; font-size:14px; }
+.portfolio-empty i { display:grid; place-items:center; flex:none; width:38px; height:38px; border-radius:12px; background:#e1eedd; color:#4a7a50; font-size:17px; }
+.portfolio-grid:empty { display:none; }
+.section-heading:has(+ .portfolio-empty) { margin-bottom:12px; }
+
+.availability-layout { grid-template-columns:minmax(0,1fr) minmax(270px,31%); }
+.booking-column { display:grid; gap:22px; min-width:0; }
+.booking-column > .profile-section { margin:0; }
+#booking-options { gap:22px; margin:0; }
+#booking-options section { padding:clamp(18px,2.4cqw,27px); }
+.profile-section h2 i, #booking-options h3 i {
+    display:grid;
+    place-items:center;
+    flex:none;
+    width:38px;
+    height:38px;
+    border-radius:12px;
+    background:#e6f1e3;
+    color:#3f6d47;
+    font-size:17px;
+}
+.profile-page .profile-section h2, .profile-page #booking-options h3 { font-size:22px; }
+
+.profile-page .availability-demo-note { margin-top:10px !important; padding:10px 14px; border:0; border-radius:12px; background:#eef6eb; color:#456049 !important; font-size:13px !important; }
+.calendar-header { margin-bottom:14px; padding:8px 10px; background:#f1f7ef; }
+.calendar-arrow { width:40px; height:40px; background:var(--panel); }
+.profile-page .calendar-day { height:48px; border-radius:12px; font-size:14px; }
+.profile-page .calendar-day.past { background:transparent; color:#8a9689; }
+.profile-page .calendar-day.available { border-color:#c3dcbe; background:#e9f4e6; color:#2f5d38; }
+.profile-page .calendar-day.booked { background:#fbefee; }
+.profile-page .calendar-day.selected { border-color:#2d5636; background:#2d5636; color:#fff; box-shadow:0 6px 14px #2d563640; }
+.calendar-legend { font-size:13px; }
+.selected-date { font-size:14px; background:#f1f7ef; }
+.profile-page .time-availability { padding:18px; border-color:#d3e4cf; border-radius:16px; background:#f5faf3; }
+.profile-page .time-availability h3 { margin-bottom:12px; font-size:18px; }
+.time-options { grid-template-columns:repeat(auto-fill,minmax(98px,1fr)); }
+.time-slot { min-height:42px; background:var(--panel); font-size:13px; }
+.time-slot.selected { background:#2d5636; }
+.duration-control, .selected-time, .availability-note, .select-message { font-size:13.5px; }
+.duration-select { min-height:46px; background:var(--panel); }
+
+.details-section { overflow:hidden; }
+.profile-page .detail-item { padding:12px 0; }
+.detail-item:last-of-type { border-bottom:0; }
+.detail-icon { background:#e6f1e3; }
+.select-provider-button { min-height:52px; background:linear-gradient(135deg,#3f6d47,#2a5033); }
+.select-provider-button:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+
+/* Terms read as short tiles instead of one long list */
+#booking-options .terms-policies:not(.terms-fees) { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+#booking-options .terms-policies:not(.terms-fees) div { display:block; padding:13px 15px; border:1px solid #dfeadc; border-radius:14px; background:#f5faf3; }
+#booking-options .terms-policies:not(.terms-fees) div:first-child, #booking-options .terms-policies:not(.terms-fees) div:last-child:nth-child(even) { grid-column:1/-1; }
+#booking-options .terms-policies dt { font-size:13px; }
+#booking-options .terms-prices div+div { border:0; border-inline-start:1px solid #c9ddc7; }
+#booking-options .terms-fee-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr)); gap:12px; }
+#booking-options .terms-fees { margin:0; padding:6px 15px; border:1px solid #dfeadc; border-radius:14px; background:#f5faf3; }
+#booking-options .terms-fees div { grid-template-columns:auto minmax(0,1fr); padding:8px 0; }
+#booking-options .terms-fees dd { text-align:end; font-size:14px; }
+#booking-options .terms-fees div:nth-last-child(2) dd { color:#285934; font-weight:700; }
+
+@media (max-width:1060px) {
+    .availability-layout, body.profile-authenticated .availability-layout { grid-template-columns:minmax(0,1fr); gap:22px; }
+    .details-section { position:static; }
+}
+@container provider (max-width:800px) {
+    .profile-page .provider-intro { grid-template-columns:auto minmax(0,1fr); padding-top:calc(var(--cover) + 14px); }
+    .profile-page .provider-intro .provider-avatar { width:92px; height:92px; margin-top:-56px; font-size:34px; }
+    .profile-page .provider-intro .starting-price { grid-column:1/-1; margin-top:16px; }
+}
+@container provider (max-width:480px) {
+    .profile-page .provider-intro { grid-template-columns:minmax(0,1fr); }
+    .profile-page .provider-intro .provider-avatar { margin-bottom:10px; }
+    .profile-page .provider-intro::after { width:138px; height:85px; top:calc(var(--cover) - 58px); }
+    .profile-page .profile-section h2, .profile-page #booking-options h3 { font-size:19px; }
+    .profile-page .calendar-day { height:42px; font-size:13px; }
+    .calendar-weekdays span { font-size:11px; overflow-wrap:normal; white-space:nowrap; letter-spacing:-.02em; }
+    .time-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@container (max-width:510px) {
+    #booking-options .terms-policies:not(.terms-fees) { grid-template-columns:1fr; }
+    #booking-options .terms-fees div { grid-template-columns:auto minmax(0,1fr); }
+}
+@media (max-width:768px) {
+    body.profile-authenticated .profile-header .back-link { display:flex; width:fit-content; min-height:40px; margin-inline-start:52px; }
+}
+
+/* English text from the provider keeps its own direction but lines up with the Arabic page. */
+html[dir=rtl] .profile-page .provider-description, html[dir=rtl] #booking-options .terms-policies:not(.terms-fees) dd { text-align:right; }
+html[dir=rtl] #booking-options .terms-fees dd { text-align:left; }
+#booking-options section { padding:clamp(18px,2.5vw,27px); }
+@container provider (min-width:640px) {
+    .portfolio-grid:has(> :nth-child(4):last-child) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container provider (max-width:639px) {
+    .portfolio-grid:has(> :nth-child(4):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+.duration-control[hidden], .duration-select[hidden] { display:none; }
+#booking-options .terms-prices { grid-template-columns:repeat(auto-fit,minmax(92px,1fr)); row-gap:12px; }
+.see-prices { display:block; margin-top:4px; color:#b3261e; font:600 14px/1.5 "Segoe UI",sans-serif; text-underline-offset:3px; }
+.see-prices[hidden] { display:none; }
+#booking-choices { scroll-margin-top:20px; }

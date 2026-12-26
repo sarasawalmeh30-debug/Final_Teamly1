@@ -1,31 +1,35 @@
-@model List<TEAMLY.Web.Models.Notification>
+@model List<TEAMLY.Web.Areas.Admin.Models.ImportantReport>
 @{
     Layout = "~/Views/Shared/_Workflow.cshtml";
     ViewData["Title"] = "Important";
     ViewData["ImportantInbox"] = true;
-    var unread = Model.Count(n => n.ReadAt == null);
+    var unread = Model.Count(r => r.Notice.ReadAt == null);
     ViewData["RecordDescription"]="Review agreement issues reported by clients.";
     ViewData["RecordStats"]=new Dictionary<string,int>{
         ["All reports"]=Model.Count,
-        ["Unread"]=unread,
-        ["Read"]=Model.Count-unread,
-        ["Reported today"]=Model.Count(n=>n.CreatedAt.AddHours(3).Date==DateTime.UtcNow.AddHours(3).Date)
+        ["New"]=Model.Count(r=>r.Status=="New"),
+        ["In review"]=Model.Count(r=>r.Status=="In review"),
+        ["Resolved"]=Model.Count(r=>r.Status=="Resolved"),
+        ["Reported today"]=Model.Count(r=>r.Notice.CreatedAt.AddHours(3).Date==DateTime.UtcNow.AddHours(3).Date)
     };
 }
 <script src="/admain/important.js" asp-append-version="true" defer></script>
-<section class="clients-card" id="important-inbox" data-latest="@(Model.Count==0?0:Model.Max(n=>n.Id))" data-unread="@unread">
+@if(TempData["ReportSaved"] is string saved){<p class="report-saved" role="status"><i class="fa fa-check-circle" aria-hidden="true"></i> <span>@saved</span></p>}
+<section class="clients-card" id="important-inbox" data-latest="@(Model.Count==0?0:Model.Max(r=>r.Notice.Id))" data-unread="@unread">
     <div class="clients-card-head">
         <div><h2>Client reports</h2><p>Open a report to review the message, agreement and photos.</p></div>
         <div class="clients-controls">
             <label class="client-search"><i class="fa fa-search" aria-hidden="true"></i><input type="search" placeholder="Search reports" aria-label="Search reports"></label>
-            <select class="form-control" aria-label="Filter by read status"><option value="">All statuses</option><option>Unread</option><option>Read</option></select>
+            <select class="form-control" aria-label="Filter by status"><option value="">All statuses</option><option>New</option><option>In review</option><option>Resolved</option></select>
         </div>
     </div>
     <div class="client-table-wrap">
     <table class="client-table" aria-label="Client reports">
         <thead><tr><th>Agreement</th><th>Client</th><th>Provider</th><th>Reported · Amman</th><th>Status</th><th>Manage</th></tr></thead>
         <tbody>
-    @foreach(var n in Model){
+    @foreach(var row in Model){
+        var n = row.Notice;
+        var messages = row.Report?.Messages ?? [];
         var lines = n.Body.Replace("\r\n","\n").Split('\n',3);
         var parties = lines.Length==3 ? lines[1].Split(" → ",2) : Array.Empty<string>();
         var structured = parties.Length==2;
@@ -34,7 +38,8 @@
             if(string.IsNullOrWhiteSpace(parties[1])) parties[1]="Not provided";
         }
         var kind = n.Title.Split(" · ",2).Last();
-        var status=n.ReadAt==null?"Unread":"Read";
+        var status=row.Status;
+        var tone=status switch {"New"=>"fresh","Resolved"=>"resolved",_=>"reviewing"};
         var date=n.CreatedAt.AddHours(3).ToString("dd MMM yyyy · h:mm tt",System.Globalization.CultureInfo.InvariantCulture);
         <tr data-status="@status">
             <td><div class="client-name"><span class="client-avatar"><i class="fa fa-file-text-o" aria-hidden="true"></i></span>
@@ -42,10 +47,10 @@
             <td><bdi>@(structured?parties[0]:"—")</bdi></td>
             <td><bdi>@(structured?parties[1]:"—")</bdi></td>
             <td>@date</td>
-            <td><span class="client-status @(n.ReadAt==null?"fresh":"")">@status</span></td>
+            <td><span class="client-status @tone">@status</span></td>
             <td>
                 <button class="client-action primary" type="button" aria-haspopup="dialog" aria-controls="report-@n.Id" aria-label="Details for report @n.Id">Details</button>
-                <dialog class="client-modal-card" id="report-@n.Id" aria-labelledby="report-title-@n.Id">
+                <dialog class="client-modal-card" id="report-@n.Id" data-agreement="@row.AgreementId" aria-labelledby="report-title-@n.Id">
                     <div class="client-modal-head">
                         <div><p class="eyebrow">REPORT #@n.Id · @status</p><h2 id="report-title-@n.Id">@kind</h2></div>
                         <form method="dialog"><button class="modal-close" aria-label="Close">×</button></form>
@@ -63,13 +68,53 @@
                         </div>
                         <div class="detail-section">
                             <h3>Client's message</h3>
-                            <p dir="auto">@(structured?lines[2]:n.Body)</p>
+                            <p dir="auto" data-user-content>@(structured?lines[2]:n.Body)</p>
                         </div>
+                        @if(messages.Count>0){
+                            <div class="detail-section report-log">
+                                <h3>Messages and decisions</h3>
+                                @foreach(var m in messages){
+                                    <article class="@(m.Resolution?"is-decision":m.Sender=="Admin"?"":"is-reply")">
+                                        <header>
+                                            <strong>@(m.Resolution?"Decision":m.Sender=="Admin"?"TEAMLY":m.Sender)</strong>
+                                            @if(m.Sender=="Admin"){<span>@(m.Audience switch {"Both"=>"To client and provider","Client"=>"To client",_=>"To provider"})</span>}
+                                            <time>@m.SentAt.AddHours(3).ToString("dd MMM yyyy · h:mm tt",System.Globalization.CultureInfo.InvariantCulture)</time>
+                                        </header>
+                                        <p dir="auto" data-user-content>@m.Body</p>
+                                    </article>
+                                }
+                            </div>
+                        }
+                        @if(status!="Resolved" && row.AgreementId>0){
+                            <div class="detail-section report-forms">
+                                <h3>Settle this report</h3>
+                                <form method="post" asp-action="Message" asp-route-id="@n.Id" data-report-form>
+                                    <fieldset>
+                                        <legend>Send to</legend>
+                                        <label><input type="radio" name="Audience" value="Both" checked> <span>Client and provider</span></label>
+                                        <label><input type="radio" name="Audience" value="Client"> <span>Client only</span></label>
+                                        <label><input type="radio" name="Audience" value="Provider"> <span>Provider only</span></label>
+                                    </fieldset>
+                                    <label class="report-text"><span>Message</span>
+                                        <textarea name="Body" rows="3" maxlength="1000" dir="auto" required placeholder="Ask a question or explain the next step"></textarea></label>
+                                    <button class="client-action"><i class="fa fa-paper-plane-o" aria-hidden="true"></i> <span>Send message</span></button>
+                                </form>
+                                <details>
+                                    <summary>Mark as resolved</summary>
+                                    <form method="post" asp-action="Resolve" asp-route-id="@n.Id" data-report-form>
+                                        <p>The client and the provider will both receive this decision. The agreement itself does not change.</p>
+                                        <label class="report-text"><span>How was it settled?</span>
+                                            <textarea name="Body" rows="3" maxlength="1000" dir="auto" required placeholder="Write the final decision"></textarea></label>
+                                        <button class="client-action"><i class="fa fa-check" aria-hidden="true"></i> <span>Resolve report</span></button>
+                                    </form>
+                                </details>
+                            </div>
+                        }
                         <div class="report-actions">
                             <a class="client-action primary" aria-haspopup="dialog" href="@n.Link">Review agreement</a>
                             <a class="client-action" aria-haspopup="dialog" data-panel="activity" href="@(n.Link?.Split('?')[0])#evidence">Activity &amp; photos</a>
                             @if(n.ReadAt==null){
-                                <form method="post" asp-action="Read" asp-route-id="@n.Id"><button class="client-action"><i class="fa fa-check"></i> Mark as read</button></form>
+                                <form method="post" asp-action="Read" asp-route-id="@n.Id"><button class="client-action"><i class="fa fa-eye"></i> Mark as in review</button></form>
                             }
                         </div>
                     </div>

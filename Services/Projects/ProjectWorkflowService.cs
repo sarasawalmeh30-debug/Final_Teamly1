@@ -8,9 +8,10 @@ public class ProjectWorkflowService(TeamlyDbContext db)
 {
     public async Task<ProjectRequest> RequestAsync(string clientId, int projectId, int providerId, string? message,
         int reservationId, DateTime scheduledFor, int scheduledDurationHours,
-        int? offerId = null, string? location = null, string? notes = null, int packageCount = 1)
+        int? offerId = null, string? location = null, string? notes = null, int packageCount = 1, TeamSelection? pick = null)
     {
         if(packageCount is < 1 or > 500) throw new InvalidOperationException("Choose between 1 and 500 packages.");
+        await ClaimDeadlines.CheckClient(db, clientId);
         var project = await db.Projects.SingleOrDefaultAsync(x => x.Id == projectId && x.ClientUserId == clientId)
             ?? throw new KeyNotFoundException("Project not found.");
         if (project.Status is ProjectStatus.Completed or ProjectStatus.Cancelled)
@@ -51,11 +52,19 @@ public class ProjectWorkflowService(TeamlyDbContext db)
             ResponseDueAt = now.AddHours(48), CreatedAt = now
         };
         if (offer != null)
+        {
+            // The booking keeps its own copy of the terms with the price of the chosen options.
+            var extras = ServiceOptions.Extras(pick?.Choices);
+            var agreed = offer.Terms with { Extras = extras };
+            if (agreed.PerItem) request.PackageCount = 1;
+            if (agreed.Due(request.PackageCount) <= 0)
+                throw new InvalidOperationException("This provider charges for what you choose. Open the provider profile and choose what you need first.");
             request.Booking = new Booking {
-                OfferId = offer.Id, Snapshot = offer.Content, Mode = offer.Terms.Override ?? offer.ServiceCategory.FulfillmentType,
+                OfferId = offer.Id, Snapshot = extras == 0 ? offer.Content : System.Text.Json.JsonSerializer.Serialize(agreed), Choices = pick?.Choices, Mode = offer.Terms.Override ?? offer.ServiceCategory.FulfillmentType,
                 Starts = slotStart, Ends = slotEnd, Notes = notes ?? "",
                 Location = string.IsNullOrWhiteSpace(location) ? project.Location : location.Trim()
             };
+        }
         db.ProjectRequests.Add(request);
         db.RequestStatusHistory.Add(new RequestStatusHistory { Request = request, NewStatus = RequestStatus.Pending, Note = "Initial client request." });
         var requestNotice = db.Notifications.Add(new Notification
@@ -64,12 +73,48 @@ public class ProjectWorkflowService(TeamlyDbContext db)
             Body = $"A client requested {project.Name} for {request.ScheduledFor!.Value.ToLocalTime():dd MMM yyyy h:mm tt}. Respond within 48 hours."
         });
         await db.SaveChangesAsync();
+        if (pick != null && request.Booking != null)
+            await db.RequestPhotos.Where(x => x.TeamSelectionId == pick.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(p => p.BookingId, request.Booking.Id).SetProperty(p => p.TeamSelectionId, (int?)null));
         requestNotice.Entity.Link = $"/Provider/Requests/Index?requestId={request.Id}";
         reservation.ProjectRequestId = request.Id;
         reservation.ExpiresAt = request.ResponseDueAt.Value;
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return request;
+    }
+
+    /// <summary>Holds a provider's time for 30 minutes so the client can send the request.</summary>
+    public async Task<ProviderSlotReservation> HoldAsync(string clientId, int providerId, DateTime scheduledFor, int durationHours)
+    {
+        if (!await db.ProviderProfiles.AnyAsync(x => x.Id == providerId && x.IsActive))
+            throw new KeyNotFoundException("Provider not found.");
+        var start = scheduledFor.ToUniversalTime(); var now = DateTime.UtcNow;
+        if (start <= now || durationHours is < 1 or > 8760)
+            throw new InvalidOperationException("Choose a future time and a valid duration.");
+        await ClaimDeadlines.CheckClient(db, clientId);
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await db.LockProviderSchedule(providerId);
+        var end = start.AddHours(durationHours);
+        if (await db.ProjectRequests.AnyAsync(x => x.ProviderProfileId == providerId
+                && x.Status == RequestStatus.Accepted && x.ScheduledFor != null
+                && x.ScheduledFor < end && x.ScheduledFor.Value.AddHours(x.ScheduledDurationHours) > start)
+            || await db.ProviderBusyTimes.AnyAsync(b => b.ProviderProfileId == providerId && b.StartUtc < end && b.StartUtc.AddHours(b.DurationHours) > start))
+            throw new InvalidOperationException("This provider's time is already booked. Choose another time.");
+        // Choosing the same time again renews the hold.
+        var hold = await db.ProviderSlotReservations.Where(x => x.ProviderProfileId == providerId
+            && x.ClientUserId == clientId && x.ScheduledFor == start && x.DurationHours == durationHours
+            && x.ProjectRequestId == null && x.ExpiresAt > now).OrderByDescending(x => x.ExpiresAt).FirstOrDefaultAsync();
+        if (hold is null)
+            db.ProviderSlotReservations.Add(hold = new ProviderSlotReservation
+            {
+                ProviderProfileId = providerId, ClientUserId = clientId, ScheduledFor = start,
+                DurationHours = durationHours, CreatedAt = now, ExpiresAt = now.AddMinutes(30)
+            });
+        else hold.ExpiresAt = now.AddMinutes(30);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return hold;
     }
 
     public async Task<ProjectRequest> DecideAsync(string userId, int requestId, bool accept, string? reason = null)
@@ -198,6 +243,21 @@ public class ProjectWorkflowService(TeamlyDbContext db)
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return request;
+    }
+
+    /// <summary>Closes a project after every provider has finished and is paid.</summary>
+    public async Task CompleteAsync(string clientId, int projectId)
+    {
+        var project = await db.Projects.Include(x => x.Requests).SingleOrDefaultAsync(x => x.Id == projectId && x.ClientUserId == clientId)
+            ?? throw new KeyNotFoundException("Project was not found.");
+        if (project.Status == ProjectStatus.Completed) return;
+        if (project.Status != ProjectStatus.InProgress || !project.Requests.Any(x => x.Status == RequestStatus.Accepted))
+            throw new InvalidOperationException("Only a project with an accepted provider can be marked complete.");
+        if (project.Requests.Any(x => x.Status == RequestStatus.Pending) || !await db.UnlockedProjects.AnyAsync(x => x.Id == projectId)
+            || await db.Bookings.AnyAsync(b => b.Request.ProjectId == projectId && b.Request.Status == RequestStatus.Accepted && b.Stage != "Completed" && b.Stage != ClaimDeadlines.Unpaid))
+            throw new InvalidOperationException("Finish every service agreement and balance first.");
+        project.Status = ProjectStatus.Completed; project.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
     }
 
     public async Task CancelAsync(string clientId, int projectId)

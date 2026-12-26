@@ -1223,16 +1223,27 @@ transition: none;
 
 /* Paper invitation revealed by the seal */
 .login-section .login-form-wrapper {
-    background: #ebf1e7 url("../img/teamly-invitation-white.webp?v=2") center / 100% 100% no-repeat;
+    background: #f4f8f0 url("../img/teamly-invitation-white.webp?v=3") center / 100% 100% no-repeat;
     padding: 108px clamp(22px, 5vw, 42px) 98px;
     border: none;
     border-radius: 18px;
+    /* The green-tinted shadow separates the light card from the page without a frame around it. */
+    box-shadow: 0 26px 70px rgba(53, 94, 59, .17), 0 4px 16px rgba(53, 94, 59, .09);
 }
 .login-form-wrapper .form-heading {text-align:center;}
 .login-form-wrapper .form-heading h2 {color:#23482d;}
 .login-form-wrapper .form-heading p, .login-form-wrapper .signup-link {color:#43513c;}
 .login-form-wrapper .signup-link {text-wrap:balance;}
-.login-form-wrapper .input-group input {background:#fbfcfa;}
+.login-form-wrapper .input-group input {background:#fcfdfb;border-color:#cfdecb;}
+/* Saved details keep the page's colours instead of the browser's blue. */
+.login-form-wrapper .input-group input:is(:autofill, :-webkit-autofill) {
+    -webkit-text-fill-color: #26332a;
+    box-shadow: 0 0 0 100px #edf4ea inset;
+    caret-color: #26332a;
+}
+.login-form-wrapper .input-group input:is(:autofill, :-webkit-autofill):focus {
+    box-shadow: 0 0 0 100px #edf4ea inset, 0 0 0 3px rgba(199, 166, 106, .2);
+}
 .login-section .login-form-wrapper::after { content: none; }
 .login-form-wrapper .form-heading { margin-bottom: 24px; }
 .login-form-wrapper .signup-link { margin: 18px 12% 0 0; }
@@ -1241,3 +1252,5 @@ transition: none;
     .login-form-wrapper .form-heading h2 { font-size: 29px; }
     .login-form-wrapper .form-heading p { text-wrap: balance; }
 }
+a.reset-submit { display: block; box-sizing: border-box; text-align: center; text-decoration: none; }
+.back-to-login[hidden] { display: none; }

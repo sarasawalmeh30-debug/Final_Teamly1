@@ -1,3 +1,4 @@
+@model DashboardViewModel
 @{
     Layout = null;
 }
@@ -19,7 +20,7 @@
 <div class="admin-layout">
     <div id="admin-sidebar-container" class="admin-sidebar-container"></div>
 
-    <main class="admin-main" id="adminMain">
+    <main data-admin-name="@Model.AdminName" class="admin-main" id="adminMain">
         <div class="state-banner" id="errorBanner" role="alert" hidden>
             <span id="errorText">Dashboard data could not be loaded.</span>
             <button class="btn btn-outline" type="button" id="retryBtn">Try again</button>
@@ -29,7 +30,7 @@
         <header class="dash-header" id="overview">
     <base href="/admain/">
             <div>
-                <h1 id="greeting">Welcome back</h1>
+                <h1 id="greeting">Welcome back, @Model.AdminName</h1>
                 <p>Monitor platform activity, accounts, projects, and financial performance.</p>
             </div>
             <div class="dash-tools">
@@ -135,14 +136,16 @@
 
 <div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
     <div class="modal-card card">
-        <div class="flex-between"><h3 id="detailTitle">Details</h3><button class="icon-btn" id="detailClose" type="button" aria-label="Close details"><i class="fa fa-times" aria-hidden="true"></i></button></div>
+        <header><h2 id="detailTitle">Details</h2><button class="modal-close" id="detailClose" type="button" aria-label="Close details"><i class="fa fa-times" aria-hidden="true"></i></button></header>
         <dl id="detailBody"></dl>
     </div>
 </div>
 
-<script src="Admin_data.js"></script>
+@* The controller read these records from the database. The dashboard script draws its charts and filters from them. *@
+<script type="application/json" id="admin-data">@Json.Serialize(Model)</script>
+<script src="Admin_data.js?v=mvc1"></script>
 <script src="/admain/pagination.js" asp-append-version="true"></script>
 <script src="admin-sidebar.js?v=assistant-mascot-20261206"></script>
-<script src="Admin_dashboard.js"></script>
+<script src="Admin_dashboard.js?v=mvc1"></script>
 </body>
 </html>

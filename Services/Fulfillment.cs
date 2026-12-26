@@ -38,7 +38,7 @@ public static class Fulfillment
     public static decimal Due(this Booking b, int packages) => b.Stage switch {
         "Booking agreement" or "Awaiting client signature" or "Deposit due" when !b.DepositPaid =>
             b.Terms.Due(packages) + b.Terms.Commission(packages),
-        "Balance due" => b.Terms.Price * packages - b.Received, "Compensation due" => b.Claim, _ => 0 };
+        "Balance due" => b.Terms.Total(packages) - b.Received, "Compensation due" or ClaimDeadlines.Unpaid => b.Claim, _ => 0 };
     public static Agreement? PendingSignature(this Booking b) => b.Stage == "Awaiting client signature"
         ? b.Agreements.Where(a=>a.ClientId==null && a.Objection==null).MaxBy(a=>a.Version) : null;
 
@@ -73,6 +73,8 @@ public static class Fulfillment
         ("Provider","Inspecting") => ["Record inspection"],
         ("Client","Claim review") => ["Accept claim","Dispute"],
         ("Admin","Disputed") => ["Decide claim","Request evidence"],
+        ("Admin","Compensation due") when b.ClaimOverdue() => ["Close as unpaid"],
+        ("Provider","Compensation due" or ClaimDeadlines.Unpaid) => ["Compensation received"],
         ("Client" or "Provider","Evidence requested") => ["Provide evidence"],
         ("Client" or "Provider","Disputed") => ["Provide evidence"],
         _ => []
@@ -137,7 +139,8 @@ public static class Fulfillment
     {
         var amount = b.Due();
         Check(amount>0, "No payment due.");
-        var kind = b.Stage.Split(' ')[0];
+        var closed = b.Stage == ClaimDeadlines.Unpaid;
+        var kind = closed ? "Compensation" : b.Stage.Split(' ')[0];
         if (b.Stage is "Booking agreement" or "Awaiting client signature" or "Deposit due")
         {
             kind = "Deposit + TEAMLY fee";
@@ -151,7 +154,7 @@ public static class Fulfillment
         {
             Payment(b,amount,kind,reference);
             if(kind=="Balance") AfterBalance(b);
-            else b.Stage="Compensation agreement";
+            else b.Stage=closed ? "Completed" : "Compensation agreement";
         }
         await Log(db,b,b.Request.Project.ClientUserId,"Client",kind+" · sandbox",$"{amount} JOD",[]);
     }
@@ -163,7 +166,7 @@ public static class Fulfillment
         Check(b.Version==s.Version && (earlyPickup || b.Actions(actor).Contains(s.ActionName)),"This action is no longer available.");
         var note = s.Note?.Trim() ?? "";
         Check(note.Length<=2000 && s.Amount>=0 && decimal.Round(s.Amount,2)==s.Amount,"Check the amount and note.");
-        if(s.ActionName is "Object" or "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence")
+        if(s.ActionName is "Object" or "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence" or "Close as unpaid")
             Check(note.Length>0,"Explain your decision.");
         if(s.ActionName is "Delivered / installed" or "Record inspection") Check(photos.Count>0,"A photo is required.");
         if(s.ActionName is "Sign agreement" or "Countersign" or "Delivered / installed") Check(s.Consent && signature is {Length:>0},"Sign first.");
@@ -173,7 +176,7 @@ public static class Fulfillment
                 Check(s.Amount==0 || (b.Stage is "Delivery agreement" or "Completion agreement" && s.Amount<=b.Balance),"Check the cash amount.");
                 var r=b.Request;
                 b.Agreements.Add(new Agreement { Version=b.Version+1, ProviderId=user, ProviderSignature=signature!, Kind=b.Stage,
-                    Cash=s.Amount, Details=$"{r.Project.Name} · {r.Provider.DisplayBusinessName} / {r.Project.Client.DisplayName}\n{b.Terms.Service} · {b.Mode} · {b.Location} · {b.Notes}\n{b.Starts.AddHours(3):dd MMM yyyy h:mm tt} — {b.Ends.AddHours(3):dd MMM yyyy h:mm tt} (Amman)\nPrice {b.Total} JOD ({r.PackageCount} × {b.Terms.Price} JOD) · recorded {b.Received} · cash acknowledged on signature {s.Amount} · remaining {b.Balance-s.Amount}\n{string.Join(", ",b.Pieces().Select(p=>$"{p.Item} × {p.Quantity}"))}\n{b.Inspection}\nCompensation {b.Claim} JOD · paid {b.ClaimPaid}\n{note}" });
+                    Cash=s.Amount, Details=$"{r.Project.Name} · {r.Provider.DisplayBusinessName} / {r.Project.Client.DisplayName}\n{b.Terms.Service} · {b.Mode} · {b.Location} · {b.Notes}\n{b.Starts.AddHours(3):dd MMM yyyy h:mm tt} — {b.Ends.AddHours(3):dd MMM yyyy h:mm tt} (Amman)\n{(b.Choices is null ? "" : "Client choices: "+ServiceOptions.Line(b.Choices)+"\n")}Price {b.Total} JOD ({(b.Terms.PerItem ? $"base price {b.Terms.Price} JOD" : $"{r.PackageCount} × {b.Terms.Price} JOD")}{(b.Terms.Extras>0 ? $" + options {b.Terms.Extras} JOD" : "")}) · recorded {b.Received} · cash acknowledged on signature {s.Amount} · remaining {b.Balance-s.Amount}\n{string.Join(", ",b.Pieces().Select(p=>$"{p.Item} × {p.Quantity}"))}\n{b.Inspection}\nCompensation {b.Claim} JOD · paid {b.ClaimPaid}\n{note}" });
                 b.Stage="Awaiting client signature"; break;
             case "Object":
             case "Countersign":
@@ -219,6 +222,12 @@ public static class Fulfillment
             case "Dispute": case "Provide evidence":
                 b.Stage="Disputed"; await WorkflowNotices.Admins(db,"Review dispute",note,$"/Bookings/Details/{b.Id}"); break;
             case "Request evidence": b.Stage="Evidence requested"; break;
+            case "Close as unpaid": note+=$" · {b.Claim} JOD unpaid"; b.Stage=ClaimDeadlines.Unpaid; break;
+            case "Compensation received":
+                // The provider confirms money taken outside the site, so the client is no longer held back.
+                note=$"{b.Claim} JOD · {note}".TrimEnd(' ','·');
+                Payment(b,b.Claim,"Compensation",null);
+                b.Stage=b.Stage==ClaimDeadlines.Unpaid ? "Completed" : "Compensation agreement"; break;
             case "Decide claim":
                 Check(s.Amount<=b.Claim,"Decision exceeds the claim.");
                 note+=$" · {b.Claim} → {s.Amount} JOD"; b.Claim=s.Amount;
@@ -230,13 +239,14 @@ public static class Fulfillment
     static async Task Log(TeamlyDbContext db, Booking b, string user, string actor,string action,string note,List<BookingProof> photos)
     {
         b.Events.Add(new BookingEvent { ActorId=user, Actor=actor, Action=action, Note=note, Version=++b.Version, Proofs=photos });
+        b.StartDeadline();
         var title = action=="Countersign" && b.Outbound()=="Completed" && (b.Stage is "In use" or "Balance due" || b.Stage=="Completed" && !b.Rental())
             ? "Delivery completed" : action+" · "+b.Stage;
         WorkflowNotices.Both(db,b,action=="Object" ? $"Client reported a problem · {b.Stage}" : title);
-        if(b.Stage!="Completed") return;
+        if(b.Stage is not ("Completed" or ClaimDeadlines.Unpaid)) return;
         var project=b.Request.Project;
         if(!await db.ProjectRequests.AnyAsync(r=>r.ProjectId==project.Id && r.Id!=b.RequestId &&
-            (r.Status==RequestStatus.Pending || r.Status==RequestStatus.Accepted && (r.Booking==null || r.Booking.Stage!="Completed"))))
+            (r.Status==RequestStatus.Pending || r.Status==RequestStatus.Accepted && (r.Booking==null || r.Booking.Stage!="Completed" && r.Booking.Stage!=ClaimDeadlines.Unpaid))))
         { project.Status=ProjectStatus.Completed; project.UpdatedAt=DateTime.UtcNow; }
     }
 }

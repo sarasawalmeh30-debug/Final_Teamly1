@@ -39,6 +39,7 @@ public class ApprovalsController(TeamlyDbContext db) : Controller
                 offer.Reason = reason;
             }
         }
+        if (decision == "Approved" && pending.Count > 0) p.ListPrice(p.Offers.Where(o => o.State == "Approved").Select(o => o.Terms).ToList());
         if (p.ApprovalStatus != "Approved" || decision == "Suspended")
         {
             p.ApprovalStatus = decision;

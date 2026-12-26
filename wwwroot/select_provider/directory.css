@@ -73,6 +73,7 @@
 .provider-main .provider-price { border-color:#e5ebe2; padding-top:13px; }
 .provider-main .provider-price span { font-size:12px; }
 .provider-main .provider-price strong { font-size:19px; color:#244a31; margin-top:4px; }
+.provider-main .provider-price .price-note { display:block; margin-top:4px; color:#b3261e; font:600 13px/1.5 "Segoe UI",sans-serif; }
 .provider-main .provider-actions .view-profile-btn {
     border:1px solid #264e31; color:white; background:linear-gradient(#345e3d,#24472e);
     min-height:42px; font:600 14px "Segoe UI",sans-serif; border-radius:10px; gap:9px;
@@ -134,3 +135,15 @@ body .providers-grid .provider-card.is-highlighted::before { display: block; pos
 body .providers-grid .provider-card.is-highlighted.selected { border-color: #6f9b73; }
 .featured-badge { display: inline-flex; width: fit-content; align-items: center; justify-self: start; gap: 5px; margin: 0 0 6px; padding: 3px 9px; border: 1px solid #e3d09a; border-radius: 999px; background: #fdf8e9; color: #7a5c12; font-size: 11px; font-weight: 700; line-height: 1.4; }
 .placement-note { color: #66756a; font-size: 12px; }
+
+/* Back to the previous page */
+.provider-main .page-back { display:inline-flex; align-items:center; gap:9px; min-height:42px; box-sizing:border-box; margin:0 0 16px; padding:8px 18px; border:1px solid #cfe0cb; border-radius:999px; background:#f7fbf5; color:#2f5d38; font-size:15px; font-weight:600; text-decoration:none; box-shadow:0 4px 12px #28482a0d; transition:background .18s ease,border-color .18s ease; }
+.provider-main .page-back:hover { border-color:#8fb48f; background:#e6f1e3; }
+.provider-main .page-back:focus-visible { outline:3px solid #b9d4b7; outline-offset:2px; }
+
+/* The page background runs behind the navbar, with no separate strip under it. */
+body.provider-guest { padding-top:0; }
+body.provider-guest .provider-layout { padding-top:112px; }
+body.provider-guest .provider-main { padding-top:12px; }
+body.provider-guest #footer-container > * { margin-top:0; }
+@media (max-width:768px) { body.provider-guest .provider-layout { padding-top:100px; } }

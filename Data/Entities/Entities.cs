@@ -7,6 +7,8 @@ public class AppUser : IdentityUser
 {
     [MaxLength(120)] public string DisplayName { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>The last workspace page this account opened.</summary>
+    [MaxLength(600)] public string? LastPage { get; set; }
     public ClientProfile? ClientProfile { get; set; }
     public ProviderProfile? ProviderProfile { get; set; }
 }
@@ -47,15 +49,29 @@ public class ProviderProfile
     public ServiceCategory? Category { get; set; }
     [MaxLength(160)] public string Location { get; set; } = "";
     [MaxLength(2000)] public string Description { get; set; } = "";
+    /// <summary>The person who registered a company account.</summary>
+    [MaxLength(120)] public string? Representative { get; set; }
+    [MaxLength(120)] public string? Tagline { get; set; }
+    [MaxLength(250)] public string? AdditionalServices { get; set; }
     [MaxLength(2000)] public string? ProtectedGmailAppPassword { get; set; }
     public decimal? StartingPrice { get; set; }
     [MaxLength(16)] public string PricingUnit { get; set; } = "package";
     public int PricingQuantity { get; set; } = 1;
+    /// <summary>Shows the lowest price in the service terms as the starting price. Terms that still use this profile's own unit keep it.</summary>
+    public void ListPrice(IReadOnlyCollection<Terms> terms)
+    {
+        if (!SetsPrice(terms)) return;
+        var lowest = terms.MinBy(x => x.From)!;
+        StartingPrice = lowest.From; PricingUnit = lowest.PerItem ? "item" : lowest.Unit!; PricingQuantity = 1;
+    }
+    /// <summary>True when the service terms hold the prices, so the profile has no price of its own to edit.</summary>
+    public static bool SetsPrice(IReadOnlyCollection<Terms> terms) => terms.Count > 0 && terms.All(x => x.PerItem || x.Unit is not null);
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public ICollection<ProjectRequest> Requests { get; set; } = new List<ProjectRequest>();
     public ICollection<CompanyEmployee> Employees { get; set; } = new List<CompanyEmployee>();
     public ICollection<PortfolioItem> Portfolio { get; set; } = new List<PortfolioItem>();
+    public ICollection<ProviderExperience> Experiences { get; set; } = new List<ProviderExperience>();
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
     public ICollection<ProviderSubscription> Subscriptions { get; set; } = new List<ProviderSubscription>();
 }
@@ -221,6 +237,17 @@ public class ContactMessage
     [MaxLength(40)] public string Source { get; set; } = "Contact Us";
     [MaxLength(30)] public string Status { get; set; } = "New";
     public DateTime SubmittedAt { get; set; } = DateTime.UtcNow;
+    public List<ContactReply> Replies { get; set; } = [];
+}
+
+/// <summary>An admin's answer to a contact message. Saved only after its email was sent.</summary>
+public class ContactReply
+{
+    public int Id { get; set; }
+    public int ContactMessageId { get; set; }
+    [MaxLength(450)] public string AdminUserId { get; set; } = "";
+    [MaxLength(2000)] public string Body { get; set; } = "";
+    public DateTime SentAt { get; set; } = DateTime.UtcNow;
 }
 
 public class Notification

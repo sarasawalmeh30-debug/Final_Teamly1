@@ -2,7 +2,7 @@
     let csrfTokenPromise;
     const token = (refresh = false) => {
         if (refresh) csrfTokenPromise = null;
-        return csrfTokenPromise ??= fetch("/api/security/csrf", { credentials: "same-origin", cache: "no-store" })
+        return csrfTokenPromise ??= fetch("/Client/Account/Token", { credentials: "same-origin", cache: "no-store" })
         .then(async response => {
             if (!response.ok) throw new Error("Could not prepare a secure request.");
             return (await response.json()).requestToken;
@@ -12,8 +12,7 @@
     async function request(path, options = {}) {
         const method = (options.method || "GET").toUpperCase();
         const headers = new Headers(options.headers || {});
-        if (method === "POST" && ["/api/auth/register", "/api/auth/login"].includes(path))
-            headers.set("X-Teamly-Verification", "dialog");
+        if (!headers.has("Accept")) headers.set("Accept", "application/json");
         if (options.body !== undefined && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
         if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) headers.set("X-CSRF-TOKEN", await token());
         const makeBody = () => options.body !== undefined && !(options.body instanceof FormData) && typeof options.body !== "string"
@@ -33,102 +32,29 @@
             error.errors = body?.errors || null;
             throw error;
         }
-        if (body?.verificationRequired && ["/api/auth/register", "/api/auth/login"].includes(path))
-            return verifyFirstLogin(body, options.body.email);
         return response.status === 204 ? null : body;
     }
 
-    function verifyFirstLogin(challenge, email) {
-        const dialog = document.createElement("dialog");
-        dialog.className = "teamly-code-dialog";
-        dialog.setAttribute("aria-labelledby", "verification-heading");
-        dialog.innerHTML = `<form>
-            <button type="button" data-close aria-label="Close">×</button>
-            <span class="code-envelope" aria-hidden="true">✉</span>
-            <h2 id="verification-heading">Confirm your email</h2>
-            <p class="code-recipient">Enter the 6-digit confirmation code sent to<br><bdi dir="ltr"></bdi></p>
-            <label for="teamly-verification-code">Confirmation code</label>
-            <input id="teamly-verification-code" name="code" type="text" dir="ltr" inputmode="numeric"
-                autocomplete="one-time-code" maxlength="6" pattern="[0-9٠-٩]{6}" required autofocus>
-            <p role="status" aria-live="polite"></p>
-            <button type="submit">Confirm and sign in</button>
-            <button type="button" data-resend>Resend code</button></form>`;
-        if (!document.getElementById("teamly-code-style")) {
-            const css = document.createElement("link");
-            css.id = "teamly-code-style"; css.rel = "stylesheet"; css.href = "/js/email-verification.css?v=2";
-            document.head.append(css);
-        }
-        document.body.append(dialog);
-        dialog.querySelector("bdi").textContent = email;
-        const form = dialog.querySelector("form"), input = form.elements.code;
-        const status = dialog.querySelector('[role="status"]');
-        const deliveryStatus = result => {
-            status.dataset.error = String(result.delivery === "failed");
-            status.textContent = ["pending", "sending"].includes(result.delivery) ? "Sending your code. Check your inbox shortly." : result.delivery === "failed"
-                ? "The code could not be sent. Your account is saved. Try again in one minute."
-                : result.delivery === "recent" ? "Use the last code you received, or resend it in one minute."
-                : "We sent a code that is valid for 10 minutes. Check your inbox or spam folder.";
-        };
-        deliveryStatus(challenge);
-        dialog.showModal();
-        return new Promise((resolve, reject) => {
-            const busy = value => form.querySelectorAll("button").forEach(button => button.disabled = value);
-            const failed = error => { status.dataset.error = "true"; status.textContent = error.message; };
-            dialog.oncancel = event => { if (form.querySelector("button").disabled) event.preventDefault(); };
-            dialog.onclose = () => { dialog.remove(); reject(new Error("Email confirmation is required. Sign in to continue.")); };
-            dialog.querySelector("[data-close]").onclick = () => dialog.close();
-            const sendCode = async () => {
-                deliveryStatus({delivery:"sending"});
-                busy(true);
-                try { deliveryStatus(await request("/api/auth/resend-code", { method: "POST", body: {} })); }
-                catch (error) { failed(error); }
-                finally { busy(false); input.focus(); }
-            };
-            dialog.querySelector("[data-resend]").onclick = sendCode;
-            if (challenge.delivery === "pending") void sendCode();
-            form.onsubmit = async event => {
-                event.preventDefault();
-                busy(true);
-                try {
-                    const code = input.value.replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632));
-                    const account = await request("/api/auth/verify-code", { method: "POST", body: { code } });
-                    csrfTokenPromise = null;
-                    dialog.onclose = null; dialog.close(); dialog.remove();
-                    resolve(account);
-                } catch (error) { failed(error); input.select(); }
-                finally { busy(false); }
-            };
-        });
-    }
+    let account;
+    // One request per page. A visitor has no account.
+    const me = () => account ??= request("/Client/Account/Current").then(user => user || Promise.reject(new Error("Sign in to continue.")));
 
-    const workspaceRoots = ["/admin/", "/client/", "/provider/", "/company/",
-        "/select_provider/", "/show_profie_from_client/", "/account_profile/", "/tracking/", "/chat_butween_them/",
-        "/payment_client/", "/ai_chat/", "/provider/", "/admain/", "/settings/", "/needhelp/", "/zoom/", "/notifications_client/", "/reviews_client/"];
-    async function rememberWorkspacePage() {
+    const clientPages = ["/bookings", "/client/"];
+    async function mountAssistant() {
         const path = window.location.pathname.toLowerCase();
-        const booking = path.startsWith("/bookings");
-        if (!booking && !workspaceRoots.some(root => path.startsWith(root))) return;
-        const route = window.location.pathname + window.location.search + window.location.hash;
-        if (route.length > 2000) return;
+        if (!clientPages.some(root => path.startsWith(root)) || path.startsWith("/client/account/")) return;
         try {
-            const viewer = await request("/api/auth/me");
-            if ((viewer?.roles || [viewer?.role]).includes("Client") &&
-                !path.startsWith("/client/account/") && !/^\/(admin|admain|provider|company)\//.test(path) &&
-                !document.querySelector('script[src*="/assistant/workspace-assistant.js"]')) {
-                const assistant = document.createElement("script");
-                assistant.src = "/assistant/workspace-assistant.js?v=28";
-                document.head.append(assistant);
-            }
-            // Support, sign-in and single-booking pages are not places to resume work from.
-            if ((booking && (!/^\/bookings(\/index)?\/?$/.test(path) || viewer?.roles?.includes("Client"))) || /^\/(client\/(help|account)|needhelp)\//.test(path)) return;
-            await window.TEAMLY.session.put("last-workspace-page", route);
-        } catch { /* Guests and pages without a live Identity session are ignored. */ }
+            if (!(await me()).roles.includes("Client") || document.querySelector('script[src*="/assistant/workspace-assistant.js"]')) return;
+            const assistant = document.createElement("script");
+            assistant.src = "/assistant/workspace-assistant.js?v=29";
+            document.head.append(assistant);
+        } catch { /* Visitors do not have the assistant. */ }
     }
 
     function showNotice(message, { confirm = false, link } = {}) {
         const ar = document.documentElement.lang.startsWith("ar");
         const dialog = document.createElement("dialog");
-        dialog.className = "teamly-notice";
+        dialog.className = confirm ? "teamly-notice is-question" : "teamly-notice";
         dialog.setAttribute("aria-label", "TEAMLY");
         dialog.innerHTML = '<form method="dialog"><strong>TEAMLY</strong><p dir="auto"></p><div></div></form>';
         const description = dialog.querySelector("p");
@@ -170,18 +96,38 @@
                 throw new Error("Choose between 1 and 500 pricing units on the provider profile.");
             return count;
         },
-        me: () => request("/api/auth/me"),
-        signOut: () => request("/api/auth/logout", { method: "POST", body: {} }),
-        session: Object.freeze({
-            get: key => request(`/api/session/drafts/${encodeURIComponent(key)}`),
-            put: (key, value) => request(`/api/session/drafts/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify(value) }),
-            remove: key => request(`/api/session/drafts/${encodeURIComponent(key)}`, { method: "DELETE" }),
-            lastWorkspacePage: async () => request("/api/session/drafts/last-workspace-page").catch(() => null)
-        })
+        me,
+        signOut: () => request("/Client/Account/Logout", { method: "POST" })
     });
-    window.addEventListener("pageshow", rememberWorkspacePage);
-    rememberWorkspacePage();
+    // A page brought back by the Back button may belong to another account by now.
+    window.addEventListener("pageshow", event => { if (event.persisted) { account = null; csrfTokenPromise = null; } });
+    mountAssistant();
 })();
+
+// A photo opens over the page instead of in a new tab, so there is always a way back.
+document.addEventListener("click", event => {
+    const link = event.target.closest?.('a[target="_blank"]');
+    const photo = link?.querySelector("img");
+    if (!photo || photo.src !== link.href || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const viewer = document.createElement("dialog");
+    viewer.className = "portfolio-lightbox photo-viewer";
+    viewer.setAttribute("aria-label", photo.alt);
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "×";
+    close.setAttribute("aria-label", document.documentElement.lang.startsWith("ar") ? "إغلاق" : "Close");
+    const image = document.createElement("img");
+    image.src = photo.src;
+    image.alt = photo.alt;
+    viewer.append(close, image);
+    // Anywhere outside the photo closes it too, as well as Esc.
+    viewer.addEventListener("click", closing => { if (closing.target !== image) viewer.close(); });
+    viewer.addEventListener("close", () => { viewer.remove(); link.focus(); });
+    document.body.append(viewer);
+    viewer.showModal();
+}, true);
 
 // Load the shared language switcher once, including pages rendered without a layout.
 if (!document.querySelector('script[src="/js/language.js"]')) {

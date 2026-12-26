@@ -40,7 +40,8 @@ builder.Services.AddAuthentication().AddCookie(IdentityConstants.ApplicationSche
 builder.Services.AddSingleton<FirstLoginCodes>();
 builder.Services.AddScoped<TeamlyEmailSender>();
 builder.Services.AddScoped<ProjectWorkflowService>();
-builder.Services.AddScoped<AssistantTools>();
+builder.Services.AddScoped<AssistantTools>();builder.Services.AddScoped<AdminRecords>();
+builder.Services.AddHttpContextAccessor();builder.Services.AddScoped<ClientTeam>();builder.Services.AddScoped<ClientTracking>();builder.Services.AddScoped<ProviderWorkspace>();builder.Services.AddScoped<CompanyTeam>();builder.Services.AddScoped<PortfolioFiles>();builder.Services.AddScoped<Accounts>();
 builder.Configuration["AccountEmail:AppPassword"] = ""; // Never send real mail in these checks.
 builder.Services.AddAuthorization();
 builder.Services.AddHttpClient();
@@ -67,9 +68,16 @@ app.MapControllerRoute("default","{controller=Home}/{action=Index}/{id?}");
 await app.StartAsync();
 using var http=new HttpClient{BaseAddress=new Uri(app.Urls.First())};
 role="Admin";
-const string welcomeUrl="/api/workspace-assistant/welcome";
+const string welcomeUrl="/WorkspaceAssistant/Welcome";
+// Reads the anti-forgery token of this browser and sends a form with it.
+async Task<HttpResponseMessage> Post(HttpClient browser,string path,Dictionary<string,string>? fields=null,HttpContent? body=null){
+    var token=(await browser.GetFromJsonAsync<JsonElement>("/Client/Account/Token")).GetProperty("requestToken").GetString();
+    var request=new HttpRequestMessage(HttpMethod.Post,path){Content=body ?? new FormUrlEncodedContent(fields ?? [])};
+    request.Headers.Add("RequestVerificationToken",token);request.Headers.Add("X-CSRF-TOKEN",token);request.Headers.Add("Accept","application/json");
+    return await browser.SendAsync(request);
+}
 async Task<bool> Welcome(HttpClient browser){
-    var response=await browser.PostAsync(welcomeUrl,null);
+    var response=await Post(browser,welcomeUrl);
     response.EnsureSuccessStatusCode();
     return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("show").GetBoolean();
 }
@@ -79,7 +87,7 @@ AssistantWelcome.Register(db,p.UserId);
 await db.SaveChangesAsync();
 Check(!await Welcome(http),"no popup before approved login");
 await http.PostAsync("/test/approved-login",null);
-Check((await http.GetStringAsync("/api/workspace-assistant/session")).Contains("\"mascotIntroShown\":false"),"first login eligible");
+Check((await http.GetStringAsync("/WorkspaceAssistant/Chat")).Contains("\"mascotIntroShown\":false"),"first login eligible");
 using(var other=new HttpClient{BaseAddress=http.BaseAddress}){
     await other.PostAsync("/test/approved-login",null);
     Check(!await Welcome(other),"second browser suppressed");
@@ -126,18 +134,20 @@ using(var testPhoto=new SkiaSharp.SKBitmap(90,60)){
     using var img=testPhoto.Encode(SkiaSharp.SKEncodedImageFormat.Png,95);
     async Task<HttpResponseMessage> AddPhoto(byte[] bytes){
         using var multipart=new MultipartFormDataContent();
+        var token=System.Text.RegularExpressions.Regex.Match(await Page("/Admin/Services/Index"),"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)").Groups[1].Value;
+        multipart.Add(new StringContent(token),"__RequestVerificationToken");
         multipart.Add(new StringContent("Test lighting"),"name");
         multipart.Add(new StringContent("Light show"),"description");
         multipart.Add(new ByteArrayContent(bytes),"image","demo.png");
-        return await http.PostAsync("/api/admin/services",multipart);
+        return await http.PostAsync("/Admin/Services/Create",multipart);
     }
-    Check((int)(await AddPhoto([1,2,3])).StatusCode==400,"reject invalid service photo");
+    Check((await (await AddPhoto([1,2,3])).Content.ReadAsStringAsync()).Contains("Choose a valid JPG"),"reject invalid service photo");
     var uploaded=await AddPhoto(img.ToArray());
     Check(uploaded.IsSuccessStatusCode,"add service photo "+uploaded.StatusCode+" "+await uploaded.Content.ReadAsStringAsync());
-    var catalog=await Page("/api/services");
-    Check(catalog.Contains("Test lighting") && catalog.Contains("/uploads/services/") && (await Page("/api/admin/services")).Contains("/uploads/services/"),"catalog photo");
+    var catalog=await Page("/Provider/Registration/Index");
+    Check(catalog.Contains("Test lighting") && catalog.Contains("/uploads/services/") && (await Page("/Admin/Services/Index")).Contains("/uploads/services/"),"catalog photo");
     if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string photoDir){
-        await File.WriteAllTextAsync(Path.Combine(photoDir,"catalog.json"),catalog);
+        await File.WriteAllTextAsync(Path.Combine(photoDir,"catalog.html"),catalog);
         await File.WriteAllTextAsync(Path.Combine(photoDir,"services-admin.html"),await Page("/Admin/Services/Index"));
     }
     Console.WriteLine("Service photo upload and catalog passed");
@@ -167,12 +177,12 @@ role="Client";
 Check((await Page("/Client/ContractTracking/Index")).Contains("data-review=\"yes\""),"client signature pending");
 var conversation=new Conversation{Project=project,Participants=[new ConversationParticipant{User=c},new ConversationParticipant{User=p.User}]};
 db.Conversations.Add(conversation);await db.SaveChangesAsync();
-var path=$"/api/conversations/{conversation.Id}/messages";
+var path=$"/Client/Conversation/Send/{conversation.Id}";
 for(int k=1;k<=5;k++){
-    var response=await http.PostAsJsonAsync(path,new {body="test"});
-    if((int)response.StatusCode!=(k==5?409:201)) throw new Exception("message "+k+" "+response.StatusCode);
+    var response=await Post(http,path,new(){["body"]="test"});
+    if((int)response.StatusCode!=(k==5?409:200)) throw new Exception("message "+k+" "+response.StatusCode);
 }
-await Page("/api/conversations");
+Check((await Page("/Client/Conversation/Index")).Contains("payment-prompt"),"chat page");
 Console.WriteLine("MVC pages and four-message limit passed");
 async Task Act(string actor,string action,decimal amount=0,bool denied=false){
 try {
@@ -188,7 +198,7 @@ await Act("Client","Countersign"); await Act("Provider","Start delivery",denied:
 Check((await Page("/Client/Payment/Index?projectId="+project.Id)).Contains("Review &amp; pay 35.00 JOD"),"deposit CTA");
 Console.WriteLine("Private client tracking, project filter and deposit action passed");
 await Pay();
-Check((await http.PostAsJsonAsync(path,new {body="paid"})).IsSuccessStatusCode,"unlock");
+Check((await Post(http,path,new(){["body"]="paid"})).IsSuccessStatusCode,"unlock");
 Check((await Page("/Client/ContractTracking/Index?projectId="+project.Id)).Contains("data-status=\"signed\""),"client signed");
 Check((await Page("/Client/PaymentHistory/Index")).Contains("TEAMLY fee"),"fee history");
 Check((await Page("/Client/Payment/Index?projectId="+project.Id)).Contains("80.00 JOD"),"balance excludes fee");
@@ -338,7 +348,7 @@ var previousRole=role;
 currentProvider=pending.UserId;
 role="IndividualProvider";
 var pendingPage=await Page("/Provider/Terms/Index");
-Check(pendingPage.Contains("Waiting for admin approval") && (await Page("/api/terms/review-status")).Contains("Pending Approval"),"pending dialog");
+Check(pendingPage.Contains("Waiting for admin approval") && (await Page("/Provider/Terms/Status")).Contains("Pending Approval"),"pending dialog");
 if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string approvalDir)
     await File.WriteAllTextAsync(Path.Combine(approvalDir,"pending.html"),pendingPage);
 var approval=new TEAMLY.Web.Areas.Admin.Controllers.ApprovalsController(db){ControllerContext=ctrl.ControllerContext};
@@ -346,8 +356,8 @@ Check(await approval.Decide(pending.Id,submitted.Id,"Pending Approval","Rejected
 await approval.Decide(pending.Id,submitted.Id,"Pending Approval","Rejected","Please correct the location");
 var rejectedPage=await Page("/Provider/Terms/Index");
 Check(rejectedPage.Contains("Please correct the location") && rejectedPage.Contains("Resubmit for review") &&
-    (await Page("/api/terms/review-status")).Contains("Please correct the location") &&
-    !(await Page("/api/notifications")).Contains("Please correct the location") &&
+    (await Page("/Provider/Terms/Status")).Contains("Please correct the location") &&
+    !(await Page("/Provider/Notifications/Index")).Contains("Please correct the location") &&
     !rejectedPage.Contains("dialog class=\"approval-status\""),"rejection reason");
 var decisionEmails=db.Notifications.IgnoreQueryFilters(["InboxOnly"]).AsNoTracking()
     .Where(n=>n.UserId==pending.UserId && n.Kind==Notification.ReviewEmail);
@@ -368,10 +378,10 @@ Console.WriteLine("Rejection reason, updated submission and admin notification p
 await approval.Decide(pending.Id,submitted.Id,"Pending Approval","Approved",null);
 Check(pending.IsActive && submitted.State=="Approved","approval");
 Check(!(await Page("/Provider/Terms/Index")).Contains("Waiting for admin approval") &&
-    (await Page("/api/terms/review-status")).Contains("Approved"),"approved status");
+    (await Page("/Provider/Terms/Status")).Contains("Approved"),"approved status");
 Check(await decisionEmails.CountAsync(n=>n.EmailDue!=null)==2 &&
     !await db.Notifications.AnyAsync(n=>n.UserId==pending.UserId && n.Kind==Notification.ReviewEmail) &&
-    !(await Page("/api/notifications")).Contains(Notification.ReviewEmail),"decision emails outside inbox");
+    !(await Page("/Provider/Notifications/Index")).Contains(Notification.ReviewEmail),"decision emails outside inbox");
 await db.Notifications.Where(n=>n.EmailDue!=null).ExecuteUpdateAsync(u=>u.SetProperty(n=>n.EmailDue,(DateTime?)null));
 await using(var deliveryScope=app.Services.CreateAsyncScope()){
     var mail=deliveryScope.ServiceProvider.GetRequiredService<TeamlyEmailSender>();
@@ -402,15 +412,16 @@ db.Roles.Add(new Microsoft.AspNetCore.Identity.IdentityRole("Client"));
 await db.SaveChangesAsync();
 using (var browser = new HttpClient { BaseAddress = http.BaseAddress })
 {
-    browser.DefaultRequestHeaders.Add("X-Teamly-Verification", "dialog");
-    var registration = new { email="mailtest@example.invalid", password="A9!" + Guid.NewGuid().ToString(), displayName="Sample Client", role="Client" };
-    foreach (var endpoint in new[] { "register", "login" })
+    var password = "A9!" + Guid.NewGuid();
+    var client = new Dictionary<string,string>{["FullName"]="Sample Client",["Location"]="Amman",["Email"]="mailtest@example.invalid",["ConfirmEmail"]="mailtest@example.invalid",
+        ["Password"]=password,["ConfirmPassword"]=password,["Terms"]="true"};
+    foreach (var page in new[] { "Register", "Login" })
     {
-        var response = await browser.PostAsJsonAsync("/api/auth/" + endpoint, registration);
+        var response = await Post(browser, "/Client/Account/" + page, client);
         response.EnsureSuccessStatusCode();
-        var challenge = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Check(challenge.GetProperty("verificationRequired").GetBoolean() && challenge.GetProperty("delivery").GetString()=="pending", "dialog before SMTP");
-        var send = await browser.PostAsJsonAsync("/api/auth/resend-code", new {});
+        Check((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("next").GetString()=="/Client/Account/Confirm", "code popup before SMTP");
+        Check((await browser.GetStringAsync("/Client/Account/Confirm")).Contains("data-delivery=\"pending\""), "popup asks for the code");
+        var send = await Post(browser, "/Client/Account/SendCode");
         send.EnsureSuccessStatusCode();
         Check((await send.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("delivery").GetString()=="failed", "delivery failure visible");
     }
@@ -421,29 +432,36 @@ foreach (var providerRole in new[] { "IndividualProvider", "CompanyProvider" })
     db.Roles.Add(new IdentityRole(providerRole));
     await db.SaveChangesAsync();
     using var browser = new HttpClient { BaseAddress = http.BaseAddress };
-    var account = new { email=providerRole+"@example.invalid", password="A9!"+Guid.NewGuid(), displayName="Check provider",
-        role=providerRole, pricingUnit="photo", pricingQuantity=1, serviceCategory="Decor",
-        terms=new[]{terms with { Override=FulfillmentType.ServiceOnly }} };
+    var company = providerRole == "CompanyProvider";
+    var (email, password) = (providerRole+"@example.invalid", "A9!"+Guid.NewGuid());
+    var photo = new ByteArrayContent([1]);
+    photo.Headers.ContentType = new("image/png");
+    var account = new MultipartFormDataContent { { photo, "Files", "work.png" } };
+    foreach (var (field, answer) in new Dictionary<string,string>{["Company"]=company.ToString(),["Name"]="Check provider",["Representative"]="Check person",["Email"]=email,["Password"]=password,
+        ["Phone"]=company?"0790000002":"0790000001",["Location"]="Amman",["Services"]="Decor",["StartingPrice"]="10",["PricingUnit"]="photo",["PricingQuantity"]="1",
+        ["Terms"]=JsonSerializer.Serialize(new[]{terms with { Override=FulfillmentType.ServiceOnly }})}) account.Add(new StringContent(answer), field);
     foreach (var action in new[] { "register", "login" })
     {
-        var response = await browser.PostAsJsonAsync("/api/auth/"+action, account);
-        response.EnsureSuccessStatusCode();
-        var providerResult = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Check(!providerResult.TryGetProperty("verificationRequired",out _) && providerResult.GetProperty("nextPage").GetString()=="/Provider/Terms/Index", "pending provider without code");
-        var id = providerResult.GetProperty("id").GetString()!;
+        var response = action == "register" ? await Post(browser, "/Provider/Registration/Index", body: account)
+            : await Post(browser, "/Client/Account/Login", new(){["Email"]=email,["Password"]=password});
+        if (!response.IsSuccessStatusCode) throw new Exception(action+" "+await response.Content.ReadAsStringAsync());
+        Check((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("next").GetString()=="/Provider/Terms/Index", "pending provider without code");
         if (action == "register")
         {
+            var id = await db.Users.Where(u=>u.Email==email).Select(u=>u.Id).SingleAsync();
             Check(!await db.UserTokens.AnyAsync(t=>t.UserId==id && t.Name=="FirstLoginCodeRequired"), "no verification token");
+            Check(await db.PortfolioItems.AnyAsync(x=>x.Provider.UserId==id), "portfolio saved with the account");
             db.UserTokens.Add(new IdentityUserToken<string>{UserId=id,LoginProvider="TEAMLY",Name="FirstLoginCodeRequired",Value="1"});
             await db.SaveChangesAsync();
         }
     }
-    Check((await browser.PostAsJsonAsync("/api/auth/login",new {account.email,password="wrong"})).StatusCode==System.Net.HttpStatusCode.Unauthorized,"provider requires password");
+    Check((await Post(browser,"/Client/Account/Login",new(){["Email"]=email,["Password"]="wrong"})).StatusCode==System.Net.HttpStatusCode.Conflict,"provider requires password");
     Console.WriteLine(providerRole+" registration and legacy login without code passed");
 }
 role="Client";currentClient=c.Id;
 var cancelled=await Reserve(20);
-Check((await http.DeleteAsync("/api/projects/"+cancelled.ProjectId)).StatusCode==System.Net.HttpStatusCode.NoContent,"cancel project");
+var cancelToken=System.Text.RegularExpressions.Regex.Match(await Page("/Client/Tracking/Index"),"name=\"__RequestVerificationToken\"[^>]+value=\"([^\"]+)").Groups[1].Value;
+Check((await http.PostAsync("/Client/Projects/Cancel/"+cancelled.ProjectId,new FormUrlEncodedContent(new Dictionary<string,string>{{"__RequestVerificationToken",cancelToken}}))).IsSuccessStatusCode,"cancel project");
 await db.Entry(cancelled).ReloadAsync();
 await db.Entry(cancelled.Project).ReloadAsync();
 Check(cancelled.Status==RequestStatus.Withdrawn && cancelled.Project.Status==ProjectStatus.Cancelled &&
@@ -466,15 +484,17 @@ var room=new Conversation{Project=shared,Participants=[new ConversationParticipa
 db.Conversations.Add(room);await db.SaveChangesAsync();
 db.Messages.Add(new Message{Conversation=room,Sender=p.User,Body="",AttachmentUrl=$"/uploads/messages/{room.Id}/{fileName}",AttachmentName=fileName,AttachmentContentType="image/png"});
 await db.SaveChangesAsync();
-var roomMessages=$"/api/conversations/{room.Id}/messages";
-Check((int)(await http.PostAsJsonAsync(roomMessages,new {body="one deposit missing"})).StatusCode==409,"chat waits for every deposit");
+var roomMessages=$"/Client/Conversation/Send/{room.Id}";
+Check((int)(await Post(http,roomMessages,new(){["body"]="one deposit missing"})).StatusCode==409,"chat waits for every deposit");
 (await db.Bookings.SingleAsync(x=>x.Request.ProjectId==shared.Id && x.Request.ProviderProfileId==pending.Id)).DepositPaid=true;
 await db.SaveChangesAsync();
-Check((await http.PostAsJsonAsync(roomMessages,new {body="all deposits paid"})).IsSuccessStatusCode,"every deposit opens chat");
-async Task<int> SeenRequests()=>JsonDocument.Parse(await Page($"/api/projects/{shared.Id}/tracking")).RootElement.GetProperty("requests").GetArrayLength();
-Check(await SeenRequests()==2,"client tracks whole team");
+Check((await Post(http,roomMessages,new(){["body"]="all deposits paid"})).IsSuccessStatusCode,"every deposit opens chat");
+var tracked=await Page($"/Client/Tracking/Index?projectId={shared.Id}");
+Check(tracked.Contains("Shared team") && tracked.Contains("2 of 2"),"client tracks whole team");
 role="IndividualProvider";currentProvider=p.UserId;
-Check(await SeenRequests()==1,"provider tracks own request only");
+var ownRequests=await Page("/Provider/Requests/Index");
+Check(ownRequests.Contains("Shared team") && ownRequests.Contains(p.DisplayBusinessName) && !ownRequests.Contains(pending.DisplayBusinessName),"provider sees own request only");
+Check(!(await http.GetAsync($"/Client/Tracking/Index?projectId={shared.Id}")).IsSuccessStatusCode,"tracking page is for clients");
 var attachment=$"/uploads/messages/{room.Id}/{fileName}";
 app.Environment.WebRootPath=photoRoot;
 Directory.CreateDirectory(Path.Combine(photoRoot,"uploads","messages",room.Id.ToString()));
@@ -482,7 +502,7 @@ await File.WriteAllBytesAsync(Path.Combine(photoRoot,"uploads","messages",room.I
 Check((await http.GetAsync(attachment)).IsSuccessStatusCode,"participant opens attachment");
 currentProvider=Guid.NewGuid().ToString();
 Check((await http.GetAsync(attachment)).StatusCode==System.Net.HttpStatusCode.NotFound,"private attachment");
-Check((await http.GetAsync($"/api/projects/{shared.Id}/tracking")).StatusCode==System.Net.HttpStatusCode.NotFound,"private project tracking");
+Check((await http.GetAsync("/Provider/Requests/Index")).StatusCode==System.Net.HttpStatusCode.NotFound,"private project requests");
 role="Admin";
 Check((await http.GetAsync(attachment)).IsSuccessStatusCode,"admin opens attachment");
 app.Environment.WebRootPath=oldRoot;

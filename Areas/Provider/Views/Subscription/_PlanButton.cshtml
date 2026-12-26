@@ -1,0 +1,21 @@
+@model (PlanCard Plan, bool Onboarding)
+@{
+    var plan = Model.Plan;
+    var onboarding = Model.Onboarding ? "1" : null;
+}
+@if (!plan.Free)
+{
+    <form class="plan-action" asp-controller="Payment" asp-action="Index" method="get">
+        <input type="hidden" name="plan" value="@plan.Key">
+        @if (onboarding is not null) { <input type="hidden" name="onboarding" value="1"> }
+        <button class="plan-button" type="submit" data-select-plan="@plan.Key" disabled="@plan.Disabled">@plan.Button</button>
+    </form>
+}
+else if (plan.Current)
+{
+    <form class="plan-action" asp-controller="Dashboard" asp-action="Index" method="get"><button class="plan-button" type="submit" data-select-plan="free">@plan.Button</button></form>
+}
+else
+{
+    <form class="plan-action" asp-action="Free" asp-route-onboarding="@onboarding" method="post"><button class="plan-button" type="submit" data-select-plan="free" disabled="@plan.Disabled">@plan.Button</button></form>
+}

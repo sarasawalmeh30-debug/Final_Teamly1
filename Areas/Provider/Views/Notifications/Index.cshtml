@@ -1,3 +1,4 @@
+@model NoticesPageViewModel
 @{
     Layout = null;
 }
@@ -12,9 +13,10 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
-    <link rel="stylesheet" href="notifications.css?v=table-1">
-    <script src="provider_sidebar.js?v=counts-1" defer></script>
-    <script src="notifications.js?v=table-1" defer></script>
+    <link rel="stylesheet" href="/Provider/notifications.css" asp-append-version="true">
+    <script src="/Provider/provider_sidebar.js" defer asp-append-version="true"></script>
+    <script src="/js/client-pages.js" defer asp-append-version="true"></script>
+    <script src="/Provider/notifications.js" defer asp-append-version="true"></script>
 <script src="/js/teamly-client.js"></script><link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
 </head>
 <body>
@@ -33,19 +35,64 @@
 
                 <div class="notifications-layout">
                     <div class="notifications-main-column">
-                        <section class="recent-section" aria-labelledby="recent-heading">
+                        <section class="recent-section" id="notices" aria-labelledby="recent-heading" data-version="@Model.Page-@Model.Total-@Model.Unread-@Model.Rows.FirstOrDefault()?.Id">
                             <div class="section-heading recent-heading">
                                 <div>
                                     <h2 id="recent-heading">Recent activity</h2>
-                                    <p class="notification-summary" id="notification-summary">Loading notifications…</p>
+                                    <p class="notification-summary" id="notification-summary">@Model.Total @(Model.Total == 1 ? "update" : "updates") · @Model.Unread unread</p>
                                 </div>
-                                <button class="mark-all-button" id="mark-all-read" type="button" disabled>
-                                    <i class="fa fa-check" aria-hidden="true"></i> Mark all as read
-                                </button>
+                                <form asp-action="ReadAll" asp-route-page="@Model.Page" method="post">
+                                    <button class="mark-all-button" id="mark-all-read" type="submit" disabled="@(Model.Unread == 0)">
+                                        <i class="fa fa-check" aria-hidden="true"></i> Mark all as read
+                                    </button>
+                                </form>
                             </div>
-                            <div class="recent-list" id="recent-list" aria-live="polite" aria-busy="true"></div>
-                            <p class="empty-recent" id="empty-recent" hidden>No recent activity is available.</p>
+                            <div class="recent-list" id="recent-list">
+                                @if (Model.Rows.Count > 0)
+                                {
+                                <table class="notice-table" aria-labelledby="recent-heading">
+                                    <thead><tr><th>Notification</th><th>Date · Amman</th><th>Status</th><th>Actions</th></tr></thead>
+                                    <tbody>
+                                    @foreach (var item in Model.Rows)
+                                    {
+                                        <tr class="@(item.Read ? "" : "unread")">
+                                            <td><div class="notice-copy"><i class="fa @item.Icon" aria-hidden="true"></i><strong dir="auto">@item.Title</strong><span dir="auto">@item.Body</span><time class="notice-time">@Show.Stamp(item.CreatedAt)</time></div></td>
+                                            <td><time class="notice-time">@Show.Stamp(item.CreatedAt)</time></td>
+                                            <td><span class="notice-status @(item.Read ? "read" : "")">@(item.Read ? "Read" : "Unread")</span></td>
+                                            <td><button type="button" class="notice-open" data-open-dialog="notice-@item.Id" aria-haspopup="dialog" aria-label="Details · @item.Title">Details →</button></td>
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                                }
+                            </div>
+                            @if (Model.Pages > 1)
+                            {
+                                var first = Math.Max(1, Math.Min(Model.Page - 2, Model.Pages - 4));
+                                <form class="notice-pages" asp-action="Index" method="get" role="navigation" aria-label="Notification pages">
+                                    <button name="page" value="@(Model.Page - 1)" disabled="@(Model.Page == 1)">Previous</button>
+                                    @for (var number = first; number <= Math.Min(Model.Pages, first + 4); number++)
+                                    {
+                                        <button name="page" value="@number" aria-current="@(number == Model.Page ? "page" : null)">@number</button>
+                                    }
+                                    <button name="page" value="@(Model.Page + 1)" disabled="@(Model.Page == Model.Pages)">Next</button>
+                                </form>
+                            }
+                            <p class="empty-recent" id="empty-recent" hidden="@(Model.Rows.Count > 0)">No recent activity is available.</p>
                             <p class="notifications-error" id="notifications-error" role="alert" hidden></p>
+                            @foreach (var item in Model.Rows)
+                            {
+                                <dialog class="notice-dialog" id="notice-@item.Id" aria-labelledby="notice-heading-@item.Id">
+                                    <header><strong id="notice-heading-@item.Id">Notification details</strong><button type="button" aria-label="Close" autofocus data-close-dialog>×</button></header>
+                                    <section><div class="notice-meta"><span class="notice-status @(item.Read ? "read" : "")">@(item.Read ? "Read" : "Unread")</span><time class="notice-time">@Show.Stamp(item.CreatedAt)</time>Amman</div>
+                                        <h3 dir="auto">@item.Title</h3><p dir="auto">@item.Body</p></section>
+                                    <footer><a href="@item.Action.Url">@item.Action.Label →</a></footer>
+                                    @if (!item.Read)
+                                    {
+                                        <form asp-action="Read" asp-route-id="@item.Id" method="post" data-read hidden></form>
+                                    }
+                                </dialog>
+                            }
                         </section>
                     </div>
 

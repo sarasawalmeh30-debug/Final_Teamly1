@@ -27,7 +27,7 @@ public class BookingsController(TeamlyDbContext db) : Controller
         ViewData["ClaimsTable"]=Actor=="Admin" && claims;
         q=q.Include(r=>r.Project.Client);
         if(claims) q=q.Where(r=>r.Booking!=null && r.Booking.Inspection!=null);
-        ViewBag.Offers=Actor=="Provider"?await db.Offers.Where(o=>o.Provider.UserId==Uid && o.State=="Approved" && o.ServiceCategory.IsActive).ToListAsync():new List<ServiceOffer>();
+        ViewBag.Offers=Actor=="Provider"?(await db.Offers.Where(o=>o.Provider.UserId==Uid && o.State=="Approved" && o.ServiceCategory.IsActive).ToListAsync()).Where(o=>!o.Terms.PerItem || o.Terms.Price>0).ToList():new List<ServiceOffer>();
         return View(await q.AsNoTracking().AsSplitQuery().Include(r=>r.Booking).ThenInclude(b=>b!.Agreements).Include(r=>r.Project.Payments.Where(p=>p.BookingId==null))
             .Include(r=>r.Provider).OrderByDescending(r=>r.Id).ToListAsync());
     }
@@ -41,7 +41,7 @@ public class BookingsController(TeamlyDbContext db) : Controller
         var r=await Requests.Include(x=>x.Project).Include(x=>x.Provider).SingleOrDefaultAsync(x=>x.Id==id && x.Booking==null &&
             x.Project.Status!=ProjectStatus.Completed && !x.Project.Payments.Any(p=>p.BookingId==null && (p.Status=="Paid" || p.Status=="SimulatedCompleted")));
         var o=await db.Offers.Include(o=>o.ServiceCategory).SingleOrDefaultAsync(o=>o.ProviderId==provider.Id && o.Id==offerId && o.ServiceCategory.IsActive && o.State=="Approved");
-        if(r==null || o==null || r.ScheduledFor==null) return Conflict();
+        if(r==null || o==null || r.ScheduledFor==null || o.Terms.PerItem && o.Terms.Price<=0) return Conflict();
         var start=r.ScheduledFor.Value;
         r.Booking=new Booking { Snapshot=o.Content,OfferId=o.Id,Starts=start,Ends=start.AddHours(r.ScheduledDurationHours),
             Mode=o.Terms.Override??o.ServiceCategory.FulfillmentType,Location=r.Project.Location };
@@ -69,8 +69,13 @@ public class BookingsController(TeamlyDbContext db) : Controller
             .Include(b=>b.Agreements).Include(b=>b.Events).Include(b=>b.Payments).SingleOrDefaultAsync(b=>b.Id==id);
         if(b==null) return NotFound();
         ViewBag.Actor=Actor;
+        // Each party sees its own conversation with TEAMLY. Only admins see both.
+        var actor=Actor;
+        ViewBag.Messages=await db.IssueMessages.AsNoTracking().Include(m=>m.IssueReport).Where(m=>m.IssueReport.Agreement.BookingId==id
+            && (actor=="Admin" || m.Audience=="Both" || m.Audience==actor || m.Sender==actor)).OrderBy(m=>m.Id).ToListAsync();
         ViewBag.Photos=(await db.Proofs.Where(p=>p.BookingEvent.BookingId==id).Select(p=>new {p.BookingEventId,p.Id}).ToListAsync())
             .ToLookup(p=>p.BookingEventId,p=>p.Id);
+        ViewBag.StylePhotos=await db.RequestPhotos.Where(p=>p.BookingId==id).OrderBy(p=>p.Id).Select(p=>p.Id).ToListAsync();
         if(agreement==null) return View(b);
         var a=b.Agreements.SingleOrDefault(a=>a.Id==agreement);
         if(a==null) return NotFound();
@@ -78,9 +83,50 @@ public class BookingsController(TeamlyDbContext db) : Controller
         return View("Contract",a);
     }
 
+    /// <summary>One printable record of a compensation claim: agreements, signatures, photos, decisions and payments.</summary>
+    public async Task<IActionResult> CaseFile(int id)
+    {
+        var b=await Visible.AsNoTracking().AsSplitQuery().Include(b=>b.Request.Project.Client).Include(b=>b.Request.Provider)
+            .Include(b=>b.Agreements).Include(b=>b.Events).Include(b=>b.Payments).SingleOrDefaultAsync(b=>b.Id==id && b.Inspection!=null);
+        if(b==null) return NotFound();
+        ViewBag.Photos=(await db.Proofs.Where(p=>p.BookingEvent.BookingId==id).Select(p=>new {p.BookingEventId,p.Id}).ToListAsync())
+            .ToLookup(p=>p.BookingEventId,p=>p.Id);
+        return View(b);
+    }
+
+    /// <summary>Answers a TEAMLY message about a reported agreement. Only admins can read the answer.</summary>
+    [HttpPost,ValidateAntiForgeryToken,Authorize(Roles="Client,IndividualProvider,CompanyProvider")]
+    public async Task<IActionResult> ReplyReport(int id,int reportId,string? body)
+    {
+        var actor=Actor;
+        var report=await db.IssueReports.Include(r=>r.Agreement).SingleOrDefaultAsync(r=>r.Id==reportId && r.Agreement.BookingId==id
+            && Visible.Any(b=>b.Id==id) && r.Messages.Any(m=>m.Audience=="Both" || m.Audience==actor));
+        if(report==null) return NotFound();
+        body=body?.Trim();
+        if(string.IsNullOrEmpty(body) || body.Length>1000) TempData["Error"]="Write a message of up to 1000 characters.";
+        else if(report.Status=="Resolved") TempData["Error"]="This report is already resolved.";
+        else
+        {
+            db.IssueMessages.Add(new IssueMessage { IssueReportId=report.Id, SenderUserId=Uid, Sender=actor, Audience="Admin", Body=body });
+            await WorkflowNotices.Admins(db,$"{actor} replied to a report · #{id}",body,$"/Admin/Important/Index?open={report.AgreementId}");
+            await db.SaveChangesAsync();
+        }
+        return RedirectToAction("Details",new {id});
+    }
+
     public async Task<IActionResult> Proof(int id)
     {
         var data=await db.Proofs.Where(p=>p.Id==id && Visible.Select(b=>b.Id).Contains(p.BookingEvent.BookingId))
+            .Select(p=>p.Image).SingleOrDefaultAsync();
+        return data==null?NotFound():File(data,"image/jpeg");
+    }
+
+    /// <summary>A picture the client sent with the request. The provider needs it before accepting, so pending requests count too.</summary>
+    public async Task<IActionResult> Style(int id)
+    {
+        var actor=Actor;
+        var data=await db.RequestPhotos.Where(p=>p.Id==id && (actor=="Admin" && p.BookingId!=null
+            || actor=="Client" && p.Booking!.Request.Project.ClientUserId==Uid || actor=="Provider" && p.Booking!.Request.Provider.UserId==Uid))
             .Select(p=>p.Image).SingleOrDefaultAsync();
         return data==null?NotFound():File(data,"image/jpeg");
     }

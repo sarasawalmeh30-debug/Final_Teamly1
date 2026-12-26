@@ -159,6 +159,34 @@
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
 }
 
+/* Every service card is framed with the print and hibiscus of the section above. */
+#carousel .carousel-card {
+    padding: 17px;
+    overflow: visible;
+    border-color: rgba(214, 190, 132, .7);
+    background: #10291d url("./card-print.webp") center / 150px auto;
+    backdrop-filter: none;
+}
+#carousel .card-content {
+    overflow: hidden;
+    border-radius: 13px;
+    box-shadow: 0 0 0 2px #cdb67c, 0 0 0 5px rgba(9, 28, 19, .72);
+}
+#carousel .carousel-card::before,
+#carousel .carousel-card::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    width: 52%;
+    aspect-ratio: 322 / 197;
+    background: url("./card-bloom.webp") center / contain no-repeat;
+    pointer-events: none;
+}
+#carousel .carousel-card::before { top: -24px; right: -34px; transform: scaleX(-1) rotate(-14deg); }
+#carousel .carousel-card::after { bottom: 8px; left: -52px; width: 40%; transform: rotate(-84deg); }
+/* The flowers may pass the bottom edge, but never widen the page. */
+.carousel-container:has(#carousel) { overflow: visible; overflow-x: clip; }
+
 /* أزرار التنقل */
 .carousel-btn {
     position: absolute;

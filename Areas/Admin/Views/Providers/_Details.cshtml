@@ -1,0 +1,117 @@
+@model ProviderDetailsViewModel
+@{
+    var provider = Model.Provider;
+    var paid = Show.Number(AdminRecords.Paid(Model.Payments));
+}
+<div class="provider-detail-content" data-title="@provider.Name">
+    <div class="provider-detail-top">
+        <div class="provider-metric"><span>Projects</span><strong>@Model.Projects.Count</strong></div>
+        <div class="provider-metric"><span>Requests</span><strong>@Model.Requests.Count</strong></div>
+        <div class="provider-metric"><span>Successful payments</span><strong>@paid JOD</strong></div>
+        <div class="provider-metric"><span>Transactions</span><strong>@Model.Payments.Count</strong></div>
+    </div>
+    <section class="provider-section"><h3>Provider profile</h3><dl class="provider-facts">
+        <div><dt>Account ID</dt><dd>@provider.Id</dd></div>
+        <div><dt>Name</dt><dd>@provider.Name</dd></div>
+        <div><dt>Account type</dt><dd>@Show.Label(provider.Type)</dd></div>
+        <div><dt>Email</dt><dd>@Show.Or(provider.Email, "Not stored in current record")</dd></div>
+        <div><dt>Phone</dt><dd>@Show.Or(provider.Phone)</dd></div>
+        <div><dt>Status</dt><dd><span class="state-pill" data-state="@provider.Status">@provider.Status</span></dd></div>
+        <div><dt>Registered</dt><dd>@Show.Stamp(provider.Created)</dd></div>
+        <div><dt>Starting price</dt><dd>@(provider.StartingPrice is decimal price ? $"{Show.Number(price)} JOD" : "Not stored in current record")</dd></div>
+        <div><dt>Location</dt><dd>@Show.Or(provider.Location)</dd></div>
+        <div><dt>Description</dt><dd>@Show.Or(Model.Description)</dd></div>
+    </dl></section>
+    <section class="provider-section"><h3>Services offered</h3><div class="provider-detail-services">
+        @foreach (var service in provider.Services)
+        {
+            <span class="provider-service-chip">@service</span>
+        }
+        @if (provider.Services.Length == 0)
+        {
+            <p class="provider-note">No service details stored.</p>
+        }
+    </div></section>
+    @if (provider.Type == "company")
+    {
+        <section class="provider-section"><h3>Company employees</h3>
+        @if (Model.Employees.Count == 0)
+        {
+            <p class="provider-note">No employees have been added to this company's internal roster.</p>
+        }
+        else
+        {
+            <ul class="admin-company-staff">
+            @foreach (var person in Model.Employees)
+            {
+                <li><div class="admin-company-employee"><strong>@Show.Or(person.Name, "Name not provided")</strong><span>@Show.Or(person.Position, "Team member") · @(person.IsActive ? "Active" : "Inactive") · @Show.Or(person.Email, "Email not provided")</span>
+                @if (person.Work.Count == 0)
+                {
+                    <span class="admin-employee-no-work">No assigned project work recorded.</span>
+                }
+                else
+                {
+                    <ul class="admin-employee-work">
+                    @foreach (var work in person.Work)
+                    {
+                        <li><strong>@work.Project</strong><span>@work.Client · @work.Service · Assignment: @work.Status · Request: @work.RequestStatus · @(work.EmailSent ? "Invitation sent" : "Invitation not sent") · @Show.Date(work.Date)</span></li>
+                    }
+                    </ul>
+                }
+                </div></li>
+            }
+            </ul>
+        }
+        </section>
+    }
+    <section class="provider-section"><h3>Projects and clients</h3>
+        <div class="provider-detail-table-wrap"><table class="provider-detail-table"><thead><tr><th>Project</th><th>Client</th><th>Services</th><th>Date</th><th>Status</th><th>Budget</th></tr></thead><tbody>
+            @foreach (var x in Model.Projects)
+            {
+                <tr><td>@x.Name</td><td>@x.Client</td><td>@string.Join(", ", x.Services)</td><td>@Show.Date(x.Created)</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@(x.Budget > 0 ? Show.Number(x.Budget) + " JOD" : "Not set")</td></tr>
+            }
+            @if (Model.Projects.Count == 0)
+            {
+                <tr><td colspan="6">No project records for this provider.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <section class="provider-section"><h3>Service requests</h3>
+        <div class="provider-detail-table-wrap"><table class="provider-detail-table"><thead><tr><th>Request</th><th>Project</th><th>Client</th><th>Service</th><th>Status</th><th>Date</th></tr></thead><tbody>
+            @foreach (var x in Model.Requests)
+            {
+                <tr><td>@x.Id</td><td>@x.Project</td><td>@x.Client</td><td>@x.Service</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@Show.Stamp(x.Created)</td></tr>
+            }
+            @if (Model.Requests.Count == 0)
+            {
+                <tr><td colspan="6">No service requests for this provider.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <section class="provider-section"><h3>Payments</h3><p class="provider-note">@($"Successful transactions total {paid} JOD. Other statuses remain listed in the table.")</p>
+        <div class="provider-detail-table-wrap"><table class="provider-detail-table"><thead><tr><th>Transaction</th><th>Project</th><th>Payer</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>
+            @foreach (var x in Model.Payments)
+            {
+                <tr><td>@x.Id</td><td>@x.Project</td><td>@x.Payer</td><td>@Show.Number(x.Amount) JOD</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@Show.Stamp(x.Created)</td></tr>
+            }
+            @if (Model.Payments.Count == 0)
+            {
+                <tr><td colspan="6">No transactions linked to this provider's projects.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <section class="provider-section"><h3>Subscriptions</h3>
+        <div class="provider-detail-table-wrap"><table class="provider-detail-table"><thead><tr><th>Plan</th><th>Price</th><th>Status</th><th>Started</th><th>Renews</th></tr></thead><tbody>
+            @foreach (var x in Model.Subscriptions)
+            {
+                <tr><td>@x.Plan</td><td>@Show.Number(x.Price) @x.Currency</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@Show.Date(x.Created)</td><td>@Show.Date(x.Renewal)</td></tr>
+            }
+            @if (Model.Subscriptions.Count == 0)
+            {
+                <tr><td colspan="5">No subscription record for this provider.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <section class="provider-section"><h3>Feedback and meetings</h3><p class="provider-note">Feedback and Zoom meeting records are not included in the current project data.</p></section>
+    <div class="provider-detail-actions"><button type="button" class="provider-action" data-modal-close>Close</button><button type="button" class="provider-action primary" data-modal-url="@Url.Action("Edit", new { id = provider.Id })">Edit provider</button></div>
+</div>

@@ -66,17 +66,28 @@
         <p class="jobs-empty" hidden="@(Model.Count>0)">@(Model.Count==0?"No bookings yet.":"No matching bookings.")</p>
     </section>
     @foreach(var r in Model.Where(r=>r.Booking==null)){
-        <dialog class="request-preview" id="request-@r.Id" aria-labelledby="request-heading-@r.Id">
-            <form method="dialog"><button aria-label="Close">×</button></form>
-            <h2 id="request-heading-@r.Id"><bdi>@r.Project.Name</bdi> · #@r.ProjectId</h2>
-            <p><bdi>@r.Project.Client.DisplayName</bdi> · @r.Provider.ServiceCategory</p>
-            <p>@(r.ScheduledFor?.AddHours(3).ToString("dd MMM yyyy · h:mm tt",culture)??"Not scheduled")</p>
+        var state=r.Project.Status==ProjectStatus.InProgress ? "In progress" : r.Project.Status.ToString();
+        <dialog class="request-preview summary-popup" id="request-@r.Id" aria-labelledby="request-heading-@r.Id">
+            <header><div><small>Project #@r.ProjectId</small><h2 id="request-heading-@r.Id"><bdi>@r.Project.Name</bdi></h2></div>
+                <form method="dialog"><button aria-label="Close">×</button></form></header>
+            <div class="summary-body">
+            <section>
+                <div class="summary-heading"><h3>Request details</h3><span class="state-pill" data-state="@state">@state</span></div>
+                <dl>
+                    <div><dt>Client</dt><dd><bdi>@r.Project.Client.DisplayName</bdi></dd></div>
+                    <div><dt>Service</dt><dd>@r.Provider.ServiceCategory</dd></div>
+                    <div><dt>Start · Amman</dt><dd>@(r.ScheduledFor?.AddHours(3).ToString("dd MMM yyyy · h:mm tt",culture)??"Not scheduled")</dd></div>
+                    <div><dt>Packages</dt><dd>@r.PackageCount</dd></div>
+                </dl>
+            </section>
+            @if(!string.IsNullOrWhiteSpace(r.Message)){
+                <section><h3>Client message</h3><p dir="auto" data-user-content>@r.Message</p></section>
+            }
         @if(r.Project.Status==ProjectStatus.Completed || r.Project.Payments.Any(p=>p.BookingId==null && (p.Status=="Paid" || p.Status=="SimulatedCompleted")))
-        { <p>Legacy project · @r.Project.Status</p> }
+        { <p class="summary-note"><i class="fa fa-info-circle" aria-hidden="true"></i><span>This is an earlier project without a booking agreement.</span></p> }
         else if(actor=="Provider" && offers.Count>0 && r.ScheduledFor!=null)
         {
-            <form asp-action="AttachOffer" asp-route-id="@r.Id" method="post">
-                <p>@r.Message · Quantity @r.PackageCount</p>
+            <form class="summary-form" asp-action="AttachOffer" asp-route-id="@r.Id" method="post">
                 <label>Approved terms for this request<select required name="offerId"><option value="">Select a service</option>
                 @foreach(var o in offers){<option value="@o.Id">@o.Terms.Service · @o.Terms.Price JOD</option>}
                 </select></label><button>Prepare agreement</button>
@@ -84,10 +95,10 @@
         }
         else
         {
-            <p>Waiting for approved provider terms and a scheduled date.</p>
-            @if(actor=="Provider"){<a href="/Provider/Terms/Index">Submit terms →</a>}
+            <p class="summary-note"><i class="fa fa-info-circle" aria-hidden="true"></i><span>Waiting for approved provider terms and a scheduled date.</span></p>
+            @if(actor=="Provider"){<a class="summary-link" href="/Provider/Terms/Index">Submit terms →</a>}
         }
-
+            </div>
         </dialog>
     }
     <script src="/Provider/service-list.js" asp-append-version="true" defer></script>

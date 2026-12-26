@@ -17,6 +17,8 @@ button.teamly-language:focus-visible {outline:3px solid #639963;outline-offset:3
     .nav-actions .teamly-language::after {
         content:""; width:1px; height:20px; background:#30563740; margin-inline-start:10px;
     }
+    /* The button itself always reads left to right, so in Arabic the line moves to the side of the other buttons. */
+    html[dir=rtl] .nav-actions .teamly-language::after {order:-1; margin-inline:0 10px}
 }
 @media(max-width:880px) {
     .nav-container .nav-actions:has(.teamly-language) {display:flex;margin-inline-start:auto}

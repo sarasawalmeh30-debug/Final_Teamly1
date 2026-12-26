@@ -1,9 +1,10 @@
 .gift-scene {
   position: relative;
   isolation: isolate;
+  --box: min(100%, 440px, 50vh);
   width: min(100%, 470px);
-  height: 340px;
-  margin: 26px auto 10px;
+  height: clamp(300px, 47vh, 410px);
+  margin: 14px auto 10px;
 }
 
 .gift-scene-glow {
@@ -43,7 +44,7 @@
   width: 370px;
   height: 45px;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(5,16,22,.5), rgba(6,18,23,.18) 52%, transparent 74%);
+  background: radial-gradient(ellipse, rgba(12,40,27,.2), rgba(12,40,27,.08) 52%, transparent 74%);
   filter: blur(8px);
   transform: translateX(-50%);
 }
@@ -52,27 +53,45 @@
   position: absolute;
   z-index: 3;
   left: 50%;
-  bottom: 28px;
-  width: 320px;
-  height: 260px;
+  bottom: 0;
+  width: var(--box);
+  aspect-ratio: 897 / 812;
   transform: translateX(-50%);
   cursor: pointer;
   animation: gift-float 5s ease-in-out infinite;
-  filter: drop-shadow(0 22px 22px rgba(19,47,34,.25));
 }
 
+.gift-ground {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--box);
+  height: auto;
+  transform: translateX(-50%);
+}
+
+/* The box is a set of matching pictures: open box, closed box, light, and the lid with its bow. */
 .gift-box-art {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 88%;
+}
+
+.gift-box-art > :is(img, svg) {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  max-width: none;
   overflow: visible;
-  transform-origin: 50% 92%;
 }
 
 .gift-lid {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  transition: transform 1s cubic-bezier(.2,1.2,.35,1);
+  z-index: 2;
+  transform-origin: 50% 40%;
 }
 
 .gift-inner-glow,
@@ -81,14 +100,16 @@
   transition: opacity .6s ease;
 }
 
-.gift-cast { transition: opacity .5s ease; }
+.gift-closed { transition: opacity .1s ease; }
 
 .gift-scene[data-triggered="true"] .gift-box-art {
   animation: gift-pop .85s cubic-bezier(.2,.9,.3,1) 1;
 }
 
 .gift-scene[data-triggered="true"] .gift-lid {
-  transform: translate(-8px,-46px) rotate(-9deg);
+  z-index: -1;
+  transform: translate(var(--lid-x, -23%), 9%) rotate(-24deg);
+  animation: gift-lid 1.15s ease-out 1;
 }
 
 .gift-scene[data-triggered="true"] .gift-inner-glow { opacity: 1; }
@@ -98,7 +119,7 @@
   animation: gift-beam 3.4s ease-in-out infinite;
 }
 
-.gift-scene[data-triggered="true"] .gift-cast { opacity: 0; }
+.gift-scene[data-triggered="true"] .gift-closed { opacity: 0; }
 
 .gift-scene[data-triggered="true"] .gift-scene-glow {
   opacity: 1;
@@ -118,8 +139,8 @@
 .gift-shock {
   position: absolute;
   z-index: 4;
-  left: calc(50% + 4px);
-  bottom: 149px;
+  left: 50%;
+  bottom: 58%;
   width: 40px;
   height: 40px;
   margin-left: -20px;
@@ -159,7 +180,16 @@
 
 @keyframes gift-float {
   0%,100% { transform: translateX(-50%) translateY(0); }
-  50% { transform: translateX(-50%) translateY(-5px); }
+  50% { transform: translateX(-50%) translateY(-3px); }
+}
+
+/* The lid goes up in front of the box, then comes to rest behind it. */
+@keyframes gift-lid {
+  0% { z-index: 2; transform: none; animation-timing-function: cubic-bezier(.2,.8,.4,1); }
+  44% { z-index: 2; transform: translate(-7%,-31%) rotate(-10deg); animation-timing-function: cubic-bezier(.5,0,.4,1); }
+  45% { z-index: -1; }
+  86% { transform: translate(var(--lid-x, -23%), 11%) rotate(-25.5deg); }
+  100% { z-index: -1; transform: translate(var(--lid-x, -23%), 9%) rotate(-24deg); }
 }
 
 @keyframes gift-pop {
@@ -190,7 +220,7 @@
 }
 
 @media (max-width: 650px) {
-  .gift-scene { height: 310px; margin: 18px auto 8px; }
+  .gift-scene { --box: min(92%, 330px); --lid-x: -15%; height: 310px; margin: 10px auto 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -199,6 +229,6 @@
   .gift-scene .gift-beam,
   .gift-scene .gift-shock,
   .gift-magic-light { animation: none !important; }
-  .gift-lid { transition: none; }
+  .gift-scene .gift-lid { animation: none; }
   .gift-particles { display: none; }
 }

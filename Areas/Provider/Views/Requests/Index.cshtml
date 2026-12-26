@@ -1,5 +1,13 @@
+@model RequestsPageViewModel
 @{
     Layout = null;
+    var plan = Model.Plan;
+    var answer = TempData["Answer"] as string;
+    (string Key, string Icon, string Label, string Title)[] tabs =
+    [
+        ("new", "fa-inbox", "New Requests", "New Project Requests"), ("previous", "fa-history", "Previous Requests", "Previous Requests"),
+        ("expired", "fa-clock-o", "Expired Requests", "Expired Requests")
+    ];
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -12,9 +20,10 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
-    <link rel="stylesheet" href="requests.css?v=reject-1">
-    <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script>
-    <script src="requests.js?v=reject-1" defer></script>
+    <link rel="stylesheet" href="/Provider/requests.css" asp-append-version="true">
+    <script src="/Provider/provider_sidebar.js" defer asp-append-version="true"></script>
+    <script src="/js/client-pages.js" defer asp-append-version="true"></script>
+    <script src="/Provider/requests.js" defer asp-append-version="true"></script>
 <script src="/js/teamly-client.js"></script><link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
 </head>
 
@@ -29,34 +38,51 @@
                     <span class="eyebrow">PROVIDER WORKSPACE</span>
                     <h1>Project Requests</h1>
                     <p>Manage your project requests.</p>
-                    <a class="company-team-shortcut" id="company-team-shortcut" href="/Company/Team/Index" hidden><i class="fa fa-users" aria-hidden="true"></i> Manage company team</a>
+                    <a class="company-team-shortcut @(Model.Company ? "is-company" : "")" id="company-team-shortcut" href="/Company/Team/Index" hidden="@(!Model.Company)"><i class="fa fa-users" aria-hidden="true"></i> Manage company team</a>
                 </div>
             </section>
 
-            <p class="free-request-alert" id="plan-usage" hidden><span id="plan-usage-text"></span> <a href="/Provider/Subscription/Index">View plans</a></p>
+            <p class="free-request-alert @(plan.Full ? "is-full" : "")" id="plan-usage" hidden="@(plan.Limit is null)"><span id="plan-usage-text">@(plan.Full ? "You reached your plan limit for this month." : $"{plan.Used} of {plan.Limit} accepted requests used this month")</span> <a href="/Provider/Subscription/Index">View plans</a></p>
 
             <nav class="request-tabs" role="tablist" aria-label="Project requests">
-                <button class="request-tab is-active" id="tab-new" type="button" role="tab" aria-selected="true" aria-controls="requests-panel" data-tab="new">
-                    <i class="fa fa-inbox" aria-hidden="true"></i> New Requests <span class="tab-count" id="new-count">0</span>
-                </button>
-                <button class="request-tab" id="tab-previous" type="button" role="tab" aria-selected="false" aria-controls="requests-panel" data-tab="previous">
-                    <i class="fa fa-history" aria-hidden="true"></i> Previous Requests <span class="tab-count" id="previous-count">0</span>
-                </button>
-                <button class="request-tab" id="tab-expired" type="button" role="tab" aria-selected="false" aria-controls="requests-panel" data-tab="expired">
-                    <i class="fa fa-clock-o" aria-hidden="true"></i> Expired Requests <span class="tab-count" id="expired-count">0</span>
-                </button>
+                @foreach (var tab in tabs)
+                {
+                    var active = tab.Key == Model.Tab;
+                    <button class="request-tab @(active ? "is-active" : "")" id="tab-@tab.Key" type="button" role="tab" aria-selected="@(active ? "true" : "false")" aria-controls="requests-panel" data-tab="@tab.Key" data-title="@tab.Title">
+                        <i class="fa @tab.Icon" aria-hidden="true"></i> @tab.Label <span class="tab-count" id="@tab.Key-count">@Model.Rows.Count(x => x.Tab == tab.Key)</span>
+                    </button>
+                }
             </nav>
-            <p class="action-announcement" id="action-announcement" role="status" aria-live="polite" hidden></p>
+            <p class="action-announcement" id="action-announcement" role="status" aria-live="polite" hidden="@(answer is null)">@answer</p>
 
-            <section class="requests-layout" id="requests-panel" role="tabpanel" aria-labelledby="tab-new">
+            <section class="requests-layout" id="requests-panel" role="tabpanel" aria-labelledby="tab-@Model.Tab">
                 <div class="request-list-column">
                     <div class="section-heading">
                         <div>
-                            <h2 id="list-title">New Project Requests</h2>
+                            <h2 id="list-title">@tabs.Single(x => x.Key == Model.Tab).Title</h2>
                         </div>
+                        <input type="search" class="inbox-search" id="inbox-search" placeholder="Search requests" aria-label="Search requests">
                     </div>
-                    <div class="request-list" id="request-list" aria-live="polite"></div>
-                    <div class="empty-state" id="empty-state" hidden>
+                    <div class="request-list" id="request-list" aria-live="polite">
+                        <table aria-labelledby="list-title" hidden="@(Model.Rows.All(x => x.Tab != Model.Tab))">
+                            <thead><tr><th>Project</th><th>Client</th><th>Service</th><th>Date · Amman</th><th>Project budget</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody>
+                            @foreach (var row in Model.Rows)
+                            {
+                                <tr data-tab="@row.Tab" data-search="@($"{row.Id} {row.Project} {row.Client} {row.Service} {row.Location} {row.Status}".ToLowerInvariant())" hidden="@(row.Tab != Model.Tab)">
+                                    <td><strong dir="auto">@row.Project</strong><small>Request #@row.Id</small></td>
+                                    <td dir="auto">@row.Client</td>
+                                    <td dir="auto">@row.Service</td>
+                                    <td>@row.Date<small>@row.Time</small></td>
+                                    <td>@row.Money</td>
+                                    <td><span class="status-badge @row.Badge">@row.Label</span></td>
+                                    <td><button type="button" class="inbox-open" data-open-dialog="request-@row.Id" aria-haspopup="dialog" aria-label="Details for request #@row.Id">Details <span aria-hidden="true">→</span></button></td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="empty-state" hidden="@(Model.Rows.Any(x => x.Tab == Model.Tab))">
                         <span class="empty-icon"><i class="fa fa-folder-open-o" aria-hidden="true"></i></span>
                         <h3>No requests here yet</h3>
                         <p>When a request appears in this category, it will show up here.</p>
@@ -95,6 +121,10 @@
             </section>
         </main>
 
+        @foreach (var row in Model.Rows)
+        {
+            <partial name="_Request" model="new RequestDialog(row, Model)" />
+        }
         <footer class="page-footer">© TEAMLY · Provider workspace preview</footer>
     </div>
         </div>

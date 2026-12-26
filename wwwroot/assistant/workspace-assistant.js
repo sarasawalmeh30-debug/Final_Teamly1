@@ -264,11 +264,11 @@
             appendMixedText(target, text.slice(last));
         };
         const persistHistory = async () => {
-            try { await window.TEAMLY.request("/api/workspace-assistant/session", { method: "PUT", body: { messages: history.slice(-100) } }); }
+            try { await window.TEAMLY.request("/WorkspaceAssistant/Save", { method: "POST", body: { messages: history.slice(-100) } }); }
             catch { status.textContent = "Could not save this chat. Please try again."; }
         };
         try {
-            const saved = await window.TEAMLY.request("/api/workspace-assistant/session");
+            const saved = await window.TEAMLY.request("/WorkspaceAssistant/Chat");
             mascotIntroShown = saved.mascotIntroShown !== false;
             if (Array.isArray(saved.messages) && saved.messages.length) {
                 messages.replaceChildren();
@@ -279,7 +279,7 @@
                     if (turn.role === "assistant") renderAnswer(restored, turn.content);
                     if (turn.figure) {
                         const arabic = /[\u0621-\u064a]/.test(turn.content);
-                        window.TEAMLY.request(`/api/workspace-assistant/figure/${encodeURIComponent(turn.figure)}?arabic=${arabic}`)
+                        window.TEAMLY.request(`/WorkspaceAssistant/Figure?name=${encodeURIComponent(turn.figure)}&arabic=${arabic}`)
                             .then(data => restored.append(window.TEAMLY_AI.figure(data, arabic))).catch(() => {});
                     }
                 }
@@ -355,7 +355,7 @@
             launcher.classList.remove("is-surprised");
             if (!root.isConnected || root.classList.contains("is-open")) return;
             try {
-                const result = await window.TEAMLY.request("/api/workspace-assistant/welcome", { method: "POST", body: {} });
+                const result = await window.TEAMLY.request("/WorkspaceAssistant/Welcome", { method: "POST" });
                 if (!result.show || !root.isConnected || root.classList.contains("is-open")) return;
             } catch { return; }
             welcome.hidden = false;
@@ -381,10 +381,10 @@
         let firstPoll = true, sessionKeepAlive = Date.now();
         const pollRequests = async () => {
             try {
-                const data = await window.TEAMLY.request(`/api/workspace-assistant/requests?sinceUtc=${encodeURIComponent(cursor)}`);
+                const data = await window.TEAMLY.request(`/WorkspaceAssistant/Requests?sinceUtc=${encodeURIComponent(cursor)}`);
                 cursor = new Date().toISOString();
                 if (Date.now() - sessionKeepAlive > 8 * 60 * 1000) {
-                    await window.TEAMLY.request("/api/workspace-assistant/session");
+                    await window.TEAMLY.request("/WorkspaceAssistant/Chat");
                     sessionKeepAlive = Date.now();
                 }
                 const requests = data.requests || [];
@@ -434,7 +434,7 @@
             thinking.lastChild.textContent = /[\u0621-\u064a]/.test(question) ? "بفكّر…" : "Thinking…";
             pendingMessage.append(thinking);
             try {
-                const result = await window.TEAMLY.request("/api/workspace-assistant/ask", { method: "POST", body: { question, history: history.slice(-61, -1).map(turn => ({ role: turn.role, content: turn.content.slice(0, 3000) })) } });
+                const result = await window.TEAMLY.request("/WorkspaceAssistant/Ask", { method: "POST", body: { question, history: history.slice(-61, -1).map(turn => ({ role: turn.role, content: turn.content.slice(0, 3000) })) } });
                 const arabic = /[\u0621-\u064a]/.test(result.answer);
                 history.push({ role: "assistant", content: result.answer.slice(0, 4000), figure: result.figure?.name });
                 renderAnswer(pendingMessage, result.answer);

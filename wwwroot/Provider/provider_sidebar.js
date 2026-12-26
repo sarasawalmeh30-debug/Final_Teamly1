@@ -143,26 +143,26 @@
             link.addEventListener("click", closeDrawer);
         });
 
-        window.TEAMLY.me().then(async user => {
-            const provider = await window.TEAMLY.request("/api/providers/me");
-            root.querySelectorAll('a[data-provider-nav]').forEach(link => { if (link.dataset.providerNav === 'company-team') link.hidden = provider.providerType !== 'Company'; });
-            const displayName = provider.displayBusinessName || user.displayName || "Provider";
-            root.querySelector("#providerSidebarName").textContent = displayName;
-            root.querySelector("#providerSidebarAvatar").textContent = displayName.charAt(0).toUpperCase();
-            root.querySelector(".provider-profile-copy small").textContent = provider.providerType === "Company" ? "Company account" : "Provider account";
+        const showUnread = unread => {
+            const badge = root.querySelector("#provider-notification-count");
+            if (!badge) return;
+            badge.textContent = unread > 99 ? "99+" : String(unread);
+            badge.hidden = unread === 0;
+            badge.setAttribute("aria-label", `${unread} unread notifications`);
+        };
+        window.TEAMLY.request("/Provider/Dashboard/Menu").then(({ name, company, unread }) => {
+            root.querySelectorAll('a[data-provider-nav="company-team"]').forEach(link => { link.hidden = !company; });
+            root.querySelector("#providerSidebarName").textContent = name;
+            root.querySelector("#providerSidebarAvatar").textContent = name.charAt(0).toUpperCase();
+            root.querySelector(".provider-profile-copy small").textContent = company ? "Company account" : "Provider account";
+            showUnread(unread);
         }).catch(() => { window.location.href = "/Client/Account/Login"; });
 
         const updateNotificationBadge = async () => {
             try {
-                const { unread } = await window.TEAMLY.request("/api/notifications?page=1");
-                const badge = root.querySelector("#provider-notification-count");
-                if (!badge) return;
-                badge.textContent = unread > 99 ? "99+" : String(unread);
-                badge.hidden = unread === 0;
-                badge.setAttribute("aria-label", `${unread} unread notifications`);
+                showUnread((await window.TEAMLY.request("/Provider/Dashboard/Menu")).unread);
             } catch { /* Keep navigation usable if notifications are unavailable. */ }
         };
-        updateNotificationBadge();
         window.addEventListener("teamly:notifications-changed", updateNotificationBadge);
         window.setInterval(updateNotificationBadge, 15000);
 

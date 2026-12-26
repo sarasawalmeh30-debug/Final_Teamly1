@@ -1,5 +1,7 @@
 @{
     Layout = null;
+    // Clients use the side menu. Visitors and other accounts get the website navbar and footer.
+    var visitor = !User.IsInRole("Client");
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -15,14 +17,24 @@
 
     <!-- AI Chat CSS -->
     <link rel="stylesheet" href="ai_chat.css">
-    <link rel="stylesheet" href="/ai_chat/planner.css?v=send1">
+    <link rel="stylesheet" href="/ai_chat/planner.css" asp-append-version="true">
+    @if (visitor)
+    {
+        <link rel="stylesheet" href="/navbar/nav.css" asp-append-version="true">
+        <link rel="stylesheet" href="/footer/footer.css" asp-append-version="true">
+    }
 <link rel="stylesheet" href="../sidebar_client/sidbar.css">
     <!-- Font Awesome 4.7 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <script src="/js/teamly-client.js"></script></head>
 
-<body>
+<body class="@(visitor ? "ai-visitor" : null)">
+
+    @if (visitor)
+    {
+        <div id="navbar-container"></div>
+    }
 
     <div class="ai-layout">
 
@@ -255,6 +267,12 @@
 
     </div>
 
+    @if (visitor)
+    {
+        <div id="footer-container"></div>
+        <script src="/navbar/nav.js" asp-append-version="true"></script>
+        <script src="/footer/footer.js" asp-append-version="true"></script>
+    }
     <script src="/assistant/ai-cards.js?v=1"></script>
     <script src="ai_chat.js?v=actions1"></script>
 

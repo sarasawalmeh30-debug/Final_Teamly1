@@ -1,5 +1,11 @@
+@model TeamPageViewModel
 @{
     Layout = null;
+    var errors = string.Join(" ", ViewData.ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage).Distinct());
+    // A refused task email explains itself inside its own popup.
+    var notice = Model.Task is null && errors.Length > 0 ? errors : TempData["TeamMessage"] as string;
+    var recipient = Model.Employees.FirstOrDefault(x => x.Id == Model.Task?.Id);
+    string At(DateTime? value) => value is { } at ? Show.Stamp(at) : "Not provided";
 }
 <!doctype html>
 <html lang="en">
@@ -8,39 +14,113 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f7faf6"><title>Company Team | TEAMLY</title>
     <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-3"><link rel="stylesheet" href="company-team.css?v=reply-cards-1">
-    <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script><script src="company-team.js?v=reply-cards-1" defer></script><script src="/js/teamly-client.js"></script>
+    <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-3"><link rel="stylesheet" href="/Provider/company-team.css" asp-append-version="true">
+    <script src="/Provider/provider_sidebar.js" defer asp-append-version="true"></script>
+    <script src="/js/client-pages.js" defer asp-append-version="true"></script>
+    <script src="/Provider/company-team.js" defer asp-append-version="true"></script><script src="/js/teamly-client.js"></script>
 <link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
 </head>
 <body><div class="provider-shell"><div class="provider-sidebar-container" id="provider-sidebar-container"></div><div class="provider-main">
-<main class="company-team-page">
-    <header class="team-header provider-banner" data-scene="team">
-    <base href="/Provider/"><span class="eyebrow">COMPANY WORKSPACE</span><h1>Company Team</h1><p>Add your employees, assign them to client requests, and wait for everyone's approval before confirming a booking.</p></header>
-    <div id="team-feedback" class="team-feedback" role="status" aria-live="polite" hidden></div>
+<main class="company-team-page" data-focus="@Model.Focus">
+    <header class="team-header provider-banner" data-scene="team"><span class="eyebrow">COMPANY WORKSPACE</span><h1>Company Team</h1><p>Add your employees, assign them to client requests, and wait for everyone's approval before confirming a booking.</p></header>
+    <div id="team-feedback" class="team-feedback @(Model.Task is null && errors.Length > 0 ? "is-error" : "")" role="status" aria-live="polite" hidden="@string.IsNullOrEmpty(notice)">@notice</div>
     <section class="team-panel" aria-labelledby="employees-title">
         <div class="panel-heading"><div><span class="panel-kicker">YOUR PEOPLE</span><h2 id="employees-title">Employees</h2><p>TEAMLY sends each task email on your behalf. Employee replies go to your company email.</p></div><span class="heading-icon"><i class="fa fa-users" aria-hidden="true"></i></span></div>
-        <form id="employee-form" class="employee-form">
-            <label>Employee name<input name="name" maxlength="120" required placeholder="Full name"></label>
-            <label>Employee email<input name="email" type="email" maxlength="256" required placeholder="name@@example.com"></label>
-            <label>Role / position<input name="position" maxlength="100" required placeholder="Photographer, coordinator…"></label>
+        <form id="employee-form" class="employee-form" asp-action="Add" method="post">
+            <label>Employee name<input name="Name" value="@Model.Employee.Name" maxlength="120" required placeholder="Full name"></label>
+            <label>Employee email<input name="Email" value="@Model.Employee.Email" type="email" maxlength="256" required placeholder="name@@example.com"></label>
+            <label>Role / position<input name="Position" value="@Model.Employee.Position" maxlength="100" required placeholder="Photographer, coordinator…"></label>
             <button class="primary-button" type="submit"><i class="fa fa-plus" aria-hidden="true"></i> Add employee</button>
         </form>
-        <div id="employee-list" class="employee-list" aria-live="polite"></div>
+        <div id="employee-list" class="employee-list">
+            @foreach (var person in Model.Employees)
+            {
+                <article class="employee-card"><span class="employee-avatar">@Show.Initial(person.Name)</span><span class="employee-info"><strong>@person.Name</strong><span>@person.Position · @person.Email</span></span>
+                    <button class="assign-button" type="button" data-task-email="@person.Id" data-name="@person.Name" data-email="@person.Email" data-position="@person.Position">Send task email</button>
+                    <form asp-action="Remove" asp-route-id="@person.Id" method="post"><button class="remove-employee" type="submit" aria-label="Remove @person.Name">Remove</button></form></article>
+            }
+            @if (Model.Employees.Count == 0) { <p class="company-only-note">Add your first employee to assign them to requests.</p> }
+        </div>
     </section>
     <section class="team-panel requests-panel" aria-labelledby="company-requests-title">
         <div class="panel-heading"><div><span class="panel-kicker">TEAM APPROVAL</span><h2 id="company-requests-title">Incoming requests</h2><p>Choose the employees who will work on each project. Every selected employee must approve before you accept it for the client.</p></div><span class="heading-icon"><i class="fa fa-inbox" aria-hidden="true"></i></span></div>
         <section aria-labelledby="task-replies-heading">
             <h3 id="task-replies-heading">Employee task replies</h3>
-            <div id="task-replies" class="company-request-list"></div>
+            <div id="task-replies" class="company-request-list" data-version="@string.Join(",", Model.Replies.Select(x => x.State.Label))">
+                @foreach (var reply in Model.Replies)
+                {
+                    <article class="task-response">
+                        <header class="response-head">
+                            <span class="response-avatar" aria-hidden="true">@Show.Initial(reply.Employee)</span>
+                            <div class="response-person"><h4 dir="auto">@reply.Employee</h4><small dir="auto">@reply.Role</small></div>
+                            <span class="response-status @reply.State.Tone">@reply.State.Label</span>
+                        </header>
+                        <div class="response-project"><i class="fa fa-folder-open-o" aria-hidden="true"></i> <bdi>@reply.Project</bdi></div>
+                        @if (!string.IsNullOrWhiteSpace(reply.Note)) { <blockquote dir="auto">@reply.Note</blockquote> }
+                        @if (reply.RespondedAt is { } answered) { <footer><i class="fa fa-clock-o" aria-hidden="true"></i> @Show.Stamp(answered)</footer> }
+                    </article>
+                }
+                @if (Model.Replies.Count == 0) { <p class="response-empty">No direct tasks sent yet.</p> }
+            </div>
         </section>
-        <div id="company-request-list" class="company-request-list" aria-live="polite"></div>
-        <div id="requests-empty" class="empty-state" hidden><i class="fa fa-check-circle-o" aria-hidden="true"></i><strong>No pending company requests</strong></div>
+        <div id="company-request-list" class="company-request-list">
+            @foreach (var row in Model.Requests)
+            {
+                <article class="company-request-card" id="request-@row.Id">
+                    <header class="request-top"><div><h3>@row.Project</h3><p>@row.Client · @row.Service</p></div><span class="request-deadline">Respond by @At(row.RespondBy)</span></header>
+                    <div class="request-detail-grid">
+                        <div class="request-detail"><small>Location</small><strong>@(row.Location.Length > 0 ? row.Location : "Not provided")</strong></div>
+                        <div class="request-detail"><small>Event date</small><strong>@At(row.EventDate)</strong></div>
+                        <div class="request-detail"><small>Requested time</small><strong>@At(row.ScheduledFor)</strong></div>
+                        <div class="request-detail"><small>Duration</small><strong>@row.Hours hours</strong></div>
+                        <div class="request-detail"><small>Budget</small><strong>@(row.Budget is { } budget ? Show.Plain(budget) + " JOD" : "Not specified")</strong></div>
+                        <div class="request-detail"><small>Service</small><strong>@row.Service</strong></div>
+                    </div>
+                    <p class="client-message"><b>Client's request:</b> @(string.IsNullOrWhiteSpace(row.Text) ? "No message supplied." : row.Text)</p>
+                    <div class="team-assignment"><h4>Choose employees for this project</h4>
+                        <form asp-action="Assign" method="post" data-assign>
+                            <input type="hidden" name="RequestId" value="@row.Id">
+                            <div class="employee-checks">
+                                @foreach (var person in Model.Employees)
+                                {
+                                    var assigned = row.Assignments.FirstOrDefault(x => x.EmployeeId == person.Id);
+                                    <div class="employee-assignment"><label class="employee-check"><input type="checkbox" name="EmployeeIds" value="@person.Id" checked="@(assigned is not null)"> @person.Name · @person.Position</label><label class="employee-task">Instructions for @person.Name<textarea class="company-note" name="Notes[@person.Id]" maxlength="1000" placeholder="Optional details for this employee">@assigned?.Note</textarea></label></div>
+                                }
+                                @if (Model.Employees.Count == 0) { <span class="company-only-note">Add employees above before assigning this request.</span> }
+                            </div>
+                            <div class="assignment-actions"><button class="assign-button" type="submit" disabled="@(Model.Employees.Count == 0)"><i class="fa fa-send" aria-hidden="true"></i> Send individual invitations</button><span class="assignment-hint">Selecting a new team replaces previous pending approvals.</span></div>
+                        </form>
+                        @if (row.Assignments.Count > 0)
+                        {
+                            <div class="assignment-statuses">
+                                @foreach (var item in row.Assignments)
+                                {
+                                    <span class="assignment-status @(item.Status switch { "Approved" => "approved", "Declined" => "declined", _ => "" })">@item.Employee: @item.Status@(item.Emailed ? " · emailed" : " · email not sent")
+                                        @if (!item.Emailed && item.Status == "Pending") { <form class="resend-form" asp-action="Resend" asp-route-id="@item.Id" method="post"><button class="resend-button" type="submit">Resend email</button></form> }
+                                    </span>
+                                }
+                            </div>
+                            @if (row.Assignments.Any(x => !x.Emailed)) { <span class="email-state">Use Resend email to retry delivery.</span> }
+                        }
+                        @if (row.Ready)
+                        {
+                            <p class="ready-copy"><i class="fa fa-check-circle" aria-hidden="true"></i> Every selected employee approved. You can now confirm the request with the client.</p>
+                            <form asp-action="Accept" asp-route-id="@row.Id" method="post"><button class="accept-company-button" type="submit"><i class="fa fa-check" aria-hidden="true"></i> Accept for client and open chat</button></form>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+        <div id="requests-empty" class="empty-state" hidden="@(Model.Requests.Count > 0)"><i class="fa fa-check-circle-o" aria-hidden="true"></i><strong>No pending company requests</strong></div>
     </section>
-<dialog id="direct-task" aria-labelledby="task-title"><form>
-        <h2 id="task-title">Send task email</h2><p data-recipient></p>
-        <label>Project name<input name="project" maxlength="160" required autofocus></label>
-        <label>Role on this project<input name="role" maxlength="100" required></label>
-        <label>Instructions (optional)<textarea name="note" maxlength="1000"></textarea></label>
-        <p role="status" aria-live="polite"></p><div><button type="submit" class="primary-button">Send email</button>
-        <button type="button" data-close>Cancel</button></div>
+<dialog id="direct-task" aria-labelledby="task-title" data-open="@(Model.Task is null ? "false" : "true")">
+    <header><h2 id="task-title">Send task email</h2><button type="button" class="modal-close" data-close-dialog aria-label="Close">×</button></header>
+    <form asp-action="SendTask" method="post">
+        <input type="hidden" name="Id" value="@Model.Task?.Id">
+        <p data-recipient>@(recipient is null ? "" : $"{recipient.Name} · {recipient.Email}")</p>
+        <label>Project name<input name="Project" value="@Model.Task?.Project" maxlength="160" required autofocus></label>
+        <label>Role on this project<input name="Role" value="@Model.Task?.Role" maxlength="100" required></label>
+        <label>Instructions (optional)<textarea name="Note" rows="3" maxlength="1000">@Model.Task?.Note</textarea></label>
+        <p role="status" aria-live="polite">@(Model.Task is null ? "" : errors)</p>
+        <div class="popup-actions"><button type="button" class="quiet" data-close-dialog>Cancel</button><button type="submit" class="primary-button">Send email</button></div>
     </form></dialog></main></div></div></body></html>

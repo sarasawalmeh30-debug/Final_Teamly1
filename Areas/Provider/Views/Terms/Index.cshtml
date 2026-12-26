@@ -5,6 +5,13 @@
     ViewData["Title"] = "Service terms & approval";
     ViewData["Limited"] = Model.ApprovalStatus != "Approved";
     var revisionNeeded = Model.ApprovalStatus is "Rejected" or "Changes Requested";
+    var pending = Model.ApprovalStatus == "Pending Approval";
+    var uploadFailed = Context.Request.Query["portfolioUpload"] == "failed";
+    if (pending)
+    {
+        ViewData["BannerTitle"] = "Your application";
+        ViewData["BannerText"] = "Thank you for joining TEAMLY.";
+    }
     var names = Model.ServiceCategory.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     var saved = names.Select(name => (object?)Model.Offers.OrderByDescending(o => o.Id).FirstOrDefault(o => o.Terms.Service == name)?.Terms ?? new { Service = name });
 }
@@ -25,13 +32,25 @@
     <script src="/Provider/approval-status.js" defer asp-append-version="true"></script>
 }
 <link rel="stylesheet" href="/Provider/terms.css" asp-append-version="true">
-<section class="flow-card" id="review-summary">
+@if (uploadFailed)
+{
+    <p class="flow-card" role="status">Your account is ready, but the registration photos or video did not finish uploading. Add them again below. Images can be up to 10 MB each; videos up to 50 MB.</p>
+}
+<section class="flow-card" id="review-summary" data-waiting="@(pending ? "true" : null)">
     <div class="account-review">
         <h2 dir="auto">@Model.DisplayBusinessName</h2>
         <span class="pill" data-state="@Model.ApprovalStatus">@Model.ApprovalStatus</span>
         @if (Model.ApprovalStatus == "Approved") { <a href="/Provider/Subscription/Index">Manage subscription <i class="fa fa-angle-right" aria-hidden="true"></i></a> }
     </div>
-    @if (Model.ApprovalStatus == "Pending Approval") { <p id="review-hint">Your application is under review. We’ll email you the admin’s decision.</p> }
+    @if (pending)
+    {
+        <ol class="review-steps">
+            <li class="is-done"><i class="fa fa-check" aria-hidden="true"></i><span>Application sent</span></li>
+            <li class="is-current" aria-current="step"><i class="fa fa-clock-o" aria-hidden="true"></i><span>Admin review</span></li>
+            <li><i class="fa fa-calendar-check-o" aria-hidden="true"></i><span>Start receiving requests</span></li>
+        </ol>
+        <p id="review-hint">We’ll email you the admin’s decision.</p>
+    }
     <div class="revision-note" hidden="@(!revisionNeeded)">
         <strong>@(Model.ApprovalStatus == "Rejected" ? "Reason for rejection" : "Requested changes")</strong>
         <p dir="auto">@Model.ReviewReason</p>
@@ -41,38 +60,32 @@
     @foreach (var offer in Model.Offers.Where(o => o.State == "Approved" || o.State == "Pending"))
     {
         <details class="saved-offer">
-            <summary><bdi>@offer.Terms.Service</bdi><strong>@offer.Terms.Price.ToString("0.00") JOD</strong>
-                <span class="pill" data-state="@offer.State">@offer.State</span><i class="fa fa-angle-down" aria-hidden="true"></i>
+            <summary><bdi>@offer.Terms.Service</bdi><strong>@(offer.Terms.PerItem ? "Priced by item" : offer.Terms.Price.ToString("0.00") + " JOD")</strong>
+                @if (!pending) { <span class="pill" data-state="@offer.State">@offer.State</span> }<i class="fa fa-angle-down" aria-hidden="true"></i>
             </summary>
             <partial name="~/Views/Shared/_Terms.cshtml" model="offer.Terms" />
         </details>
     }
+    @if (pending) { <button type="button" class="review-edit" aria-controls="revision" aria-expanded="@(uploadFailed ? "true" : "false")"><i class="fa fa-pencil" aria-hidden="true"></i><span>Edit application</span></button> }
 </section>
 @if (Model.ApprovalStatus != "Suspended")
 {
-<form id="revision" class="flow-card" data-status="@Model.ApprovalStatus" tabindex="-1">
-    <h2>@(revisionNeeded ? "Edit application" : Model.ApprovalStatus == "Approved" ? "Edit service terms" : "Application details")</h2>
+<form id="revision" class="flow-card" data-status="@Model.ApprovalStatus" tabindex="-1" hidden="@(pending && !uploadFailed)">
+    <h2>@(revisionNeeded ? "Edit application" : Model.ApprovalStatus == "Approved" ? "Edit service terms" : pending ? "Edit application" : "Application details")</h2>
     @if (Model.ApprovalStatus != "Approved")
     {
         <div class="profile-inputs">
         <label>Name<input name="name" value="@Model.DisplayBusinessName" required maxlength="120"></label>
         <label>Phone number<input type="tel" name="phone" value="@Model.User.PhoneNumber" maxlength="30" required></label>
-        <label>Starting price (JOD)<input type="number" name="startingPrice" min="0" max="100000000" step="0.01" value="@Model.StartingPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture)" required></label>
-        <label>Pricing unit<select name="pricingUnit">
-            @foreach (var unit in new[] { "hour", "photo", "video", "favor", "item", "package" })
-            {
-                <option value="@unit" selected="@(unit == Model.PricingUnit)">Per @unit</option>
-            }
-        </select></label>
-        <label>Quantity covered by this price<input type="number" name="pricingQuantity" min="1" value="@Model.PricingQuantity" required></label>
         <label>Location<input name="location" value="@Model.Location" required maxlength="160"></label>
         <label>Experience & description<textarea name="description">@Model.Description</textarea></label>
         <label>Portfolio · @Model.Portfolio.Count files saved<input type="file" multiple accept="image/*,video/*" name="files"></label>
         </div>
     }
-    <div id="editor" data-service-terms></div><p role="alert"></p>
+    <div id="editor" data-service-terms data-unit="@Model.PricingUnit" data-quantity="@Model.PricingQuantity"></div><p role="alert"></p>
     <button type="submit" id="submit-revision">@(revisionNeeded ? "Resubmit for review" : "Submit changes")</button>
 </form>
+<script type="application/json" id="service-options">@Html.Raw(TEAMLY.Web.Services.ServiceOptions.Json)</script>
 <script src="/js/terms.js" asp-append-version="true"></script>
 <script>
 const revision = document.querySelector("#revision");
@@ -88,12 +101,11 @@ revision.onsubmit = async event => {
     try {
         const values = new FormData(revision);
         const terms = editor.readTerms();
-        if (values.get("files")?.size) await TEAMLY.request("/api/providers/me/portfolio/upload", {method:"POST",body:values});
-        await TEAMLY.request("/api/terms/submit", {method:"POST",body:{
+        if (values.get("files")?.size) await TEAMLY.request("/Provider/Terms/Files", {method:"POST",body:values});
+        await TEAMLY.request("/Provider/Terms/Submit", {method:"POST",body:{
             terms, previousStatus:revision.dataset.status, name:values.get("name") || "",
             location:values.get("location") || "", description:values.get("description") || "",
-            phoneNumber:values.get("phone"), startingPrice:Number(values.get("startingPrice")),
-            pricingUnit:values.get("pricingUnit"), pricingQuantity:Number(values.get("pricingQuantity"))
+            phoneNumber:values.get("phone")
         }});
         location.reload();
     } catch (error) { revision.querySelector("[role=alert]").textContent = error.message; button.disabled=false; }

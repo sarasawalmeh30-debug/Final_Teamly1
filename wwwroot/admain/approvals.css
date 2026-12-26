@@ -14,21 +14,77 @@
 #approvals .terms-flag{color:#885c11}
 #review-empty{text-align:center;padding:32px}
 body:has(#approvals dialog[open]){overflow:hidden}
-#approvals dialog{margin:auto;width:min(740px,94vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;padding:0;border:0;border-radius:21px;color:inherit;background:white;box-shadow:0 24px 80px #16341c40}
+#approvals dialog{margin:auto;width:min(760px,94vw);max-height:88dvh;scrollbar-width:thin;scrollbar-color:#a9c4a8 transparent;overflow:auto;overscroll-behavior:contain;padding:0;border:0;border-radius:21px;color:inherit;background:white;box-shadow:0 24px 80px #16341c40}
 #approvals dialog::backdrop{background:#15362366;backdrop-filter:blur(4px)}
 #approvals header{justify-content:space-between;position:sticky;top:0;z-index:2;background:#f3f8f1;padding:18px 24px;border-bottom:1px solid var(--line)}
 #approvals header h2{margin:4px 0;font:700 23px "Segoe UI",sans-serif}
 #approvals header button{margin:0;padding:0;font-size:23px;width:38px;height:38px;flex:none;background:white;border:1px solid #d4e2d2}
-#approvals .review-body{padding:22px 24px}
-#approvals dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0}
-#approvals dt{font-size:12px;font-weight:600;color:var(--muted)}
-#approvals dd{margin:3px 0 0;white-space:pre-line}
-#approvals h3{margin:22px 0 10px;font:700 17px "Segoe UI",sans-serif}
+#approvals .review-body{display:grid;gap:14px;padding:20px 24px}
+/* Provider record */
+#approvals .review-section{min-width:0;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:#fff}
+#approvals .review-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+#approvals .review-heading h3{margin:0;color:#24432c;font:700 17px/1.3 "Segoe UI",Tahoma,sans-serif}
+#approvals .review-count{display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:20px;background:#eaf2e9;color:var(--green);font-size:13px;font-weight:700}
+#approvals .state-pill{display:inline-block;padding:3px 11px;border-radius:20px;background:#eef1ee;color:#55645a;font-size:12px;font-weight:600;line-height:1.6;white-space:nowrap}
+#approvals .state-pill[data-state=Approved]{background:#e3f3e5;color:#27663a}
+#approvals .state-pill:is([data-state^=Pending],[data-state="Changes Requested"],[data-state=Unverified]){background:#fff2d9;color:#7d500a}
+#approvals .state-pill:is([data-state=Rejected],[data-state=Suspended]){background:#ffebe7;color:#a03a2e}
+#approvals .review-section dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 18px;margin:0}
+#approvals dl .wide{grid-column:span 2}
+#approvals dl .full{grid-column:1/-1}
+#approvals dt{color:var(--muted);font-size:13px;font-weight:600}
+#approvals dd{margin:3px 0 0;color:#26372a;font-size:15px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+#approvals .review-none{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:16px;border:1px dashed #c3d5c1;border-radius:12px;background:#f8fbf7;color:var(--muted);font-size:14px}
+#approvals .review-none i{font-size:18px;color:#7fa082}
+#approvals .review-note{margin:0;padding:12px 16px;border-radius:12px;border:1px solid #cfdfcc;background:#eaf3e8;color:#2f4a36;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+#approvals .review-note b{margin-inline-end:6px}
 #approvals .review-media{display:flex;flex-wrap:wrap;gap:10px}
 #approvals img,#approvals video{display:block;height:125px;max-width:100%;border-radius:12px;background:#f6faf5}
 #approvals img{width:145px;object-fit:cover}
-#approvals details{margin:9px 0;padding:14px 16px;border-radius:12px;background:#f6faf5;border:1px solid var(--line)}
-#approvals .flow-grid{gap:0 16px;margin-top:12px}
+#approvals details{overflow:hidden;margin:0;padding:0;border:1px solid #d3e1d1;border-radius:13px;background:#f6faf5}
+#approvals details+details{margin-top:10px}
+#approvals summary{display:flex;align-items:center;gap:10px;padding:13px 16px;list-style:none;cursor:pointer}
+#approvals summary::-webkit-details-marker{display:none}
+#approvals summary strong{min-width:0;color:#24432c;font-size:16px;overflow-wrap:break-word}
+#approvals summary small{flex:none}
+#approvals summary .state-pill{margin-inline-start:auto}
+#approvals summary>i{color:var(--green);font-size:20px;transition:rotate .2s}
+#approvals details[open] summary>i{rotate:180deg}
+#approvals .offer-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 16px 14px}
+#approvals .offer-figures>div{padding:12px 14px;border-radius:11px;background:#fff;border:1px solid var(--line)}
+#approvals .offer-figures span{display:block;color:var(--muted);font-size:13px}
+#approvals .offer-figures strong{color:#24432c;font-size:17px;line-height:1.5}
+#approvals .offer-figures small{display:inline-block;margin-inline-start:7px;font-size:13px}
+#approvals .review-section .offer-details{display:block;margin:0 16px;padding-bottom:8px}
+#approvals .offer-details>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid #dde8db}
+#approvals .offer-details dd{margin:0;font-size:14px}
+html:not([dir=rtl]) #approvals .offer-details dd{text-align:left}
+#approvals .offer-items{margin:0 16px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+#approvals .offer-items h4{margin:0;padding:11px 16px;background:#eaf3e7;color:#24432c;font:600 14px/1.5 "Segoe UI",Tahoma,sans-serif}
+#approvals .offer-items ul{margin:0;padding:0;list-style:none}
+#approvals .offer-items li{display:grid;grid-template-columns:minmax(0,1fr) auto 62px;align-items:center;gap:10px;min-height:46px;padding:8px 16px;box-sizing:border-box;font-size:15px;color:#26372a}
+#approvals .offer-items li+li{border-top:1px solid #e7eee6}
+#approvals .offer-items .item-name{overflow-wrap:anywhere;font-weight:600}
+#approvals .offer-items .item-name small{display:block;font-weight:400}
+#approvals .offer-items small{color:var(--muted);font-size:13px}
+#approvals .offer-items strong{color:#2f5b3b;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#approvals .offer-items em{grid-column:2/-1;color:var(--muted);font-size:14px;font-style:normal}
+#approvals .offer-rules{overflow-x:auto;margin:0 16px 14px;border:1px solid var(--line);border-radius:11px;background:#fff}
+#approvals .offer-rules table{width:100%;min-width:400px;overflow-wrap:break-word;border-collapse:collapse;font-size:14px}
+#approvals .offer-rules :is(th,td){padding:9px 12px;text-align:start;vertical-align:top}
+#approvals .offer-rules th{color:var(--muted);font-size:13px;background:#f3f8f1}
+#approvals .offer-rules td{border-top:1px solid #e7eee6}
+#approvals details>.review-note{margin:0 16px 14px}
+#approvals .review-decision{background:#f6faf5}
+#approvals .review-decision label{display:block;margin-bottom:7px;color:#344237;font-size:14px;font-weight:600}
+#approvals .review-decision textarea{display:block;box-sizing:border-box;width:100%;margin:0;padding:12px 14px;border:1px solid #c5d6c3;border-radius:11px;background:#fff;color:#26372a;font:15px/1.6 "Segoe UI",Tahoma,sans-serif;resize:vertical}
+#approvals .review-decision textarea:focus{outline:3px solid #6f9b7345;border-color:#6f9b73}
+html[dir=rtl] #approvals :is(dd,.offer-rules small){text-align:right}
+html[dir=rtl] #approvals textarea:placeholder-shown{direction:rtl}
+#approvals .decision-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+#approvals .decision-buttons button{margin:0;min-height:44px;padding:0 22px;border-radius:11px}
+#approvals .quiet{background:#fff;color:var(--green);border:1px solid #b9cfb7}
+#approvals .quiet:hover{background:#e6f0e4;color:var(--green)}
 #approvals .danger{background:#ffefec;color:#a6362b}
 #approvals .danger:hover{background:#a6362b;color:white}
 
@@ -40,5 +96,17 @@ body:has(#approvals dialog[open]){overflow:hidden}
 }
 @media(max-width:720px){
  #approvals .review-body,#approvals header{padding:16px}
- #approvals dl{grid-template-columns:1fr}
+ #approvals .review-section{padding:15px}
+ #approvals .review-section dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #approvals .offer-figures{grid-template-columns:1fr;gap:8px}
+ #approvals .review-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #approvals .review-media :is(img,video){width:100%}
+ #approvals summary{flex-wrap:wrap}
+ #approvals summary .state-pill{order:1;margin-inline-start:0}
+ #approvals summary>i{margin-inline-start:auto}
+ #approvals .offer-details>div{grid-template-columns:1fr;gap:2px}
+ #approvals .offer-items li{grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding-inline:13px}
+ #approvals .offer-items .item-name{grid-row:1/span 2}
+ #approvals .offer-items li>:not(.item-name){grid-column:2;text-align:end}
+ #approvals .decision-buttons button{flex:1 1 130px;padding-inline:10px;white-space:nowrap}
 }

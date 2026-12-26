@@ -106,7 +106,7 @@
         if (document.querySelector(".provider-jobs")) providerOverview(el);
         el.querySelector(".agreement-head")?.remove();
         el.querySelector(".invoice").dataset.section = "overview";
-        const forms = el.querySelectorAll("form");
+        const forms = el.querySelectorAll("form:not(.report-reply)");
         for (const section of el.querySelector(".agreement-main").children) {
             if (!section.dataset.section) section.dataset.section = section.matches("form") ? "actions" : "overview";
         }
@@ -129,11 +129,12 @@
             sections.agreements = "Review & sign";
             forms.forEach(form=>form.dataset.section="agreements");
         }
+        if (el.querySelector(".case-messages")) sections.messages = "Messages";
         for (const [key,label] of Object.entries(sections)) {
             const button = document.createElement("button");
             button.type = "button";
             const icon = document.createElement("i");
-            icon.className = "fa fa-" + ({overview:"th-large",agreements:"file-text-o",activity:"history",actions:"pencil-square-o"})[key];
+            icon.className = "fa fa-" + ({overview:"th-large",agreements:"file-text-o",activity:"history",actions:"pencil-square-o",messages:"comments-o"})[key];
             icon.setAttribute("aria-hidden","true");
             button.append(icon, label);
             button.dataset.key = key;
@@ -232,7 +233,7 @@
     }
     document.addEventListener("submit",async e=>{
         const form = e.target;
-        if (e.defaultPrevented || !form.matches('form[action*="/Bookings/Advance/"]')) return;
+        if (e.defaultPrevented || !form.matches('form[action*="/Bookings/Advance/"],form.report-reply')) return;
         e.preventDefault();
         if (saving) return;
         saving = true;
@@ -252,7 +253,8 @@
             if (!response.ok || !doc.querySelector('main [data-booking="'+id+'"]')) throw new Error("Check the booking status before trying again.");
             saving = false;
             const updatedPage = doc.querySelector(".agreement-page");
-            const signNext = form.elements.ActionName.value==="Record inspection" &&
+            const action = form.elements.ActionName?.value;
+            const signNext = action==="Record inspection" &&
                 updatedPage?.querySelector('[name="ActionName"][value="Sign agreement"]');
             if (signNext) {
                 reset();
@@ -262,7 +264,7 @@
             if (document.getElementById("important-inbox")) return;
             try {
                 await refresh(id,card);
-                if (!signNext) message(form.elements.ActionName.value==="Object" ? "Problem reported to TEAMLY admins. Agreement not signed." : "Booking updated.");
+                if (!signNext) message(!action ? "Reply sent." : action==="Object" ? "Problem reported to TEAMLY admins. Agreement not signed." : "Booking updated.");
             } catch {
                 message("Saved. Refresh to see the latest status.");
             }

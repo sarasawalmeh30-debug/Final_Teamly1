@@ -10,9 +10,11 @@
         ["Project messages"]=Model.Projects.Sum(x=>x.Count)
     };
     string Time(DateTime t)=>t.AddHours(3).ToString("dd MMM yyyy · h:mm tt",System.Globalization.CultureInfo.InvariantCulture);
+    var problem = string.Join(" ", ViewData.ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage).Distinct());
 }
 <link rel="stylesheet" href="/admain/messages-admin.css" asp-append-version="true">
 <script src="/admain/messages-admin.js" asp-append-version="true" defer></script>
+@if (TempData["ContactReplied"] is string sentTo) { <p class="reply-sent" role="status"><i class="fa fa-check-circle" aria-hidden="true"></i> <span>Your reply was sent by email.</span> <bdi>@sentTo</bdi></p> }
 @foreach(var chat in new[]{false,true}){
     var title=chat?"Project Messages":"Contact & Support";
     <section class="clients-card inbox-card" aria-label="@title">
@@ -39,13 +41,28 @@
                 }
             }else{
                 @foreach(var c in Model.Contacts){
-                    <tr>
+                    var unsent = Model.Unsent?.Id == c.Id;
+                    <tr data-unsent="@(unsent ? "true" : "false")">
                         <td><div class="client-name"><span class="client-avatar"><i class="fa fa-envelope-o"></i></span><span><bdi>@c.Name</bdi><small>@c.Email</small></span></div></td>
                         <td><bdi>@c.Subject</bdi></td><td>@c.Source</td><td><span class="client-status">@c.Status</span></td><td>@Time(c.SubmittedAt)</td>
-                        <td><button class="client-action primary" data-title="@c.Subject" aria-haspopup="dialog">Details</button>
+                        <td><div class="client-actions">
+                                <button type="button" class="client-action primary" data-title="@c.Subject" aria-haspopup="dialog">Details</button>
+                                <button type="button" class="client-action" data-title="@c.Subject" data-reply aria-haspopup="dialog">Reply</button>
+                            </div>
                             <template><section class="detail-section"><h3><bdi>@c.Name</bdi> · @c.Email</h3>
                                 <small>@c.Source · @c.Status · @Time(c.SubmittedAt) Amman</small>
-                                <p dir="auto">@c.Body</p></section></template>
+                                <p dir="auto">@c.Body</p></section>
+                                @foreach (var r in c.Replies)
+                                {
+                                    <section class="detail-section sent-reply"><h3>Your reply</h3><small>@Time(r.SentAt) Amman</small><p dir="auto">@r.Body</p></section>
+                                }
+                                <form class="reply-form" asp-action="Reply" method="post">
+                                    <input type="hidden" name="Id" value="@c.Id">
+                                    <label for="reply-@c.Id">Reply by email</label>
+                                    <textarea id="reply-@c.Id" name="Body" rows="5" maxlength="2000" dir="auto" required placeholder="Write your reply">@(unsent ? Model.Unsent!.Body : "")</textarea>
+                                    @if (unsent) { <p class="reply-problem" role="alert">@problem</p> }
+                                    <button type="submit"><i class="fa fa-paper-plane" aria-hidden="true"></i> <span>Send Reply</span></button>
+                                </form></template>
                         </td>
                     </tr>
                 }

@@ -147,13 +147,41 @@
         background: linear-gradient(#1f2d42, #1f2d42), var(--invitation-art) center / 100% 100% no-repeat white;
         background-blend-mode: color-dodge, normal;
     }
-    :is(dialog.about-video-dialog, dialog.portfolio-lightbox, .image-modal > img, .profile-video-modal > video) {
+    :is(dialog.portfolio-lightbox, .image-modal > img, .profile-video-modal > video) {
+        /* The photo or video is the whole card, with no frame around it. */
         box-sizing: border-box;
-        padding: clamp(8px, 1vw, 15px);
-        background: linear-gradient(#1f2d42, #1f2d42), var(--invitation-art) center / 100% 100% no-repeat white;
-        background-blend-mode: color-dodge, normal;
+        padding: 0;
+        background: none;
         border-radius: 16px;
     }
+    dialog.portfolio-lightbox[open] {
+        display: block;
+        width: fit-content;
+        height: fit-content;
+        max-width: min(900px, calc(100% - 30px));
+        max-height: none;
+        padding: 0;
+        overflow: hidden;
+        background: #172019;
+    }
+    dialog.portfolio-lightbox #lightboxContent { display: block; padding: 0; }
+    dialog.portfolio-lightbox :is(img, video) {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        max-height: calc(100vh - 60px);
+        margin: 0;
+        border-radius: 0;
+    }
+    dialog.portfolio-lightbox > button { z-index: 1; background: #172019b8; }
+    dialog.photo-viewer[open] { position: fixed; inset: 0; margin: auto; border: 0; min-width: 140px; min-height: 140px; }
+    dialog.photo-viewer::backdrop { background: #0f1711d1; }
+    dialog.photo-viewer > button {
+        position: absolute; top: 12px; inset-inline-end: 12px; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0;
+        border: 2px solid #fff; border-radius: 50%; background: #2f5b3b; color: #fff; font: 700 26px/1 "Segoe UI", sans-serif; cursor: pointer;
+    }
+    dialog.photo-viewer > button:hover { background: #1e4129; }
+    dialog.photo-viewer > button:focus-visible { outline: 3px solid #a8c9a5; outline-offset: 2px; }
     @media (max-width: 480px) {
         :is(dialog[open],.client-modal-card,.project-modal-card,.provider-modal-card,.financial-modal-card) {
             --bow-ratio: 1.08;
@@ -164,5 +192,208 @@
             --bow: 40px;
             --rose: 42px;
         }
+    }
+}
+
+/* ---------- One look for the contents of every popup ---------- */
+@media screen {
+    :where(dialog) { margin: auto; }
+    :is(dialog,.client-modal-card,.project-modal-card,.provider-modal-card,.financial-modal-card,
+        #detailModal .modal-card,.reset-modal,.account-modal,.service-confirm-modal,.dialog-content,.record-body) {
+        scrollbar-width: thin;
+        scrollbar-color: #a9c4a8 transparent;
+    }
+
+    .state-pill {
+        display: inline-block;
+        padding: 2px 11px;
+        border-radius: 20px;
+        background: #eef1ee;
+        color: #55645a;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.6;
+        white-space: nowrap;
+        &:first-letter { text-transform: uppercase; }
+    }
+    .state-pill:is([data-state=successful i],[data-state=accepted i],[data-state=approved i],[data-state=active i],[data-state=completed i],[data-state="in progress" i]) { background: #e3f3e5; color: #27663a; }
+    .state-pill[data-state^=pending i] { background: #fff2d9; color: #7d500a; }
+    .state-pill:is([data-state=rejected i],[data-state=cancelled i],[data-state=failed i],[data-state=inactive i]) { background: #ffebe7; color: #a03a2e; }
+
+    /* Admin records: clients, projects, providers, payments and messages */
+    :is(.client-modal-card,.project-modal-card,.provider-modal-card,.financial-modal-card) {
+        & .eyebrow { margin: 0 0 3px; color: #647569; font-size: 12px; letter-spacing: .06em; }
+        & .modal-close { flex: none; width: 38px; height: 38px; border-radius: 11px; }
+        & :is(.client-detail-content,.project-detail-content,.provider-detail-content) { gap: 14px; padding: 20px 24px; }
+        & :is(.client-detail-top,.project-detail-top,.provider-detail-top) { gap: 12px; }
+        & :is(.detail-metric,.project-metric,.provider-metric) { padding: 14px 16px; border-color: #dbe7d9; border-radius: 14px; background: #f6faf5; }
+        & :is(.detail-metric,.project-metric,.provider-metric) span { color: #5b6d60; font-size: 13px; }
+        & :is(.detail-metric,.project-metric,.provider-metric) strong { margin-top: 4px; color: #24432c; font-size: 20px; }
+        & :is(.detail-section,.project-section,.provider-section) { padding: 18px 20px; border-color: #e1eae0; border-radius: 16px; }
+        & :is(.detail-section,.project-section,.provider-section) h3 { margin: 0 0 12px; color: #24432c; font: 700 17px/1.3 "Segoe UI",Tahoma,sans-serif; }
+        & :is(.detail-facts,.project-facts,.provider-facts) { gap: 14px 18px; }
+        & :is(.detail-facts,.project-facts,.provider-facts) dt { color: #647569; font-size: 13px; font-weight: 600; }
+        & :is(.detail-facts,.project-facts,.provider-facts) dd { margin-top: 2px; color: #26372a; font-size: 15px; font-weight: 500; line-height: 1.5; }
+        & :is(.detail-table-wrap,.project-detail-table-wrap,.provider-detail-table-wrap) { border: 1px solid #e1eae0; border-radius: 11px; scrollbar-width: thin; }
+        & :is(.detail-table,.project-detail-table,.provider-detail-table) { min-width: 600px; font-size: 14px; }
+        & :is(.detail-table,.project-detail-table,.provider-detail-table) th { padding: 10px 12px; background: #f1f7ef; color: #55695a; font-size: 13px; text-align: start; }
+        & :is(.detail-table,.project-detail-table,.provider-detail-table) td { padding: 10px 12px; border-color: #e7eee6; color: #2f4034; line-height: 1.5; text-align: start; }
+        & :is(.detail-not-tracked,.project-note,.provider-note) { margin-bottom: 10px; color: #5b6d60; font-size: 14px; line-height: 1.55; }
+        & .provider-service-chip { padding: 5px 13px; border-radius: 20px; font-size: 14px; }
+        & :is(.admin-company-employee,.admin-employee-work) :is(strong,span) { font-size: 14px; line-height: 1.55; }
+        & :is(.detail-actions,.project-detail-actions,.provider-detail-actions,.report-actions) { gap: 10px; margin-top: 4px; }
+        & :is(.client-action,.project-action,.provider-action) {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            min-height: 42px; padding: 0 20px; border: 1px solid #b9cfb7; border-radius: 11px; background: #fff; color: #345e3b; font-size: 14px; font-weight: 600;
+        }
+        & :is(.client-action,.project-action,.provider-action):hover { background: #e6f0e4; }
+        & :is(.client-action,.project-action,.provider-action).primary { border-color: #355e3b; background: #355e3b; color: #fff; }
+        & :is(.client-action,.project-action,.provider-action).primary:hover { background: #284b31; }
+        & .financial-facts > div { padding: 13px 16px; border-color: #dbe7d9; border-radius: 14px; background: #f6faf5; }
+        & .financial-facts dt { color: #5b6d60; font-size: 13px !important; }
+        & .financial-facts dd { color: #24432c; font-size: 17px !important; }
+        & .payment-line { padding: 15px 18px; border-color: #e1eae0; border-radius: 14px; }
+        & .payment-line :is(strong,b) { color: #24432c; font-size: 16px; }
+        & .payment-line p { margin: 4px 0 0; color: #526457; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+        & .financial-status { font-size: 12.5px; }
+    }
+    /* A short edit form does not need the width of a full record. */
+    :is(.client-modal-card,.provider-modal-card):has(:is(.client-edit-form,.provider-edit-form)) { width: min(560px, 100%); }
+    :is(.client-edit-form,.provider-edit-form) { gap: 14px; padding: 22px 26px 8px; }
+    :is(.client-edit-form,.provider-edit-form) label { gap: 6px; color: #344237; font-size: 14px; font-weight: 600; }
+    :is(.client-edit-form,.provider-edit-form) :is(input,select) { min-height: 46px; border-color: #c9dac5; background: #fbfdfa; font-size: 15px; font-weight: 400; }
+    :is(.edit-message,.provider-edit-message):empty { display: none; }
+    :is(.edit-message,.provider-edit-message) { font-size: 14px; }
+
+    /* Titles, close buttons and small labels read the same in every popup header. */
+    :is(dialog.request-detail,dialog.notice-dialog) > header > strong { color: var(--invitation-ink); font: 700 22px/1.3 var(--heading-font, Georgia, serif); }
+    html[lang=ar] :is(dialog.request-detail,dialog.notice-dialog) > header > strong { font-family: Tahoma,Arial,sans-serif; }
+    :is(dialog.request-detail,dialog.notice-dialog,dialog.history-dialog,dialog.record-popup,dialog.summary-popup) > header button {
+        display: grid; flex: none; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid #d4e2d2; border-radius: 11px; background: #fff; color: #21472f;
+    }
+    :is(dialog.request-detail,dialog.notice-dialog,dialog.history-dialog,dialog.record-popup,dialog.summary-popup) > header button:hover { background: #e6f0e4; color: #21472f; }
+
+    /* Requests that have no booking agreement yet */
+    dialog.summary-popup { width: min(600px, 94vw); padding: 0 0 var(--rose) !important; text-align: start; }
+    .summary-popup > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .summary-popup > header { padding-block: 10px; }
+    .summary-popup > header form { float: none; flex: none; margin: 0; padding: 0; }
+    .summary-popup > header button { font: 22px/1 Arial,sans-serif; }
+    .summary-popup > header small { display: block; color: #647569; font-size: 13px; }
+    .summary-popup h2 { margin: 2px 0 0; color: var(--invitation-ink); font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+    .summary-body { display: grid; gap: 14px; padding: 20px 24px 6px; }
+    .summary-body > section { min-width: 0; padding: 17px 20px; border: 1px solid #e1eae0; border-radius: 16px; }
+    .summary-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .summary-body h3 { margin: 0; color: #24432c; font: 700 17px/1.3 "Segoe UI",Tahoma,sans-serif; }
+    .summary-body dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin: 0; }
+    .summary-body dl .wide { grid-column: 1 / -1; }
+    .summary-body dt { color: #647569; font-size: 13px; font-weight: 600; }
+    .summary-body dd { margin: 2px 0 0; color: #26372a; font-size: 15px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+    .summary-body section > p { margin: 8px 0 0; color: #2f4034; font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-line; }
+    .summary-body .summary-note { display: flex; gap: 10px; margin: 0; padding: 12px 16px; border: 1px solid #cfdfcc; border-radius: 12px; background: #eaf3e8; color: #2f4a36; font-size: 14px; line-height: 1.6; }
+    .summary-note i { margin-top: 4px; color: #5c8a61; }
+    .summary-form { display: grid; gap: 14px; margin: 0; padding: 17px 20px; border: 1px solid #d3e1d1; border-radius: 16px; background: #f6faf5; }
+    .summary-form label { display: grid; gap: 7px; margin: 0; color: #344237; font-size: 14px; font-weight: 600; }
+    .summary-form select { width: 100%; min-height: 46px; margin: 0; padding: 0 12px; border: 1px solid #c9dac5; border-radius: 11px; background: #fff; color: #26372a; font: 15px "Segoe UI",Tahoma,sans-serif; }
+    :is(.summary-form button,.summary-link) { justify-self: end; display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 22px; border: 0; border-radius: 11px; background: #355e3b; color: #fff; font: 600 14px "Segoe UI",Tahoma,sans-serif; text-decoration: none; cursor: pointer; }
+    :is(.summary-form button,.summary-link):hover { background: #284b31; color: #fff; }
+
+    /* Client payment history */
+    .history-dialog article { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
+    .history-dialog article > :is(.line-heading,a) { grid-column: 1 / -1; }
+    .history-dialog .line-heading { padding-bottom: 8px; border-bottom: 1px solid #e7eee6; }
+    .history-dialog .line-heading strong { color: #24432c; font-size: 16px; }
+    .history-dialog p { margin: 0; line-height: 1.6; }
+    .history-dialog p > :is(.simulated,.paid) { padding: 2px 10px; border-radius: 20px; background: #e3f3e5; color: #27663a; font-size: 12.5px; font-weight: 600; }
+    .history-dialog article a { justify-self: end; margin-top: 4px; }
+
+    /* Reports from clients */
+    #important-inbox .client-modal-head .eyebrow { font-size: 12px; letter-spacing: .06em; }
+    #important-inbox .report-actions { gap: 10px; }
+    #important-inbox .report-actions .client-action { padding: 0 20px; font-size: 14px; }
+    #important-inbox .detail-section p { color: #26372a; }
+    #important-inbox dialog { text-align: start; }
+    #important-inbox .report-actions .client-action { display: inline-flex; }
+    #important-inbox .report-actions form { margin-left: 0; margin-inline-start: auto; }
+
+    dialog.booking-dialog { inset: 0; margin: auto; }
+    /* A name or address in English still lines up with its Arabic label. */
+    html[dir=rtl] :is(.request-detail,.summary-popup,.booking-dialog,.record-popup,.contract-copy) :is(dd,dd *,section > p) { text-align: right; }
+    html[dir=rtl] #important-inbox dd { text-align: right; }
+    :is(dialog.record-popup,.record-popup .review-form,.record-popup .review-form :is(h4,label,fieldset)) { text-align: start; }
+    html[dir=rtl] dialog textarea:placeholder-shown { direction: rtl; }
+    html[dir=rtl] .record-popup .notification-action::after { display: inline-block; scale: -1 1; }
+
+    /* Dashboard record */
+    #detailModal .modal-card { width: min(540px, 100%); padding: 0 0 var(--rose); }
+    #detailModal .modal-card > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #detailModal h2 { margin: 0; color: var(--invitation-ink); font-size: 21px; }
+    #detailModal dl { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0; margin: 0; padding: 12px 26px; }
+    #detailModal :is(dt,dd) { margin: 0; padding: 10px 0; border-bottom: 1px solid #e7eee6; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+    #detailModal dt { color: #647569; font-size: 14px; font-weight: 600; }
+    #detailModal .modal-close { display: grid; flex: none; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid #d4e2d2; border-radius: 11px; background: #fff; cursor: pointer; }
+
+    /* Company task */
+    dialog#direct-task { width: min(500px, 94vw); padding: 0 0 var(--rose) !important; }
+    #direct-task > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #direct-task h2 { margin: 0; font-size: 21px; }
+    #direct-task .modal-close { flex: none; width: 38px; height: 38px; padding: 0; border: 1px solid #d4e2d2; border-radius: 11px; background: #fff; color: #21472f; font: 22px/1 Arial,sans-serif; cursor: pointer; }
+    #direct-task form { gap: 14px; padding: 20px 26px 6px; }
+    #direct-task [data-recipient] { margin: 0; padding: 11px 14px; border-radius: 11px; background: #eaf3e8; color: #2f4a36; font-size: 14px; overflow-wrap: anywhere; }
+    #direct-task :is([data-recipient],[role=status]):empty { display: none; }
+    #direct-task [role=status] { margin: 0; color: #8f3434; font-size: 14px; }
+    #direct-task label { gap: 6px; color: #344237; font-size: 14px; font-weight: 600; }
+    #direct-task :is(input,textarea) { box-sizing: border-box; width: 100%; min-height: 46px; padding: 11px 13px; border: 1px solid #c9dac5; border-radius: 11px; background: #fbfdfa; color: #26372a; font: 15px/1.5 "Segoe UI",Tahoma,sans-serif; }
+    .popup-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .popup-actions button { min-height: 44px; margin: 0; padding: 0 22px; border: 1px solid #355e3b; border-radius: 11px; font: 600 14px "Segoe UI",Tahoma,sans-serif; cursor: pointer; }
+    .popup-actions .quiet { border-color: #b9cfb7; background: #fff; color: #345e3b; }
+    .popup-actions .quiet:hover { background: #e6f0e4; }
+
+    :is(.client-edit-form,.provider-edit-form,#direct-task,.reply-form,.record-popup) :is(input:not([type=radio]),select,textarea):focus-visible { outline: 3px solid #6f9b7345; outline-offset: 0; border-color: #6f9b73; }
+
+    /* Short messages and questions: the icon sits beside the ribbon, so the popup stays compact. */
+    :is(dialog.teamly-notice,dialog.delete-chat-dialog,dialog.approval-status,dialog.teamly-code-dialog,.service-confirm-modal,.account-modal,.reset-overlay .reset-modal) { padding-top: calc(var(--bow) * .56) !important; }
+    dialog.teamly-notice { width: min(440px, 92vw); }
+    dialog.teamly-notice form { display: block; margin: 0; padding: 0; }
+    dialog.teamly-notice form::before {
+        content: "i";
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 12px;
+        border-radius: 18px;
+        background: #e5f0e1;
+        color: #355e3b;
+        font: 700 28px/1 Georgia,serif;
+    }
+    dialog.teamly-notice.is-question form::before { content: "?"; }
+    dialog.teamly-notice strong { color: #647569; font: 700 13px/1.4 "Segoe UI",Tahoma,sans-serif; letter-spacing: .12em; }
+    dialog.teamly-notice p { margin: 8px 0 20px; color: #26372a; font-size: 17px; }
+    dialog.teamly-notice button { min-width: 120px; min-height: 44px; border-radius: 11px; font: 600 15px "Segoe UI",Tahoma,sans-serif; }
+    dialog.teamly-notice button:hover { background: #284b31; }
+    dialog.teamly-notice button[value=cancel] { border-color: #b9cfb7; color: #345e3b; }
+    dialog.teamly-notice button[value=cancel]:hover { background: #e6f0e4; }
+    :is(.delete-chat-dialog,.service-confirm-modal,.account-modal) :is(p,button) { font-size: 15px; }
+    .delete-chat-dialog h2 { font-size: 23px; }
+    .delete-chat-dialog button { min-height: 44px; margin: 0 4px; padding: 0 22px; border-radius: 11px; }
+    .reset-overlay .reset-modal .reset-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: #e5f0e1; font-size: 28px; }
+    .reset-modal #resetDescription { font-size: 15px; line-height: 1.6; }
+    :is(.account-modal .modal-close,.service-modal-close,.reset-modal #closeReset,.approval-status button[aria-label]) {
+        display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid #d4e2d2; border-radius: 11px; background: #fff; color: #355e3b;
+    }
+    .service-confirm-modal > p:not(.service-modal-name) { font-size: 15px; }
+    .service-modal-actions button { font-size: 14px; }
+
+    @media (max-width: 700px) {
+        :is(.client-modal-card,.project-modal-card,.provider-modal-card) {
+            & :is(.client-detail-content,.project-detail-content,.provider-detail-content) { padding: 14px; }
+            & :is(.client-detail-top,.project-detail-top,.provider-detail-top,.detail-facts,.project-facts,.provider-facts) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            & :is(.detail-section,.project-section,.provider-section) { padding: 14px; }
+        }
+        .history-dialog article { grid-template-columns: minmax(0, 1fr); }
+        .summary-body { padding-inline: 14px; }
+        .summary-popup h2 { font-size: 20px; }
+        #detailModal dl { grid-template-columns: 110px minmax(0, 1fr); padding-inline: 18px; }
     }
 }

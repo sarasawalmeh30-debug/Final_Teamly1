@@ -1,3 +1,4 @@
+@model ProvidersPageViewModel
 @{
     Layout = null;
 }
@@ -18,34 +19,60 @@
 <body>
 <div class="admin-layout">
     <div id="admin-sidebar-container" class="admin-sidebar-container"></div>
-    <main class="admin-main providers-main">
+    <main data-admin-name="@ViewData["AdminName"]" class="admin-main providers-main">
         <header class="providers-header">
     <base href="/admain/">
             <div><a class="back-link" href="/Admin/Dashboard/Index"><i class="fa fa-angle-left" aria-hidden="true"></i> Dashboard</a><h1>Providers</h1><p>All provider accounts, services, and TEAMLY activity.</p></div>
-            <div class="providers-admin"><span class="avatar avatar-sm" id="providersAdminAvatar">A</span><span id="providersAdminName">Admin</span></div>
+            <div class="providers-admin"><span class="avatar avatar-sm">@Show.Initials((string)ViewData["AdminName"]!)[..1]</span><span>@ViewData["AdminName"]</span></div>
         </header>
-        <div class="providers-stats" id="providersStats"><p class="providers-loading">Loading provider records…</p></div>
+        <div class="providers-stats" id="providersStats">
+            <article class="provider-stat"><span>All providers</span><strong>@Model.Providers.Count</strong></article>
+            <article class="provider-stat"><span>Active accounts</span><strong>@Model.Providers.Count(x => x.Provider.Status == "active")</strong></article>
+            <article class="provider-stat"><span>Companies</span><strong>@Model.Providers.Count(x => x.Provider.Type == "company")</strong></article>
+            <article class="provider-stat"><span>Projects served</span><strong>@Model.ProjectsServed</strong></article>
+        </div>
         <section class="providers-card" aria-labelledby="providersListTitle">
             <div class="providers-card-head">
                 <div><h2 id="providersListTitle">All providers</h2><p>Browse every individual provider and company.</p></div>
                 <div class="providers-controls">
-                    <label class="provider-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search providers</span><input id="providerSearch" type="search" placeholder="Search providers"></label>
-                    <label><span class="sr-only">Filter by type</span><select id="providerTypeFilter" class="form-control"><option value="all">All types</option><option value="individual">Individuals</option><option value="company">Companies</option></select></label>
-                    <label><span class="sr-only">Filter by status</span><select id="providerStatusFilter" class="form-control"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="pending">Pending</option></select></label>
+                    <label class="provider-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search providers</span><input id="providerSearch" data-record-search type="search" placeholder="Search providers"></label>
+                    <label><span class="sr-only">Filter by type</span><select id="providerTypeFilter" data-record-filter="type" class="form-control"><option value="all">All types</option><option value="individual">Individuals</option><option value="company">Companies</option></select></label>
+                    <label><span class="sr-only">Filter by status</span><select id="providerStatusFilter" data-record-filter="status" class="form-control"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="pending">Pending</option></select></label>
                 </div>
             </div>
-            <div class="provider-table-wrap"><table class="provider-table"><thead><tr><th>Provider</th><th>Type</th><th>Services</th><th>Projects</th><th>Starting price</th><th>Status</th><th>Manage</th></tr></thead><tbody id="providersTableBody"><tr><td colspan="7"><div class="providers-empty">Loading provider records…</div></td></tr></tbody></table></div>
-            <p class="providers-count" id="providersCount" aria-live="polite"></p>
+            <div class="provider-table-wrap"><table class="provider-table"><thead><tr><th>Provider</th><th>Type</th><th>Services</th><th>Projects</th><th>Starting price</th><th>Status</th><th>Manage</th></tr></thead><tbody data-records>
+            @foreach (var item in Model.Providers)
+            {
+                var provider = item.Provider;
+                <tr data-search="@($"{provider.Name} {provider.Email} {provider.Id} {string.Join(" ", provider.Services)}".ToLowerInvariant())" data-type="@provider.Type" data-status="@provider.Status">
+                    <td><div class="provider-name"><span class="provider-avatar">@Show.Or(Show.Initials(provider.Name), "P")</span><span>@provider.Name<small class="provider-sub">@Show.Or(provider.Email, provider.Id.ToString())</small></span></div></td>
+                    <td><span class="provider-type @(provider.Type == "company" ? "company" : "")">@Show.Label(provider.Type)</span></td>
+                    <td><div class="provider-services">
+                        @foreach (var service in provider.Services)
+                        {
+                            <span class="provider-service-chip">@service</span>
+                        }
+                        @(provider.Services.Length == 0 ? "Not listed" : "")
+                    </div></td>
+                    <td>@item.Projects</td><td>@(provider.StartingPrice is decimal price ? $"{Show.Number(price)} JOD" : "Not listed")</td>
+                    <td><span class="provider-status @provider.Status">@Show.Label(provider.Status)</span></td>
+                    <td><div class="provider-actions">
+                        <button class="provider-action primary" type="button" data-modal-url="@Url.Action("Details", new { id = provider.Id })">Details</button>
+                        <button class="provider-action" type="button" data-modal-url="@Url.Action("Edit", new { id = provider.Id })">Edit</button>
+                    </div></td>
+                </tr>
+            }
+                <tr data-empty hidden="@(Model.Providers.Count > 0)"><td colspan="7"><div class="providers-empty">No providers match these filters.</div></td></tr>
+            </tbody></table></div>
+            <p class="providers-count" data-record-count="Matched {shown} of {total} provider accounts" aria-live="polite"></p>
         </section>
-        <div class="providers-error" id="providersError" role="alert" hidden></div>
     </main>
 </div>
-<div class="provider-modal" id="providerModal" role="dialog" aria-modal="true" aria-labelledby="providerModalTitle" hidden>
-    <div class="provider-modal-card"><div class="provider-modal-head"><div><p class="eyebrow">PROVIDER RECORD</p><h2 id="providerModalTitle">Provider details</h2></div><button id="providerModalClose" class="modal-close" type="button" aria-label="Close"><i class="fa fa-times" aria-hidden="true"></i></button></div><div id="providerModalBody"></div></div>
+<div class="provider-modal" id="providerModal" data-record-modal role="dialog" aria-modal="true" aria-labelledby="providerModalTitle" hidden>
+    <div class="provider-modal-card"><div class="provider-modal-head"><div><p class="eyebrow">PROVIDER RECORD</p><h2 id="providerModalTitle" data-modal-title>Provider details</h2></div><button id="providerModalClose" data-modal-close class="modal-close" type="button" aria-label="Close"><i class="fa fa-times" aria-hidden="true"></i></button></div><div id="providerModalBody" data-modal-body></div></div>
 </div>
-<script src="Admin_data.js"></script>
 <script src="/admain/pagination.js" asp-append-version="true"></script>
 <script src="admin-sidebar.js?v=assistant-mascot-20261206"></script>
-<script src="providers.js?v=company-employees-1"></script>
+<script src="/admain/admin-records.js" asp-append-version="true"></script>
 </body>
 </html>

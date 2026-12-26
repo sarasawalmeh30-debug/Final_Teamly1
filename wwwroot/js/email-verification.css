@@ -23,6 +23,6 @@ dialog.teamly-code-dialog h2 { font:700 clamp(20px,5vw,26px)/1.5 Tahoma,sans-ser
 .teamly-code-dialog label { text-align:start; font-weight:600; margin-top:8px; }
 .teamly-code-dialog input { font:600 24px/1.4 Consolas,monospace; letter-spacing:.4em; background:#f8fbf7; }
 .teamly-code-dialog [role=status] { font-size:13px; line-height:1.65; padding:4px 0; }
-.teamly-code-dialog button[data-close] { position:absolute; inset-inline-end:12px; top:12px; width:32px; height:32px; padding:0; font-size:20px; line-height:1; }
+.teamly-code-dialog .code-close { display:grid; place-items:center; box-sizing:border-box; border-radius:10px; border:1px solid #cfdfd1; background:#f3f8f3; color:#284b35; text-decoration:none; position:absolute; inset-inline-end:12px; top:12px; width:32px; height:32px; padding:0; font-size:20px; line-height:1; }
 .teamly-code-dialog button[data-resend] { border:0; background:transparent; color:#355e3b; text-decoration:underline; }
 .teamly-code-dialog button:disabled { opacity:.65; }

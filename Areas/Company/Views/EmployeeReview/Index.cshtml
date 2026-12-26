@@ -1,7 +1,34 @@
+@model EmployeeReviewViewModel
 @{
     Layout = null;
+    var row = Model.Assignment;
+    var project = row?.Request.Project;
+    string Or(string? value, string fallback = "Not provided") => string.IsNullOrWhiteSpace(value) ? fallback : value;
+    string At(DateTime? value) => value is { } at ? Show.Stamp(at) : "Not provided";
 }
 <!doctype html>
 <html lang="en"><head>
-    <base href="/Provider/"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7faf6"><title>Review Project Assignment | TEAMLY</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"><link rel="stylesheet" href="company-team.css?v=1"><link rel="stylesheet" href="employee-review.css?v=1"><script src="employee-review.js?v=1" defer></script><script src="/js/teamly-client.js"></script></head>
-<body><main class="employee-review-page"><a class="review-brand" href="/">TEAMLY</a><article class="review-panel"><span class="panel-kicker">COMPANY TEAM REVIEW</span><h1 id="review-title">Loading project…</h1><p id="review-intro" class="review-intro">Opening your secure project invitation.</p><div id="review-feedback" class="team-feedback" role="status" aria-live="polite" hidden></div><dl id="review-details" class="review-details" hidden></dl><p id="review-note" class="client-message" hidden></p><div id="review-actions" class="review-actions" hidden><button class="review-decline" type="button" data-decision="false">Decline</button><button class="review-approve" type="button" data-decision="true"><i class="fa fa-check" aria-hidden="true"></i> Approve this project</button></div><p class="review-deadline" id="review-deadline"></p></article><p class="review-footnote">This private link is intended only for the invited team member.</p></main></body></html>
+    <base href="/Provider/"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7faf6"><title>Review Project Assignment | TEAMLY</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"><link rel="stylesheet" href="/Provider/company-team.css" asp-append-version="true"><link rel="stylesheet" href="employee-review.css?v=1"><script src="/js/teamly-client.js"></script></head>
+<body><main class="employee-review-page"><a class="review-brand" href="/">TEAMLY</a><article class="review-panel"><span class="panel-kicker">COMPANY TEAM REVIEW</span><h1 id="review-title">@Model.Title</h1><p id="review-intro" class="review-intro">@Model.Intro</p><div id="review-feedback" class="team-feedback @(Model.Error ? "is-error" : "")" role="status" aria-live="polite" hidden="@(Model.Message is null)">@Model.Message</div>@if (row is not null && project is not null)
+{
+    <dl id="review-details" class="review-details">
+        <div><dt>Client</dt><dd>@project.Client.DisplayName</dd></div>
+        <div><dt>Service</dt><dd>@Or(project.ServiceCategory)</dd></div>
+        <div><dt>Location</dt><dd>@Or(project.Location)</dd></div>
+        <div><dt>Event date</dt><dd>@At(project.EventDate)</dd></div>
+        <div><dt>Requested time</dt><dd>@At(row.Request.ScheduledFor)</dd></div>
+        <div><dt>Budget</dt><dd>@(project.Budget is { } budget ? Show.Plain(budget) + " JOD" : "Not specified")</dd></div>
+        <div><dt>Project details</dt><dd>@Or(project.Description)</dd></div>
+        <div><dt>Client message</dt><dd>@Or(row.Request.Message)</dd></div>
+    </dl>
+    if (!string.IsNullOrWhiteSpace(row.CompanyNote)) { <p id="review-note" class="client-message"><b>Note from your company:</b> @row.CompanyNote</p> }
+    if (Model.Open)
+    {
+        <form id="review-actions" class="review-actions" asp-action="Index" method="post">
+            <input type="hidden" name="token" value="@Model.Token">
+            <button class="review-decline" type="submit" name="accept" value="false">Decline</button><button class="review-approve" type="submit" name="accept" value="true"><i class="fa fa-check" aria-hidden="true"></i> Approve this project</button>
+        </form>
+    }
+    <p class="review-deadline" id="review-deadline">Please respond by @At(row.TokenExpiresAt).</p>
+}
+</article><p class="review-footnote">This private link is intended only for the invited team member.</p></main></body></html>

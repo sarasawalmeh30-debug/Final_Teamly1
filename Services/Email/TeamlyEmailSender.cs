@@ -1,7 +1,6 @@
 using MailKit;
 using TEAMLY.Web.Contracts;
 using TEAMLY.Web.Models;
-using System.Net;
 using System.Net.Mail;
 
 
@@ -22,6 +21,12 @@ public sealed class TeamlyEmailSender(
     private async Task DeliverAsync(MailMessage message, string from, string password, CancellationToken cancellationToken)
     {
         using var mime = MimeKit.MimeMessage.CreateFromMailMessage(message);
+        // Marks the design pictures as part of the page, so mail apps do not treat them as attached files.
+        foreach (var picture in mime.BodyParts.OfType<MimeKit.MimePart>().Where(x => x.ContentType.IsMimeType("image", "*")))
+            picture.ContentDisposition = new MimeKit.ContentDisposition(MimeKit.ContentDisposition.Inline)
+            {
+                FileName = EmailLayout.Pictures.FirstOrDefault(x => x.Id == picture.ContentId).File
+            };
         using var smtp = new MailKit.Net.Smtp.SmtpClient();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
@@ -30,6 +35,27 @@ public sealed class TeamlyEmailSender(
         await smtp.SendAsync(mime, timeout.Token);
         logger.LogInformation("Gmail accepted TEAMLY message {MessageId}.", mime.MessageId);
     }
+
+    /// <summary>One message with the shared design, its pictures and a plain text copy.</summary>
+    private MailMessage Compose(string from, string recipient, string subject, string html)
+    {
+        var message = new MailMessage
+        {
+            From = new MailAddress(from, "TEAMLY"), Subject = subject.ReplaceLineEndings(" "),
+            SubjectEncoding = System.Text.Encoding.UTF8
+        };
+        message.To.Add(new MailAddress(recipient));
+        message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(EmailLayout.PlainText(html), System.Text.Encoding.UTF8, "text/plain"));
+        var view = AlternateView.CreateAlternateViewFromString(html, System.Text.Encoding.UTF8, "text/html");
+        foreach (var (id, file) in EmailLayout.Pictures)
+            view.LinkedResources.Add(new LinkedResource(Path.Combine(environment.WebRootPath, "img", file), "image/jpeg")
+            {
+                ContentId = id, TransferEncoding = System.Net.Mime.TransferEncoding.Base64
+            });
+        message.AlternateViews.Add(view);
+        return message;
+    }
+
     public async Task<bool> SendUpdate(Notification notice, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(SenderAddress) || string.IsNullOrWhiteSpace(AppPassword)
@@ -39,17 +65,9 @@ public sealed class TeamlyEmailSender(
             var url = configuration["AccountEmail:PublicBaseUrl"]?.TrimEnd('/') + notice.Link;
             var decision = notice.Kind == Notification.ReviewEmail;
             var action = decision ? "تسجيل الدخول إلى TEAMLY" : "View details in TEAMLY";
-            using var message = new MailMessage
-            {
-                From = new MailAddress(SenderAddress, "TEAMLY"), Subject = "TEAMLY · " + notice.Title,
-                IsBodyHtml = true, Body = $"""
-                    <div dir="{(decision ? "rtl" : "auto")}" style="font:16px/1.8 Tahoma,Arial;color:#253c2d;background:#f2f7ef;padding:30px">
-                    <h2 style="color:#355e3b">TEAMLY</h2><h3>{WebUtility.HtmlEncode(notice.Title)}</h3>
-                    <p dir="auto">{WebUtility.HtmlEncode(notice.Body).Replace("\n", "<br>")}</p>
-                    <a style="color:#355e3b" href="{WebUtility.HtmlEncode(url)}">{action}</a></div>
-                    """
-            };
-            message.To.Add(notice.User.Email);
+            using var message = Compose(SenderAddress, notice.User.Email, "TEAMLY · " + notice.Title,
+                EmailLayout.Page(decision, decision ? "طلب انضمامك" : "Update", notice.Title,
+                    EmailLayout.Text(notice.Body) + EmailLayout.Button(url, action)));
             await DeliverAsync(message, SenderAddress, AppPassword, ct);
             return true;
         }
@@ -57,6 +75,34 @@ public sealed class TeamlyEmailSender(
         {
             logger.LogWarning(ex, "Email delivery failed for notice {Id}", notice.Id);
             return false;
+        }
+    }
+
+    /// <summary>Emails an admin's answer to a contact message, with the original message below it. Returns null when Gmail took it, or the reason it was not sent.</summary>
+    public async Task<string?> SendContactReplyAsync(ContactMessage contact, string reply, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(SenderAddress) || string.IsNullOrWhiteSpace(AppPassword))
+            return "The TEAMLY email is not set up on this computer. Add its Gmail app password, restart the project and try again.";
+        var arabic = EmailLayout.IsArabic(reply);
+        try
+        {
+            using var message = Compose(SenderAddress, contact.Email, "Re: " + contact.Subject + " · TEAMLY",
+                EmailLayout.Page(arabic, arabic ? "تواصل معنا" : "Contact Us", arabic ? "ردّنا على رسالتك" : "Our reply to your message",
+                    EmailLayout.Text(reply) + EmailLayout.Panel(arabic ? "رسالتك" : "Your message", contact.Body)));
+            await DeliverAsync(message, SenderAddress, AppPassword, ct);
+            return null;
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "The reply to contact message {Id} was not sent.", contact.Id);
+            return ex switch
+            {
+                MailKit.Security.AuthenticationException => "Gmail did not accept the app password. Create a new one, save it and restart the project.",
+                MailKit.Net.Smtp.SmtpCommandException or FormatException => "Gmail refused to send to this email address. Check that it is correct.",
+                System.Net.Sockets.SocketException or IOException or OperationCanceledException or MailKit.Security.SslHandshakeException
+                    => "Could not connect to Gmail. Check the internet connection or antivirus and try again.",
+                _ => "The email could not be sent. Check the email settings and try again."
+            };
         }
     }
 
@@ -74,23 +120,8 @@ public sealed class TeamlyEmailSender(
 
         try
         {
-            using var message = new MailMessage(from, recipient)
-            {
-                Subject = reset ? "TEAMLY | استعادة كلمة المرور" : "TEAMLY | تأكيد البريد الإلكتروني",
-                BodyEncoding = System.Text.Encoding.UTF8,
-                SubjectEncoding = System.Text.Encoding.UTF8,
-                Body = reset ? $"رمز استعادة كلمة المرور هو {code}. صالح لمدة ١٠ دقائق." : $"أهلًا {displayName}، كود تأكيد حساب TEAMLY هو {code}. صالح لمدة ١٠ دقائق ويُستخدم مرة واحدة."
-            };
-            var logoId = $"{Guid.NewGuid():N}@teamly";
-            var html = AlternateView.CreateAlternateViewFromString(
-                ConfirmationHtml(displayName, code, logoId, reset), System.Text.Encoding.UTF8, "text/html");
-            message.AlternateViews.Add(html);
-            var logo = new LinkedResource(Path.Combine(environment.WebRootPath, "img", "logo3.png"), "image/png")
-            {
-                ContentId = logoId,
-                TransferEncoding = System.Net.Mime.TransferEncoding.Base64
-            };
-            html.LinkedResources.Add(logo);
+            using var message = Compose(from, recipient, reset ? "TEAMLY | استعادة كلمة المرور" : "TEAMLY | تأكيد البريد الإلكتروني",
+                CodeHtml(displayName, code, reset));
             await DeliverAsync(message, from, password, CancellationToken.None);
             return true;
         }
@@ -101,92 +132,40 @@ public sealed class TeamlyEmailSender(
         }
     }
 
-    private static string ConfirmationHtml(string displayName, string code, string logoId, bool reset) => $"""
-        <!doctype html>
-        <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-        <body style="margin:0;background:#edf2eb;color:#203e31;font-family:Tahoma,Arial,sans-serif">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#edf2eb"><tr><td align="center" style="padding:24px 12px">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#fffef9" style="max-width:540px;border:1px solid #cfdcd0;border-radius:20px;overflow:hidden">
-            <tr><td bgcolor="#193e32" style="border-radius:19px 19px 0 0;padding:20px 24px 24px;background-image:repeating-radial-gradient(circle at 0% 115%,transparent 0,transparent 16px,#365849 17px,transparent 18px,transparent 33px),linear-gradient(110deg,#a8c9a5 0%,#365e49 40%,#193e32 78%)">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-                <td align="right" valign="top" style="color:#c6dfbf;font:700 13px/1.6 Tahoma,Arial,sans-serif">{(reset ? "استعادة الحساب" : "تأكيد الحساب")}</td>
-                <td align="left" width="96">
-                  <img src="cid:{logoId}" width="96" height="52" alt="TEAMLY" style="display:block;border:0;color:#355e3b">
-                </td>
-              </tr></table>
-              <h1 style="margin:22px 0 0;color:#fffef9;font-size:29px;line-height:1.55;text-align:right">{(reset ? "استعادة كلمة مرور" : "تذكرة دخولك إلى")} <bdi dir="ltr">TEAMLY</bdi></h1>
-            </td></tr>
-            <tr><td align="right" style="padding:22px 24px 0">
-              <p style="margin:0;font-size:17px;font-weight:bold;line-height:1.7">أهلًا {WebUtility.HtmlEncode(displayName)}،</p>
-              <p style="margin:5px 0 18px;color:#4a6055;font-size:15px;line-height:1.8">{(reset ? "أدخل هذا الرمز في نافذة استعادة كلمة المرور، ثم اختر كلمة مرور جديدة." : "أدخل الكود التالي في نافذة تأكيد الحساب لتكمل تسجيل دخولك.")}</p>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#dfecda" style="border:1px solid #b7cfb7;border-radius:14px">
-                <tr><td align="center" style="padding:16px 8px 2px;color:#466849;font-size:13px">كود التأكيد</td></tr>
-                <tr><td align="center" dir="ltr" style="padding:0 6px 14px;color:#204b36;font:bold 40px/1.35 Consolas,monospace;letter-spacing:5px">{WebUtility.HtmlEncode(code)}</td></tr>
-                <tr><td style="border-top:2px dashed #acc6ac;padding:10px 14px">
-                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="color:#37553f;font-size:12px"><tr>
-                    <td align="right">صالح لمدة <strong>١٠ دقائق</strong></td><td align="left">استخدام واحد</td>
-                  </tr></table>
-                </td></tr>
-              </table>
-              <p style="margin:20px 0 24px;padding-right:12px;border-right:3px solid #c39854;color:#566559;font-size:13px;line-height:1.8"><strong style="color:#354d3d">لم تطلب الكود؟</strong><br>تجاهل الرسالة ولا تشارك الكود مع أحد.</p>
-            </td></tr>
-          </table>
-        </td></tr></table></body></html>
-        """;
+    private static string CodeHtml(string displayName, string code, bool reset) => EmailLayout.Page(true,
+        reset ? "استعادة الحساب" : "تأكيد الحساب", reset ? "استعادة كلمة المرور" : "أهلًا بك في TEAMLY", $"""
+        <p style="margin:0"><strong>أهلًا <bdi>{EmailLayout.E(displayName)}</bdi>،</strong></p>
+        <p style="margin:4px 0 20px">{(reset ? "أدخل هذا الرمز في نافذة استعادة كلمة المرور، ثم اختر كلمة مرور جديدة." : "أدخل هذا الكود في نافذة تأكيد الحساب لتكمل تسجيل دخولك.")}</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eaf4e9" style="border:1px dashed #8fb08f;border-radius:14px">
+        <tr><td align="center" dir="ltr" style="padding:18px 8px 6px;color:#1f4a30;font:bold 40px/1.3 Consolas,monospace;letter-spacing:7px">{EmailLayout.E(code)}</td></tr>
+        <tr><td align="center" style="padding:0 8px 16px;color:#55695a;font-size:13px">صالح لمدة ١٠ دقائق · يُستخدم مرة واحدة</td></tr></table>
+        <p style="margin:20px 0 0;color:#55695a;font-size:14px"><strong style="color:#2f5636">لم تطلب الكود؟</strong> تجاهل الرسالة ولا تشارك الكود مع أحد.</p>
+        """);
 
     public Task<(bool Sent, string? Error)> SendDirectTaskAsync(
-        CompanyEmployee employee, DirectEmployeeTaskDto task, string replyUrl, CancellationToken cancellationToken)
-    {
-        static string E(string? value) => WebUtility.HtmlEncode(value ?? "");
-        var subject = "تكليف بمشروع: " + task.Project.Trim().Replace('\r', ' ').Replace('\n', ' ');
-        var note = string.IsNullOrWhiteSpace(task.Note) ? "" : $"""
-            <div style="margin:16px 0 0;padding:4px 14px;border-right:3px solid #a8c9a5">
-              <strong style="color:#49654f;font-size:13px">تعليمات من الشركة</strong>
-              <p dir="auto" style="margin:4px 0 0">{E(task.Note.Trim()).ReplaceLineEndings("<br>")}</p>
-            </div>
-            """;
-        var logoId = $"{Guid.NewGuid():N}@teamly";
-        return SendCompanyMessageAsync(employee.CompanyProviderProfileId, employee.Email, subject, (name, email) => $"""
-            <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-            <body style="margin:0">
-            <table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" bgcolor="#edf3ec" style="font:15px/1.8 Tahoma,Arial,sans-serif;color:#243d2e">
-            <tr><td align="center" style="padding:24px 10px">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:540px;border:1px solid #d4e2d4;border-radius:18px">
-              <tr><td bgcolor="#deebd9" align="right" style="padding:18px 24px;border-radius:17px 17px 0 0">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-                  <td align="right" style="color:#355e3b;font-weight:bold">تكليف بمشروع</td>
-                  <td align="left"><img src="cid:{logoId}" width="80" alt="TEAMLY" style="display:block;border:0"></td>
-                </tr></table>
-                <h1 dir="auto" style="margin:12px 0 0;font-size:27px;line-height:1.45;color:#203f30;overflow-wrap:anywhere">{E(task.Project)}</h1>
-              </td></tr>
-              <tr><td align="right" style="padding:22px 24px;overflow-wrap:anywhere">
-                <p style="margin:0">أهلًا <bdi>{E(employee.Name)}</bdi>،</p>
-                <p style="margin:4px 0 16px">اختارتك شركة <strong><bdi>{E(name)}</bdi></strong> للمشاركة في هذا المشروع.</p>
-                <div style="background:#f3f7f0;border:1px solid #dae5d7;border-radius:10px;padding:10px 16px">
-                  <span style="font-size:13px;color:#536c58">دورك في المشروع</span><br>
-                  <strong dir="auto" style="font-size:18px">{E(task.Role)}</strong>
-                </div>
-                {note}
-                <p style="margin:20px 0 10px">حدّد إذا كنت متاحًا للمهمة. بإمكانك إضافة ملاحظة مع ردّك.</p>
-                <a href="{E(replyUrl)}" style="display:inline-block;background:#355e3b;border-radius:9px;padding:10px 26px;color:#ffffff;font-weight:bold;text-decoration:none">ردّ على المهمة</a>
-              </td></tr>
-              <tr><td align="right" style="border-top:1px solid #e2eae1;padding:14px 24px;color:#526457;font-size:13px">
-                للتواصل مع الشركة عبر البريد<br><a dir="ltr" href="mailto:{E(email)}" style="display:inline-block;color:#355e3b">{E(email)}</a>
-              </td></tr></table>
-            </td></tr></table></body></html>
-            """, logoId, cancellationToken);
-    }
+        CompanyEmployee employee, DirectEmployeeTaskDto task, string replyUrl, CancellationToken cancellationToken) =>
+        SendCompanyMessageAsync(employee.CompanyProviderProfileId, employee.Email, "تكليف بمشروع: " + task.Project.Trim(), (name, email) =>
+            EmailLayout.Page(true, "تكليف بمشروع", task.Project.Trim(), $"""
+                <p style="margin:0">أهلًا <bdi>{EmailLayout.E(employee.Name)}</bdi>،</p>
+                <p style="margin:4px 0 0">اختارتك شركة <strong><bdi>{EmailLayout.E(name)}</bdi></strong> للمشاركة في هذا المشروع.</p>
+                """ + EmailLayout.Panel("دورك في المشروع", task.Role)
+                + (string.IsNullOrWhiteSpace(task.Note) ? "" : EmailLayout.Panel("تعليمات من الشركة", task.Note.Trim()))
+                + """<p style="margin:20px 0 0">حدّد إذا كنت متاحًا للمهمة. بإمكانك إضافة ملاحظة مع ردّك.</p>"""
+                + EmailLayout.Button(replyUrl, "ردّ على المهمة"), Contact(true, name, email)), cancellationToken);
 
+    /// <summary>Sends for a company. <paramref name="content"/> is ready HTML; its values must already be encoded.</summary>
     public Task<(bool Sent, string? Error)> SendCompanyAsync(
-        int companyProviderProfileId, string recipient, string subject, string htmlBody,
+        int companyProviderProfileId, string recipient, string subject, string title, string content,
         CancellationToken cancellationToken = default) =>
-        SendCompanyMessageAsync(companyProviderProfileId, recipient, subject, (name, email) =>
-            $"<p><strong>Company:</strong> {WebUtility.HtmlEncode(name)}<br><strong>Company email:</strong> {WebUtility.HtmlEncode(email)}</p>" + htmlBody,
-            null, cancellationToken);
+        SendCompanyMessageAsync(companyProviderProfileId, recipient, subject,
+            (name, email) => EmailLayout.Page(false, name, title, content, Contact(false, name, email)), cancellationToken);
+
+    private static string Contact(bool arabic, string company, string email) =>
+        $"""{(arabic ? "للتواصل مع" : "Contact")} <bdi>{EmailLayout.E(company)}</bdi><br><a dir="ltr" href="mailto:{EmailLayout.E(email)}" style="color:#355e3b">{EmailLayout.E(email)}</a>""";
 
     private async Task<(bool Sent, string? Error)> SendCompanyMessageAsync(
         int companyProviderProfileId, string recipient, string subject, Func<string, string, string> render,
-        string? logoId, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         var company = await db.ProviderProfiles.AsNoTracking()
             .Include(x => x.User)
@@ -201,26 +180,7 @@ public sealed class TeamlyEmailSender(
         {
             var name = company.DisplayBusinessName;
             var email = company.User.Email;
-            using var message = new MailMessage
-            {
-                From = new MailAddress(from, "TEAMLY"),
-                Subject = subject,
-                IsBodyHtml = true,
-                Body = render(name, email),
-                BodyEncoding = System.Text.Encoding.UTF8
-            };
-            if (logoId != null)
-            {
-                var html = AlternateView.CreateAlternateViewFromString(message.Body, System.Text.Encoding.UTF8, "text/html");
-                message.AlternateViews.Add(html);
-                html.LinkedResources.Add(new LinkedResource(Path.Combine(environment.WebRootPath, "img", "logo3.png"), "image/png")
-                {
-                    ContentId = logoId,
-                    TransferEncoding = System.Net.Mime.TransferEncoding.Base64
-                });
-                message.Body = "";
-            }
-            message.To.Add(new MailAddress(recipient));
+            using var message = Compose(from, recipient, subject, render(name, email));
             message.ReplyToList.Add(new MailAddress(email));
             await DeliverAsync(message, from, AppPassword!, cancellationToken);
             return (true, null);

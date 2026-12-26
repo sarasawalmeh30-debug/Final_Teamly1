@@ -34,6 +34,6 @@ public record SignatureStatus(int Id, string Kind, int Version, DateTime Provide
 public record ContractRow(string Project, string Provider, int ProjectId, int Packages, Booking? Booking,
     bool LegacyPaid, bool ProjectClosed, List<SignatureStatus> Agreements)
 {
-    public bool Closed => Booking?.Stage == "Completed" || Booking == null && (LegacyPaid || ProjectClosed);
+    public bool Closed => Booking?.Stage is "Completed" or Services.ClaimDeadlines.Unpaid || Booking == null && (LegacyPaid || ProjectClosed);
     public bool NeedsAction => Booking != null && Services.Fulfillment.Actions(Booking, "Client").Any(a => a != "Request pickup");
 }

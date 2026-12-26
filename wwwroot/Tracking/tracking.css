@@ -478,7 +478,7 @@
 .alternative-provider .profile-btn {
     display:inline-flex;align-items:center;justify-content:center;gap:10px;
     color:white;background:linear-gradient(125deg,#497c50,#305b38);border:0;border-radius:11px;
-    padding:10px 4px;font:650 13px/1.4 system-ui;cursor:pointer;
+    padding:10px 4px;font:650 13px/1.4 system-ui;cursor:pointer;text-decoration:none;
 }
 .alternative-provider .profile-btn::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
 .alternative-provider .profile-btn:hover {background:#274b2e}

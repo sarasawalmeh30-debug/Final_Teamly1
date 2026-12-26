@@ -66,3 +66,45 @@ dialog.cliq-review {
     .cliq-method, .cliq-review section { padding: 16px; }
     .cliq-review .cliq-amount { font-size: 28px; }
 }
+
+/* Demo card form */
+.cliq-review .demo-card { min-width: 0; margin: 0 0 14px; padding: 0; border: 0; text-align: start; }
+.cliq-review .demo-card legend { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 12px; padding: 0; color: #233b2a; font-size: 16px; font-weight: 700; }
+.cliq-review .card-field { min-width: 0; margin-bottom: 12px; }
+.cliq-review .card-field label { display: block; margin-bottom: 6px; color: #344a39; font-size: 14px; font-weight: 600; }
+.cliq-review .card-field input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 46px;
+    padding: 0 13px;
+    border: 1px solid #c9dac5;
+    border-radius: 11px;
+    background: #fbfdfa;
+    color: #203928;
+    font: inherit;
+    font-size: 16px;
+}
+html[lang=ar] .cliq-review .card-field input[dir=ltr] { text-align: right; }
+.cliq-review .card-field input::placeholder { color: #788a7c; opacity: 1; }
+.cliq-review .card-field input:focus { outline: 3px solid #6f9b7345; border-color: #6f9b73; }
+.cliq-review .card-field input[aria-invalid=true] { border-color: #b5463c; }
+.cliq-review .card-error { margin: 5px 0 0; color: #a33228; font-size: 13px; line-height: 1.45; }
+.cliq-review .card-error:empty { display: none; }
+.cliq-review .card-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cliq-review .card-help { margin: 0; font-size: 13px; line-height: 1.5; }
+/* Keeps the Pay button in view on a laptop. */
+dialog.cliq-review:has(.demo-card:not([hidden])) { width: min(480px, 92vw); }
+.cliq-review:has(.demo-card:not([hidden])) {
+    & section { padding-top: 10px; }
+    & .cliq-name { margin: 4px 0; }
+    & .cliq-amount { margin: 6px 0 12px; font-size: 28px; }
+    & .demo-card { margin-bottom: 10px; }
+    & .demo-card legend { margin-bottom: 8px; }
+    & .card-field { margin-bottom: 9px; }
+    & .card-field label { margin-bottom: 4px; }
+    & .card-field input { height: 42px; }
+    & .cliq-note { margin: 0; padding: 9px; font-size: 13px; }
+    & .cliq-confirm { margin-top: 10px; }
+    & [role=status]:empty { display: none; }
+}

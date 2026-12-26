@@ -11,7 +11,7 @@ using TEAMLY.Web.Services;
 
 namespace TEAMLY.Web.Areas.Client.Controllers;
 
-[ApiController]
+/// <summary>Writes the replies and project summaries of the AI Chat page. The page asks for them without reloading.</summary>
 [Area("Client")]
 [Authorize(Roles = "Client")]
 public sealed class AiAssistantController(
@@ -21,7 +21,7 @@ public sealed class AiAssistantController(
     IConfiguration configuration,
     AssistantTools tools,
     ILogger<AiAssistantController> logger,
-    IWebHostEnvironment environment) : ControllerBase
+    IWebHostEnvironment environment) : Controller
 {
     private const string OutOfScopeReply = "I can only help with TEAMLY and planning your event project. Please ask me about services, providers, bookings, budgets, or using TEAMLY.";
     private const string OutOfScopeReplyArabic = "بقدر أساعدك بمواضيع TEAMLY وتخطيط الفعاليات والمشاريع فقط. اسألني عن الخدمات أو المزوّدين أو الطلبات أو الميزانية أو استخدام TEAMLY.";
@@ -29,18 +29,18 @@ public sealed class AiAssistantController(
     private static readonly JsonSerializerOptions SummaryJsonOptions = new(JsonSerializerDefaults.Web);
     private string UserId => users.GetUserId(User)!;
 
-    [HttpPost("/api/ai/conversations/{id:int}/reply")]
-    public async Task<IActionResult> Reply(int id, [FromBody] AiReplyRequest request, CancellationToken cancellationToken)
-        => await GenerateReply(id, request.MessageId, null, cancellationToken);
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reply(int id, int messageId, CancellationToken cancellationToken)
+        => await GenerateReply(id, messageId, null, cancellationToken);
 
     public sealed record ChatTurn(string Role, string Content);
 
     [AllowAnonymous]
-    [HttpPost("/api/ai/guest/reply")]
+    [HttpPost, ValidateAntiForgeryToken]
     [RequestSizeLimit(256_000)]
-    public Task<IActionResult> GuestReply([FromBody] List<ChatTurn> history, CancellationToken cancellationToken)
+    public Task<IActionResult> GuestReply([FromBody] List<ChatTurn>? history, CancellationToken cancellationToken)
     {
-        if (history.Count is < 1 or > 20 || history.Any(turn => turn is null ||
+        if (history is null || history.Count is < 1 or > 20 || history.Any(turn => turn is null ||
             turn.Role is not ("user" or "assistant") || string.IsNullOrWhiteSpace(turn.Content) ||
             turn.Content.Length > (turn.Role == "user" ? 2000 : 6000)) || history[^1].Role != "user")
             return Task.FromResult<IActionResult>(BadRequest(new { error = "Invalid chat history." }));
@@ -104,7 +104,10 @@ public sealed class AiAssistantController(
                 userMessage.Content.Any(character => character is >= '\u0600' and <= '\u06FF'));
             if (me is not null)
                 messages.Add(new { role = "system", content = AssistantTools.Rules("Client") + "\n" + await tools.Data(me, cancellationToken) });
-            messages.AddRange(priorMessages.Select(x => (object)new { role = x.Role, content = StripProjectSummaryMetadata(x.Content) }));
+            // An answer that was given more than once is sent once, so the model does not copy the repetition.
+            var turns = priorMessages.Select(x => new ChatTurn(x.Role, StripProjectSummaryMetadata(x.Content))).ToList();
+            messages.AddRange(turns.Where((turn, index) => turn.Role != "assistant" || !turns.Skip(index + 1).Any(later => later.Role == "assistant" && later.Content == turn.Content))
+                .Select(turn => (object)new { role = turn.Role, content = turn.Content }));
 
             var extraFields = me is null ? [] : AssistantTools.SchemaFields("Client");
             var responseSchema = new
@@ -184,10 +187,16 @@ public sealed class AiAssistantController(
             if (inScope && me is not null)
             {
                 if (root.TryGetProperty("action", out var action) && action.ValueKind == JsonValueKind.Object
-                    && action.TryGetProperty("name", out var actionName) && actionName.GetString() is { } name && name != "none")
+                    && action.TryGetProperty("name", out var actionName) && actionName.GetString() is { } name && name != "none"
+                    && !AssistantTools.Unasked(name, answer, turns.Where(turn => turn.Role == "user").Select(turn => turn.Content).Append(userMessage.Content).TakeLast(3)))
                 {
-                    (card, var problem) = await tools.Prepare(me, name, action.TryGetProperty("args", out var args) ? args : default, cancellationToken);
-                    if (problem is not null) answer = problem;
+                    (card, var problem) = await tools.Prepare(me, name, action.TryGetProperty("args", out var args) ? args : default, cancellationToken, new Dictionary<string, string>
+                    {
+                        ["name"] = projectSummary.ProjectType, ["location"] = projectSummary.Location, ["event_date"] = projectSummary.Date,
+                        ["budget"] = projectSummary.Budget, ["description"] = projectSummary.ProjectDetails,
+                        ["services"] = string.Join(", ", projectSummary.Services), ["said"] = userMessage.Content
+                    });
+                    answer = AssistantTools.Settle(answer, problem, turns.LastOrDefault(turn => turn.Role == "assistant")?.Content);
                 }
                 if (root.TryGetProperty("figure", out var chart) && chart.ValueKind == JsonValueKind.String)
                     figure = await tools.Draw(me, chart.GetString(), cancellationToken);
@@ -235,8 +244,8 @@ public sealed class AiAssistantController(
         }
     }
 
-    [HttpPost("/api/ai/conversations/{id:int}/summary")]
-    public async Task<IActionResult> RefreshProjectSummary(int id, CancellationToken cancellationToken)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Summary(int id, CancellationToken cancellationToken)
     {
         try
         {
@@ -417,6 +426,4 @@ public sealed class AiAssistantController(
     {
         public static ProjectSummary Empty { get; } = new("", [], "", "", "", "");
     }
-
-    public sealed record AiReplyRequest(int MessageId);
 }

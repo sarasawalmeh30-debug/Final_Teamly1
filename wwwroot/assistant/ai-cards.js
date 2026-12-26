@@ -80,7 +80,7 @@
             let body = step.body == null ? undefined : JSON.parse(JSON.stringify(step.body), (key, value) => value === "$id" ? id : value);
             if (step.form && body) {
                 const form = new FormData();
-                Object.entries(body).forEach(([key, value]) => { if (value != null) form.append(key, value); });
+                Object.entries(body).forEach(([key, value]) => { if (value != null) [value].flat().forEach(item => form.append(key, item)); });
                 body = form;
             }
             const result = await window.TEAMLY.request(step.path, { method: step.method, body, headers: { Accept: "application/json" } });

@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Globalization;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -6,11 +6,9 @@ using TEAMLY.Web.Data;
 using TEAMLY.Web.Models;
 using TEAMLY.Web.Services;
 
+// Forms send numbers as 7.5, whatever language Windows uses on this computer.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("en-US");
 var builder = WebApplication.CreateBuilder(args);
-var draftKeys = new HashSet<string>(StringComparer.Ordinal)
-{
-    "project", "provider-selection", "provider-bookings", "registration", "tracking-return", "last-workspace-page", "admin-followed-projects"
-};
 builder.Services.AddDbContext<TeamlyDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Teamly")));
 builder.Services.AddIdentityApiEndpoints<AppUser>()
@@ -55,7 +53,7 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.SameSite = SameSiteMode.Strict;
 });
 builder.Services.AddAuthorization();
-builder.Services.AddControllersWithViews()
+builder.Services.AddControllersWithViews(options => { options.Filters.Add<ExpiredForm>(); options.Filters.Add<LastPage>(); })
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter()));
 builder.Services.AddHttpClient("ollama", client =>
 {
@@ -70,6 +68,14 @@ builder.Services.AddHttpClient<JoPaccSandbox>(client =>
 builder.Services.AddScoped<WorkflowNotices>();
 builder.Services.AddScoped<ProjectWorkflowService>();
 builder.Services.AddScoped<AssistantTools>();
+builder.Services.AddScoped<AdminRecords>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ClientTeam>();
+builder.Services.AddScoped<ClientTracking>();
+builder.Services.AddScoped<ProviderWorkspace>();
+builder.Services.AddScoped<CompanyTeam>();
+builder.Services.AddScoped<PortfolioFiles>();
+builder.Services.AddScoped<Accounts>();
 builder.Services.AddSingleton<FirstLoginCodes>();
 builder.Services.AddScoped<TeamlyEmailSender>();
 builder.Services.AddHostedService<RequestExpiryWorker>();
@@ -113,20 +119,15 @@ app.Use(async (context, next) =>
 {
     var unsafeMethod = HttpMethods.IsPost(context.Request.Method) || HttpMethods.IsPut(context.Request.Method)
         || HttpMethods.IsPatch(context.Request.Method) || HttpMethods.IsDelete(context.Request.Method);
-    var jsonAuthRequest = HttpMethods.IsPost(context.Request.Method)
-        && (context.Request.Path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase)
-            || context.Request.Path.Equals("/api/auth/register", StringComparison.OrdinalIgnoreCase))
-        && context.Request.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) == true;
     var origin = context.Request.Headers.Origin.ToString();
     var sameOrigin = string.IsNullOrEmpty(origin)
         || string.Equals(origin.TrimEnd('/'), $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase);
     var fetchSite = context.Request.Headers["Sec-Fetch-Site"].ToString();
-    var safeJsonAuth = jsonAuthRequest && sameOrigin && !string.Equals(fetchSite, "cross-site", StringComparison.OrdinalIgnoreCase);
     var browserApiContentType = context.Request.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) == true
         || context.Request.ContentType?.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase) == true;
     var sameOriginBrowserFetch = browserApiContentType && sameOrigin
         && string.Equals(fetchSite, "same-origin", StringComparison.OrdinalIgnoreCase);
-    if (unsafeMethod && context.Request.Path.StartsWithSegments("/api") && !safeJsonAuth && !sameOriginBrowserFetch)
+    if (unsafeMethod && context.Request.Path.StartsWithSegments("/api") && !sameOriginBrowserFetch)
     {
         try
         {
@@ -146,18 +147,18 @@ app.Use(async (context, next) =>
     var user = context.User;
     var path = context.Request.Path;
     if ((user.IsInRole("IndividualProvider") || user.IsInRole("CompanyProvider")) &&
-        !path.StartsWithSegments("/api/auth") && !path.StartsWithSegments("/api/security") &&
+        !path.StartsWithSegments("/Client/Account") &&
         !path.StartsWithSegments("/Client/Settings") &&
-        !path.StartsWithSegments("/Provider/Terms") && !path.StartsWithSegments("/api/terms") &&
-        !path.Equals("/api/providers/me/portfolio/upload", StringComparison.OrdinalIgnoreCase) &&
+        !path.StartsWithSegments("/Provider/Terms") &&
         (path.StartsWithSegments("/api") || path.StartsWithSegments("/Provider") ||
-         path.StartsWithSegments("/Bookings") || path.StartsWithSegments("/Client") || path.StartsWithSegments("/Company")))
+         path.StartsWithSegments("/Bookings") || path.StartsWithSegments("/Client") || path.StartsWithSegments("/Company") ||
+         path.StartsWithSegments("/WorkspaceAssistant")))
     {
         var db = context.RequestServices.GetRequiredService<TeamlyDbContext>();
         var id = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (!await db.ProviderProfiles.AnyAsync(p => p.UserId == id && p.IsActive && p.ApprovalStatus == "Approved"))
         {
-            if (path.StartsWithSegments("/api"))
+            if (path.StartsWithSegments("/api") || context.Request.Headers.Accept.ToString().Contains("application/json"))
             {
                 context.Response.StatusCode = 403;
                 await context.Response.WriteAsJsonAsync(new { error = "Provider approval is required." });
@@ -171,57 +172,8 @@ app.Use(async (context, next) =>
 app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok", service = "TEAMLY" }));
-app.MapGet("/api/security/csrf", (HttpContext context, IAntiforgery antiforgery) =>
-{
-    var tokens = antiforgery.GetAndStoreTokens(context);
-    context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
-    context.Response.Headers.Pragma = "no-cache";
-    return Results.Ok(new { requestToken = tokens.RequestToken });
-}).AllowAnonymous();
-app.MapGet("/api/session/drafts/{key}", (string key, HttpContext context) =>
-{
-    if (!draftKeys.Contains(key)) return Results.NotFound();
-    var value = context.Session.GetString($"draft:{key}");
-    return value is null ? Results.NoContent() : Results.Content(value, "application/json");
-});
-app.MapPut("/api/session/drafts/{key}", async (string key, HttpContext context) =>
-{
-    if (!draftKeys.Contains(key)) return Results.NotFound();
-    if (!context.Request.HasJsonContentType()) return Results.StatusCode(415);
-    using var reader = new StreamReader(context.Request.Body);
-    var buffer = new char[64_001];
-    var length = await reader.ReadBlockAsync(buffer.AsMemory(), context.RequestAborted);
-    if (length == buffer.Length) return Results.BadRequest(new { error = "Draft is too large." });
-    var json = new string(buffer, 0, length).Trim();
-    // Earlier workspace pages sent the return path without JSON quotes.
-    if (key == "last-workspace-page" && json.StartsWith('/'))
-        json = JsonSerializer.Serialize(json);
-    try
-    {
-        using var document = JsonDocument.Parse(json);
-        if (key == "last-workspace-page")
-        {
-            var path = document.RootElement.ValueKind == JsonValueKind.String ? document.RootElement.GetString() : null;
-            if (string.IsNullOrEmpty(path) || path.Length > 2000 || !path.StartsWith('/') ||
-                path.StartsWith("//") || path.Contains('\\') || path.Any(char.IsControl))
-                return Results.BadRequest(new { error = "Invalid workspace path." });
-        }
-    }
-    catch (JsonException)
-    {
-        return Results.BadRequest(new { error = "Invalid draft JSON." });
-    }
-    context.Session.SetString($"draft:{key}", json);
-    await context.Session.CommitAsync();
-    return Results.NoContent();
-});
-app.MapDelete("/api/session/drafts/{key}", async (string key, HttpContext context) =>
-{
-    if (!draftKeys.Contains(key)) return Results.NotFound();
-    context.Session.Remove($"draft:{key}");
-    await context.Session.CommitAsync();
-    return Results.NoContent();
-});
+// Listed first so that links and redirects always name the action, as in /Client/Tracking/Index.
+app.MapControllerRoute(name: "area-pages", pattern: "{area:exists}/{controller}/{action}/{id?}");
 app.MapControllerRoute(name: "areas", pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 

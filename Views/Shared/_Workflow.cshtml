@@ -79,7 +79,7 @@ else
         </div>
     }
     else if (ViewData["ProviderTerms"] is true) {
-        <header class="provider-banner" data-scene="terms"><h1>Service Terms</h1><p>Set your prices and policies and check their approval status.</p></header>
+        <header class="provider-banner" data-scene="terms"><h1>@(ViewData["BannerTitle"] ?? "Service Terms")</h1><p>@(ViewData["BannerText"] ?? "Set your prices and policies and check their approval status.")</p></header>
     }
     else if (ViewData["ImportantInbox"] is not true && ViewData["ClientTracking"] == null && ViewData["BookingDetails"] == null && ViewData["ContractCopy"] == null && ViewData["ServiceTracking"] == null) { <h1>@ViewData["Title"]</h1> }
     @if (TempData["Error"] is string error) { <p role="alert">@error</p> }

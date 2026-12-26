@@ -1,5 +1,11 @@
+@model DashboardViewModel
 @{
     Layout = null;
+    var total = Model.Requests.Count;
+    var today = Show.Local(DateTime.UtcNow);
+    var english = System.Globalization.CultureInfo.InvariantCulture;
+    string Percent(int count) => total == 0 ? "—" : Math.Round(Model.Share(count), MidpointRounding.AwayFromZero) + "%";
+    string Size(int count) => "--share:" + Model.Share(count).ToString("0.##", english) + "%";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -13,7 +19,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
     <link rel="stylesheet" href="dashboard.css?v=plans-1">
-    <script src="provider_sidebar.js?v=assistant-mascot-20261206" defer></script>
+    <script src="/Provider/provider_sidebar.js" defer asp-append-version="true"></script>
     <script src="/Provider/dashboard.js" asp-append-version="true" defer></script>
     <script src="/js/teamly-client.js"></script>
 <link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
@@ -27,17 +33,15 @@
                 <header class="garden-heading provider-banner">
                     <div>
                         <span class="eyebrow">PROVIDER WORKSPACE</span>
-                        <h1 id="dashboard-title">Welcome to your dashboard <span class="welcome-wave" aria-hidden="true">👋</span></h1>
+                        <h1 id="dashboard-title">Hello, @Model.FirstName! <span class="welcome-wave" aria-hidden="true">👋</span></h1>
                         <p id="dashboard-subtitle">Here’s what’s happening with your services.</p>
-                        <a class="company-team-dashboard-link" id="company-team-dashboard-link" href="/Company/Team/Index" hidden><i class="fa fa-users" aria-hidden="true"></i><span>Manage Company Team</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                        <a class="company-team-dashboard-link" id="company-team-dashboard-link" href="/Company/Team/Index" hidden="@(!Model.Company)"><i class="fa fa-users" aria-hidden="true"></i><span>Manage Company Team</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                     </div>
                     <div class="garden-tools">
                         <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="request-search" type="search" aria-label="Search requests" placeholder="Search requests"></label>
-                        <a href="/Provider/Notifications/Index" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0"/></svg><span id="unreadNotifications">—</span></a>
+                        <a href="/Provider/Notifications/Index" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 3 4 0"/></svg><span id="unreadNotifications">@Model.Unread</span></a>
                     </div>
                 </header>
-
-                <div class="dashboard-alert" id="dashboardAlert" role="status" aria-live="polite" hidden></div>
 
                 <section class="garden-stage" aria-label="Request summary">
                     <svg width="0" height="0" aria-hidden="true" class="garden-shape">
@@ -48,25 +52,25 @@
                     <div class="garden-picture"></div>
                     <div class="next-event">
                         <span id="event-label">At a glance</span>
-                        <h2 id="event-name" dir="auto">Your requests</h2>
-                        <p id="event-info" dir="auto"></p>
+                        <h2 id="event-name" dir="auto">@total @(total == 1 ? "request" : "requests")</h2>
+                        <p id="event-info" dir="auto">@(total == 0 ? "New client requests will appear here." : $"{Model.Pending} pending · {Model.Accepted} accepted · {Model.Closed} closed")</p>
                         <a id="event-link" href="/Provider/Requests/Index">View requests</a>
                     </div>
                     <a class="day-stamp" href="/Provider/Calendar/Index" aria-label="Open calendar">
-                        <span id="day-name"></span><strong id="day-number"></strong><span id="day-month"></span>
+                        <span id="day-name">@today.ToString("dddd", english)</span><strong id="day-number">@today.Day</strong><span id="day-month">@today.ToString("MMMM yyyy", english)</span>
                     </a>
                     <a class="inbox-note" href="/Provider/Requests/Index">
                         <span>Request inbox</span>
-                        <strong id="pendingRequests">—</strong>
+                        <strong id="pendingRequests">@Model.Pending</strong>
                         <span>Awaiting your reply</span>
                     </a>
                 </section>
                 <section class="garden-shortcuts">
                     <h2>Quick access</h2>
                     <nav aria-label="Provider shortcuts">
-                        <a href="/Provider/Requests/Index"><img src="banners/inbox.png" alt=""><strong>Project Requests</strong><small><span id="totalRequests">—</span> total</small></a>
+                        <a href="/Provider/Requests/Index"><img src="banners/inbox.png" alt=""><strong>Project Requests</strong><small><span id="totalRequests">@total</span> total</small></a>
                         <a href="/Provider/Calendar/Index"><img src="banners/schedule.png" alt=""><strong>Calendar</strong><small>Manage availability</small></a>
-                        <a href="/Bookings/Index"><img src="banners/transport.png" alt=""><strong>Service Tracking</strong><small><span id="acceptedRequests">—</span> accepted</small></a>
+                        <a href="/Bookings/Index"><img src="banners/transport.png" alt=""><strong>Service Tracking</strong><small><span id="acceptedRequests">@Model.Accepted</span> accepted</small></a>
                         <a href="/Provider/Terms/Index"><img src="banners/paper.png" alt=""><strong>Service Terms</strong><small>Prices and policies</small></a>
                     </nav>
                 </section>
@@ -78,44 +82,69 @@
                             <a class="text-link" href="/Provider/Requests/Index">View requests <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                         </div>
                         <div class="chart-content">
-                            <div class="donut-chart" id="requestDonut" role="img" aria-label="Request status chart">
-                                <div class="donut-hole"><strong id="donutTotal">—</strong><span>requests</span></div>
+                            <div class="donut-chart" id="requestDonut" role="img" aria-label="@total total requests">
+                                <div class="donut-hole"><strong id="donutTotal">@total</strong><span>@(total == 1 ? "request" : "requests")</span></div>
                             </div>
                             <div class="chart-legend" id="chartLegend" aria-label="Request status breakdown">
-                                <div class="legend-row"><span class="legend-dot dot-pending"></span><span>Pending</span><strong id="legendPending">—</strong></div>
-                                <div class="legend-row"><span class="legend-dot dot-accepted"></span><span>Accepted</span><strong id="legendAccepted">—</strong></div>
-                                <div class="legend-row"><span class="legend-dot dot-closed"></span><span>Closed</span><strong id="legendClosed">—</strong></div>
+                                <div class="legend-row" style="@Size(Model.Pending)" data-share="@Percent(Model.Pending)"><span class="legend-dot dot-pending"></span><span>Pending</span><strong id="legendPending">@Model.Pending</strong></div>
+                                <div class="legend-row" style="@Size(Model.Accepted)" data-share="@Percent(Model.Accepted)"><span class="legend-dot dot-accepted"></span><span>Accepted</span><strong id="legendAccepted">@Model.Accepted</strong></div>
+                                <div class="legend-row" style="@Size(Model.Closed)" data-share="@Percent(Model.Closed)"><span class="legend-dot dot-closed"></span><span>Closed</span><strong id="legendClosed">@Model.Closed</strong></div>
                             </div>
                         </div>
-                        <p class="chart-note" id="chartNote">Request statuses update as clients and providers respond.</p>
+                        <p class="chart-note" id="chartNote">@(total == 0 ? "No requests yet" : Model.Pending == 0 ? "You're all caught up." : Model.Pending == 1 ? "1 request needs your reply" : $"{Model.Pending} requests need your reply")</p>
                     </article>
 
                     <article class="dashboard-panel profile-panel">
                         <div class="panel-heading">
                             <div><span class="panel-kicker">YOUR PRESENCE</span><h2>Profile completion</h2></div>
-                            <span class="profile-score" id="profileScore">—%</span>
+                            <span class="profile-score" id="profileScore">@Model.Score%</span>
                         </div>
-                        <div class="profile-progress"><span id="profileProgress"></span></div>
-                        <p id="profileHint">Complete your profile to help clients learn about your services.</p>
-                        <ul class="profile-checklist" id="profileChecklist" aria-label="Profile setup checklist"></ul>
+                        <div class="profile-progress"><span id="profileProgress" style="width:@Model.Score%"></span></div>
+                        <p id="profileHint">@Model.Hint</p>
+                        <ul class="profile-checklist" id="profileChecklist" aria-label="Profile setup checklist">
+                            @foreach (var (label, done) in Model.Profile)
+                            {
+                                <li class="@(done ? "is-complete" : "")" aria-label="@label @(done ? "complete" : "missing")"><i aria-hidden="true"></i>@label</li>
+                            }
+                        </ul>
                         <a class="profile-link" href="/Provider/Profile/Index">Edit profile <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                     </article>
                 </section>
 
-                <section class="dashboard-panel insights-panel" id="insightsPanel" hidden>
+                @if (Model.Insights is { } insights)
+                {
+                <section class="dashboard-panel insights-panel" id="insightsPanel">
                     <div class="panel-heading"><div><span class="panel-kicker">BUSINESS PLAN</span><h2>Performance insights</h2></div></div>
-                    <dl id="insightsList"></dl>
+                    <dl id="insightsList">
+                        <div><dt>Requests in 30 days</dt><dd>@insights.Received</dd></div>
+                        <div><dt>Acceptance rate</dt><dd>@(insights.AcceptanceRate is { } rate ? rate + "%" : "—")</dd></div>
+                        <div><dt>Average reply time</dt><dd>@(insights.ReplyHours is { } hours ? hours.ToString(english) + " hours" : "—")</dd></div>
+                        <div><dt>Returning clients</dt><dd>@insights.ReturningClients</dd></div>
+                        <div><dt>Average rating</dt><dd>@(insights.Rating is { } average ? average.ToString("0.0", english) : "—")</dd></div>
+                    </dl>
                 </section>
+                }
 
                 <section class="dashboard-panel recent-panel">
                     <div class="panel-heading">
                         <div><span class="panel-kicker">LATEST ACTIVITY</span><h2>Recent requests</h2></div>
                         <a class="text-link" href="/Provider/Requests/Index">Open inbox <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                     </div>
-                    <div class="recent-list" id="recentRequests" aria-live="polite">
-                        <div class="dashboard-loading"><span></span>Loading your requests…</div>
+                    @* All requests are here for the search box. Five show until something is typed. *@
+                    <div class="recent-list" id="recentRequests" aria-live="polite" hidden="@(total == 0)">
+                        @for (var i = 0; i < total; i++)
+                        {
+                            var item = Model.Requests[i];
+                            <div class="recent-row" data-search="@($"{item.Project} {item.Service} {item.Client} {item.Status}".ToLowerInvariant())" hidden="@(i > 4)">
+                                <div class="recent-project"><span class="recent-icon" aria-hidden="true">@Show.Initials(item.Client)</span><span class="recent-project-copy"><strong dir="auto">@item.Project</strong><small dir="auto">@item.Client</small></span></div>
+                                <span class="recent-service" dir="auto">@item.Service</span>
+                                <span class="recent-date">@Show.Local(item.CreatedAt).ToString("MMM d, yyyy", english)</span>
+                                <span class="request-status @(item.Status switch { RequestStatus.Pending => "", RequestStatus.Accepted => "accepted", _ => "closed" })">@item.Status</span>
+                            </div>
+                        }
+                        <p id="recentNone" hidden>No matching requests.</p>
                     </div>
-                    <div class="recent-empty" id="recentEmpty" hidden>
+                    <div class="recent-empty" id="recentEmpty" hidden="@(total > 0)">
                         <span><i class="fa fa-inbox" aria-hidden="true"></i></span>
                         <strong>No requests yet</strong>
                         <p>New client requests will appear here when they arrive.</p>

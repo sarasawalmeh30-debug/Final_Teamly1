@@ -1528,3 +1528,5 @@
 @media(max-width:768px){
     .payments-layout .payments-main{padding-top:68px}
 }
+
+.checkout-help.claim-late{padding:11px 14px;border:1px solid #f0cabf;border-radius:12px;background:#fff1ed;color:#96351f}

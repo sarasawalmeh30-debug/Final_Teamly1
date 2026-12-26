@@ -1,0 +1,51 @@
+@model ReviewItem
+@{
+    // Set only when this popup's form was refused.
+    var form = ViewData["Form"] as ReviewFormViewModel;
+    var errors = form is null ? "" : string.Join(" ", ViewData.ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage).Distinct());
+    string[] scale = ["Poor", "Fair", "Good", "Very good", "Excellent"];
+}
+<dialog id="review-@Model.Key" class="record-popup" aria-labelledby="review-title-@Model.Key" data-open="@(form is null ? null : "true")">
+    <header><h2 id="review-title-@Model.Key" dir="auto">@Model.Provider</h2><button type="button" class="record-close" aria-label="Close" data-close-dialog>&times;</button></header>
+    <div class="record-body">
+        <p class="review-context"><bdi>@Model.Project</bdi> #@Model.ProjectId &middot; <bdi>@Model.Service</bdi> &middot; @(Model.EventDate is { } day ? Show.Day(day) : "Date not set")</p>
+        @if (Model.Rating is { } rating)
+        {
+            <div class="review-saved"><div class="review-saved-stars" aria-label="@rating out of 5 stars">@(new string('★', rating) + new string('☆', 5 - rating))</div><p dir="auto">@Model.Comment</p></div>
+        }
+        else if (Model.Completed)
+        {
+            <form class="review-form" asp-action="Create" method="post">
+                <input type="hidden" name="ProjectId" value="@Model.ProjectId">
+                <input type="hidden" name="ProviderProfileId" value="@Model.ProviderId">
+                <h4>How was your experience?</h4>
+                <div class="review-fields">
+                    <fieldset class="review-score">
+                        <legend>Rating</legend>
+                        <div class="review-stars">
+                            @for (var i = 1; i <= 5; i++)
+                            {
+                                <label title="@scale[i - 1]">
+                                    <input required type="radio" name="Rating" value="@i" checked="@(form?.Rating == i)" aria-label="@i out of 5 — @scale[i - 1]">
+                                    <span aria-hidden="true">★</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                    <label class="review-writing">Your review<textarea dir="auto" name="Comment" maxlength="1200" required placeholder="Tell us about your experience…">@form?.Comment</textarea></label>
+                </div>
+                <div class="review-form-actions"><button class="review-submit" type="submit">Submit review</button></div>
+            </form>
+        }
+        else
+        {
+            <div class="review-card-complete">When the service is finished, mark this project complete to leave your review.</div>
+            <form asp-action="Complete" method="post">
+                <input type="hidden" name="projectId" value="@Model.ProjectId">
+                <input type="hidden" name="providerId" value="@Model.ProviderId">
+                <button class="review-action" type="submit"><i class="fa fa-check" aria-hidden="true"></i> Mark project complete</button>
+            </form>
+        }
+    </div>
+    <div class="review-error" role="alert" hidden="@(errors.Length == 0)">@errors</div>
+</dialog>

@@ -1,5 +1,9 @@
+@model List<NotificationRow>
 @{
     Layout = null;
+    var kinds = new (string Kind, string Label, string Plural, string Icon)[] {
+        ("registration", "Registration", "Registrations", "fa-user-plus"), ("feedback", "Feedback", "Feedback", "fa-commenting-o"),
+        ("zoom", "Zoom request", "Zoom requests", "fa-video-camera"), ("contact", "Contact Us", "Contact Us", "fa-envelope-o") };
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -18,31 +22,68 @@
 <body>
 <div class="admin-layout">
     <div id="admin-sidebar-container" class="admin-sidebar-container"></div>
-    <main class="admin-main notifications-main">
+    <main data-admin-name="@ViewData["AdminName"]" class="admin-main notifications-main">
         <header class="notifications-header">
     <base href="/admain/">
             <div><a class="back-link" href="/Admin/Dashboard/Index"><i class="fa fa-angle-left" aria-hidden="true"></i> Dashboard</a><h1>Notifications</h1><p>Account, project, support, and meeting updates from TEAMLY.</p></div>
-            <div class="notifications-admin"><span class="avatar avatar-sm" id="notificationsAdminAvatar">A</span><span id="notificationsAdminName">Admin</span></div>
+            <div class="notifications-admin"><span class="avatar avatar-sm">@Show.Initials((string)ViewData["AdminName"]!)[..1]</span><span>@ViewData["AdminName"]</span></div>
         </header>
-        <section class="notification-stats" id="notificationStats" aria-label="Notification summary"></section>
+        <section class="notification-stats" aria-label="Notification summary">
+            <article class="notification-stat"><span><i class="fa fa-bell-o" aria-hidden="true"></i>All notifications</span><strong>@Model.Count</strong></article>
+            @foreach (var kind in kinds)
+            {
+                <article class="notification-stat"><span><i class="fa @kind.Icon" aria-hidden="true"></i>@kind.Plural</span><strong>@Model.Count(x => x.Kind == kind.Kind)</strong></article>
+            }
+        </section>
         <section class="notifications-card" aria-labelledby="notificationListTitle">
             <div class="notifications-card-head">
                 <div><h2 id="notificationListTitle">Activity feed</h2><p>New sign-ups, provider feedback, and Zoom meeting requests.</p></div>
                 <div class="notification-controls">
-                    <label class="notification-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search notifications</span><input id="notificationSearch" type="search" placeholder="Search activity"></label>
-                    <label><span class="sr-only">Filter by activity</span><select id="notificationFilter" class="form-control"><option value="all">All activity</option><option value="registration">Registrations</option><option value="feedback">Feedback</option><option value="zoom">Zoom requests</option><option value="contact">Contact Us</option></select></label>
-                    <button id="markAllRead" class="mark-read-button" type="button"><i class="fa fa-check" aria-hidden="true"></i> Mark all read</button>
+                    <label class="notification-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search notifications</span><input id="notificationSearch" data-record-search type="search" placeholder="Search activity"></label>
+                    <label><span class="sr-only">Filter by activity</span><select id="notificationFilter" data-record-filter="kind" class="form-control"><option value="all">All activity</option><option value="registration">Registrations</option><option value="feedback">Feedback</option><option value="zoom">Zoom requests</option><option value="contact">Contact Us</option></select></label>
+                    <form asp-action="ReadAll" method="post"><button id="markAllRead" class="mark-read-button" type="submit" disabled="@Model.All(x => x.IsRead)"><i class="fa fa-check" aria-hidden="true"></i> Mark all read</button></form>
                 </div>
             </div>
-            <div class="notification-list" id="notificationList" aria-live="polite"><p class="notification-loading">Loading notifications…</p></div>
+            <div class="notification-list" id="notificationList" data-records>
+            @foreach (var x in Model)
+            {
+                var kind = kinds.FirstOrDefault(k => k.Kind == x.Kind);
+                <article class="notification-item @(x.IsRead ? "" : "is-unread")" data-kind="@x.Kind" data-search="@($"{x.Title} {x.Actor} {x.Detail}".ToLowerInvariant())">
+                    <span class="notification-icon" aria-hidden="true"><i class="fa @(kind.Icon ?? "fa-bell-o")"></i></span>
+                    <div class="notification-copy"><div class="notification-title-row"><h3>@x.Title</h3>
+                        @if (!x.IsRead)
+                        {
+                            <span class="unread-dot" title="Unread"></span>
+                        }
+                        </div>
+                        <p><strong>@x.Actor</strong> · @x.Detail</p>
+                        @if (x.Link is { } link && (link.StartsWith("/Bookings/") || link.StartsWith("/Admin/")))
+                        {
+                            <a href="@link">Review →</a>
+                        }
+                        <div class="notification-meta"><span><i class="fa fa-clock-o" aria-hidden="true"></i>@Show.Stamp(x.Created)</span></div>
+                    </div>
+                    <div class="notification-item-actions"><span class="notification-type @x.Kind">@(kind.Label ?? "Activity")</span>
+                        @if (x.IsRead)
+                        {
+                            <span class="read-label">Read</span>
+                        }
+                        else
+                        {
+                            <form asp-action="Read" asp-route-id="@x.Id" method="post" data-quiet="read"><button class="read-one-button" type="submit">Mark read</button></form>
+                        }
+                    </div>
+                </article>
+            }
+                <p class="notification-empty" data-empty hidden="@(Model.Count > 0)">@(Model.Count == 0 ? "No notifications have been recorded yet." : "No notifications match this filter.")</p>
+            </div>
         </section>
-        <p class="notification-storage-note"><i class="fa fa-info-circle" aria-hidden="true"></i> Activity is stored in this browser. It is not synced to a server or shared across devices.</p>
-        <div class="notifications-error" id="notificationsError" role="alert" hidden></div>
+        <p class="notification-storage-note"><i class="fa fa-info-circle" aria-hidden="true"></i> Activity is stored in the TEAMLY database. Marking an item as read here does not change it for its owner.</p>
+        <div class="notifications-error" data-record-error role="alert" hidden></div>
     </main>
 </div>
-<script src="Admin_data.js"></script>
 <script src="/admain/pagination.js" asp-append-version="true"></script>
 <script src="admin-sidebar.js?v=assistant-mascot-20261206"></script>
-<script src="notifications.js"></script>
+<script src="/admain/admin-records.js" asp-append-version="true"></script>
 </body>
 </html>

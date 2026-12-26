@@ -1,5 +1,11 @@
+@model MarketplaceViewModel
 @{
     Layout = null;
+    var filter = Model.Filter;
+    var notice = TempData["NoticeTitle"] as string;
+    var tracking = TempData["TrackProject"];
+    string[] cities = ["Amman", "Irbid", "Zarqa"];
+    static string Place(string city) => city.Length == 0 ? "Location not provided" : city.TrimEnd().EndsWith("Jordan", StringComparison.OrdinalIgnoreCase) ? city : city + ", Jordan";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -26,16 +32,18 @@
     <link rel="stylesheet" href="/select_provider/directory.css" asp-append-version="true">
 </head>
 
-<body>
+<body class="@(Model.SignedIn ? "provider-authenticated" : "provider-guest")">
 
     <div id="navbar-container"></div>
 
     <div class="provider-layout">
 
         <!-- Existing Sidebar -->
-        <div id="sidebar-container"></div>
+        <div id="sidebar-container" data-guest="@(Model.SignedIn ? null : "true")"></div>
 
         <main class="provider-main">
+
+            <a class="page-back" id="page-back" href="/"><i class="fa fa-arrow-left" aria-hidden="true"></i> <span>Back</span></a>
 
             <!-- Page Header -->
             <header class="page-header">
@@ -51,6 +59,10 @@
                         <input
                             type="search"
                             id="provider-search"
+                            name="q"
+                            value="@filter.Q"
+                            form="provider-filters"
+                            autocomplete="off"
                             placeholder="Search by name, service, or location..."
                             aria-label="Search providers">
                     </div>
@@ -58,7 +70,7 @@
             </header>
 
             <!-- Project Information -->
-            <section class="project-summary">
+            <section class="project-summary" hidden="@(!Model.SignedIn)">
 
                 <div class="project-summary-main">
                     <div class="project-icon">
@@ -68,37 +80,43 @@
                     <div class="project-identity">
                         <label for="project-name" class="small-label">PROJECT NAME</label>
                         <div class="project-name-editor">
-                            <input id="project-name" class="project-name-input" type="text"
-                                   value="My project" maxlength="180" autocomplete="off"
+                            <input id="project-name" name="Name" form="send-form" class="project-name-input" type="text"
+                                   value="@Model.Name" readonly="@(Model.Destination is not null)" maxlength="180" autocomplete="off"
                                    placeholder="Enter project name" aria-describedby="name-feedback">
-                            <button type="button" id="edit-project-name" aria-controls="project-name">
+                            <button type="button" id="edit-project-name" aria-controls="project-name" hidden="@(Model.Destination is not null)">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 12-12a3 3 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>
                                 Edit name
                             </button>
                         </div>
                         <small id="name-feedback" role="status"></small>
 
-                        <label class="request-destination" hidden>
+                        <label class="request-destination" hidden="@(Model.Projects.Count == 0)">
                             Send requests to
-                            <select id="request-destination"><option value="">New project</option></select>
+                            <select id="request-destination" name="DestinationId" form="send-form">
+                                <option value="" data-name="@Model.ProjectName" data-location="@(Model.ClientLocation.Length > 0 ? Model.ClientLocation : "Location not set")" data-budget="@Show.Number(Model.Total) JOD">New project</option>
+                                @foreach (var project in Model.Projects)
+                                {
+                                    <option value="@project.Id" data-name="@project.Name" data-location="@project.Location" data-budget="@Show.Number(project.Budget) JOD" selected="@(project.Id == Model.DestinationId)">@project.Name · #@project.Id</option>
+                                }
+                            </select>
                         </label>
                         <div class="project-meta">
                             <span>
                                 <i class="fa fa-map-marker"></i>
-                                <span id="project-location">Loading your location…</span>
+                                <span id="project-location">@Model.Location</span>
                             </span>
 
                             <span>
                                 <i class="fa fa-money"></i>
                                 Budget:
-                                <strong id="project-budget">2,000 JOD</strong>
+                                <strong id="project-budget">@Model.Budget</strong>
                             </span>
                         </div>
                     </div>
                 </div>
 
                 <div class="required-services">
-                    <span class="required-number" id="required-count">0</span>
+                    <span class="required-number" id="required-count">@Model.Services.Count</span>
 
                     <div>
                         <strong>Services Available</strong>
@@ -116,7 +134,7 @@
 
 
                     <!-- Filters -->
-                    <div class="filters-panel">
+                    <form class="filters-panel" id="provider-filters" asp-action="Index" method="get">
 
                         <div class="filter-heading">
                             <h3>
@@ -124,7 +142,7 @@
                                 Filters
                             </h3>
 
-                            <button id="clear-filters" type="button">
+                            <button id="clear-filters" type="submit" form="clear-form">
                                 Clear all
                             </button>
                         </div>
@@ -134,73 +152,120 @@
                             <div class="filter-field">
                                 <label for="service-filter">Service</label>
 
-                                <select id="service-filter">
-                                    <option value="all">All services</option>
-                                    <option value="Photography">Photography</option>
-                                    <option value="Videography">Videography</option>
-                                    <option value="Event Staff">Event Staff</option>
-                                    <option value="Event Planners">Event Planners</option>
-                                    <option value="Favors & Gifts">Favors &amp; Gifts</option>
-                                    <option value="Decoration">Decoration</option>
-                                    <option value="Catering">Catering</option>
-                                    <option value="Music & DJ">Music &amp; DJ</option>
-                                    <option value="Video Editing">Video Editing</option>
-                                    <option value="Special Effects">Special Effects</option>
+                                <select id="service-filter" name="service">
+                                    <option value="">All services</option>
+                                    @foreach (var service in Model.Services)
+                                    {
+                                        <option value="@service" selected="@(service.Equals(filter.Service, StringComparison.OrdinalIgnoreCase))">@service</option>
+                                    }
                                 </select>
                             </div>
 
                             <div class="filter-field">
                                 <label for="rating-filter">Minimum Rating</label>
 
-                                <select id="rating-filter">
-                                    <option value="0">Any rating</option>
-                                    <option value="3">3.0+ stars</option>
-                                    <option value="4">4.0+ stars</option>
-                                    <option value="4.5">4.5+ stars</option>
+                                <select id="rating-filter" name="rating">
+                                    <option value="" selected="@(filter.Rating == 0m)">Any rating</option>
+                                    <option value="3" selected="@(filter.Rating == 3m)">3.0+ stars</option>
+                                    <option value="4" selected="@(filter.Rating == 4m)">4.0+ stars</option>
+                                    <option value="4.5" selected="@(filter.Rating == 4.5m)">4.5+ stars</option>
                                 </select>
                             </div>
 
                             <div class="filter-field">
                                 <label for="sort-filter">Sort By</label>
 
-                                <select id="sort-filter">
-                                    <option value="any">Any price</option>
-                                    <option value="price-low">Price: Low to High</option>
-                                    <option value="price-high">Price: High to Low</option>
+                                <select id="sort-filter" name="sort">
+                                    <option value="">Any price</option>
+                                    <option value="price-low" selected="@(filter.Sort == "price-low")">Price: Low to High</option>
+                                    <option value="price-high" selected="@(filter.Sort == "price-high")">Price: High to Low</option>
                                 </select>
                             </div>
 
                             <div class="filter-field">
                                 <label for="location-filter">Location</label>
 
-                                <select id="location-filter">
-                                    <option value="all">All locations</option>
-                                    <option value="Amman">Amman</option>
-                                    <option value="Irbid">Irbid</option>
-                                    <option value="Zarqa">Zarqa</option>
+                                <select id="location-filter" name="location">
+                                    <option value="">All locations</option>
+                                    @foreach (var city in cities)
+                                    {
+                                        <option value="@city" selected="@(city.Equals(filter.Location, StringComparison.OrdinalIgnoreCase))">@city</option>
+                                    }
                                 </select>
                             </div>
 
                         </div>
 
                         <div class="sort-row">
-                            <span id="results-count">0 providers found</span>
+                            <span id="results-count">@Model.Providers.Count @(Model.Providers.Count == 1 ? "provider" : "providers") found</span>
                             <small class="placement-note">Providers with a paid plan appear first.</small>
                         </div>
 
+                    </form>
+
+                    <form id="clear-form" asp-action="Index" method="get" hidden></form>
+                    <div id="provider-results">
+                    <!-- Provider Cards -->
+                    <div class="providers-grid" id="providers-grid">
+                    @foreach (var provider in Model.Providers)
+                    {
+                        var picked = Model.Team.Any(x => x.ProviderId == provider.Id);
+                        <article id="provider-@provider.Id" class="provider-card @(picked ? "selected" : "") @(provider.PlanTier > 0 ? "is-highlighted" : "")">
+                            <div class="provider-card-top">
+                                <div class="provider-avatar">@Show.Initial(provider.Name)</div>
+                                <div class="provider-heading">
+                                    <h3>@provider.Name</h3>
+                                    @if (provider.PlanTier == 2)
+                                    {
+                                        <span class="featured-badge"><i class="fa fa-star" aria-hidden="true"></i> <span>Featured</span></span>
+                                    }
+                                    <div class="provider-service">@provider.Service</div>
+                                    <div class="provider-rating">
+                                        @if (provider.Rating > 0) { <span aria-hidden="true">&#9733;</span> }
+                                        <strong>@Show.Rating(provider.Rating)</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            @if (provider.Location.Length > 0)
+                            {
+                                <div class="provider-location">
+                                    <i class="fa fa-map-marker"></i>
+                                    <span>@Place(provider.Location)</span>
+                                </div>
+                            }
+                            @if (provider.PerItem)
+                            {
+                                <div class="provider-price">
+                                    <strong>Priced by item</strong>
+                                    <small class="price-note">Open the profile to see the prices</small>
+                                </div>
+                            }
+                            else if (provider.Price is { } price)
+                            {
+                                <div class="provider-price">
+                                    <span>Starting from</span>
+                                    <strong>@Show.Number(price) JOD / @Show.Unit(provider.PricingUnit, provider.PricingQuantity)</strong>
+                                </div>
+                            }
+                            <div class="provider-actions">
+                                <a class="view-profile-btn @(Model.SignedIn ? "" : "login-required")" href="@Url.Action("Index", "ProviderProfile", filter.Route("providerId", provider.Id))" aria-label="View profile of @provider.Name">
+                                    <i class="fa fa-user"></i>
+                                    View Profile
+                                </a>
+                            </div>
+                        </article>
+                    }
                     </div>
 
-                    <!-- Provider Cards -->
-                    <div class="providers-grid" id="providers-grid"></div>
-
-                    <div class="empty-state" id="empty-state" hidden>
+                    <div class="empty-state" id="empty-state" hidden="@(Model.Providers.Count > 0)">
                         <i class="fa fa-search"></i>
                         <h3>No providers found</h3>
                         <p>Try changing your search or filters.</p>
 
-                        <button type="button" id="empty-clear-btn">
+                        <button type="submit" form="clear-form" id="empty-clear-btn">
                             Clear filters
                         </button>
+                    </div>
                     </div>
 
                 </section>
@@ -220,11 +285,9 @@
                         </div>
 
                         <div class="team-progress-info">
-                            <strong id="team-progress-text">
-                                0 services selected
-                            </strong>
+                            <strong id="team-progress-text">@Model.Team.Count @(Model.Team.Count == 1 ? "provider" : "providers") selected</strong>
 
-                            <span id="team-progress-percent">0%</span>
+                            <span id="team-progress-percent">@Model.Progress%</span>
                         </div>
 
                         <div
@@ -232,37 +295,67 @@
                             role="progressbar"
                             aria-label="Selected services progress"
                             aria-valuemin="0"
-                            aria-valuemax="4"
-                            aria-valuenow="0"
+                            aria-valuemax="@Math.Max(1, Model.Directory)"
+                            aria-valuenow="@Model.Team.Count"
                             id="team-progress-bar">
 
-                            <div class="progress-fill" id="progress-fill"></div>
+                            <div class="progress-fill" id="progress-fill" style="width:@Model.Progress%"></div>
                         </div>
 
-                        <div class="team-services" id="team-services"></div>
+                        <div class="team-services" id="team-services">
+                        @if (Model.Team.Count == 0)
+                        {
+                            <p class="team-selection-empty">Choose any providers you need to build your team.</p>
+                        }
+                        @foreach (var member in Model.Team)
+                        {
+                            <div class="team-service-item">
+                                <div class="team-service-top">
+                                    <strong>@member.Service</strong>
+                                    <span class="service-check completed"><i class="fa fa-check"></i></span>
+                                </div>
+                                <div class="selected-provider-info">
+                                    <div class="selected-provider-avatar">@Show.Initial(member.Name)</div>
+                                    <div class="selected-provider-text">
+                                        <strong>@member.Name</strong>
+                                        <span>@Place(member.Location)</span>
+                                    </div>
+                                    <form action="@Url.Action("Remove", filter.Route())" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="remove-provider-btn" name="providerId" value="@member.ProviderId" aria-label="Remove @member.Name">
+                                            <i class="fa fa-times"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                                <div class="selected-price">@(member.Price is { } amount ? Show.Number(amount) + " JOD" : "Price on request")</div>
+                            </div>
+                        }
+                        </div>
 
                         <div class="team-total">
                             <span>Selected providers total</span>
-                            <strong id="team-total-price">0 JOD</strong>
+                            <strong id="team-total-price">@Show.Number(Model.Total) JOD</strong>
                         </div>
 
-                        <button
-                            type="button"
-                            class="send-request-btn"
-                            id="send-request-btn">
+                        @* Guests see the sign-in dialog. Their team stays saved while they sign in. *@
+                        <form id="send-form" asp-action="Send" method="post">
+                            <button
+                                type="@(Model.SignedIn ? "submit" : "button")"
+                                class="send-request-btn"
+                                id="send-request-btn"
+                                disabled="@(Model.SignedIn && Model.Team.Count == 0)">
 
-                            <i class="fa fa-paper-plane"></i>
-                            Send Request
-                        </button>
+                                <i class="fa fa-paper-plane"></i>
+                                Send Request
+                            </button>
+                        </form>
 
-                        <p class="request-note" id="request-note">
-                            Choose any providers you need to build your team.
-                        </p>
+                        <p class="request-note" id="request-note">@(User.Identity?.IsAuthenticated == true && !Model.SignedIn ? "Sign in with a client account to send provider requests." : !Model.SignedIn ? "Please log in before sending your request." : Model.Team.Count == 0 ? "Select any providers you need to send your request." : "Your team is ready to receive your request.")</p>
 
                     </div>
 
                     <!-- Project Details -->
-                    <div class="details-card">
+                    <div class="details-card" hidden="@(!Model.SignedIn)">
 
                         <h3>
                             <i class="fa fa-file-text-o"></i>
@@ -271,22 +364,22 @@
 
                         <div class="detail-row">
                             <span>Project</span>
-                            <strong id="details-project-name">My project</strong>
+                            <strong id="details-project-name">@Model.Name</strong>
                         </div>
 
                         <div class="detail-row">
                             <span>Location</span>
-                        <strong id="details-location">Loading your location…</strong>
+                        <strong id="details-location">@Model.Location</strong>
                         </div>
 
                         <div class="detail-row">
                             <span>Budget</span>
-                            <strong id="details-budget">2,000 JOD</strong>
+                            <strong id="details-budget">@Model.Budget</strong>
                         </div>
 
                         <div class="detail-row">
                             <span>Available services</span>
-                            <strong id="details-required">4</strong>
+                            <strong id="details-required">@Model.Services.Count</strong>
                         </div>
 
                     </div>
@@ -352,7 +445,7 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="message-title"
-        hidden>
+        hidden="@(notice is null)">
 
         <div class="account-modal message-modal">
 
@@ -369,10 +462,10 @@
                 <i class="fa fa-info"></i>
             </div>
 
-            <h2 id="message-title">Notice</h2>
-            <p id="message-text"></p>
+            <h2 id="message-title">@(notice ?? "Notice")</h2>
+            <p id="message-text">@TempData["NoticeText"]</p>
 
-            <button type="button" class="continue-btn" id="message-ok-btn">
+            <button type="button" class="continue-btn" id="message-ok-btn" data-next="@(tracking is null ? null : Url.Action("Index", "Tracking", new { projectId = tracking }))">
                 OK
             </button>
 
@@ -381,13 +474,11 @@
 
     <div id="footer-container"></div>
 
-                    <script src="select_provider.js?v=plans1"></script>
-    <script src="../navbar/nav.js?v=mvc-account-links-20261203"></script>
-    <script src="../footer/footer.js"></script>
-    <script src="../sidebar_client/sidbar.js"></script>
+    <script src="/js/client-pages.js" asp-append-version="true"></script>
+    <script src="/select_provider/select_provider.js" asp-append-version="true"></script>
+    <script src="/navbar/nav.js" asp-append-version="true"></script>
+    <script src="/footer/footer.js" asp-append-version="true"></script>
+    <script src="/sidebar_client/sidbar.js" asp-append-version="true"></script>
 
 </body>
 </html>
-
-
-

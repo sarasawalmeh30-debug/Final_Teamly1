@@ -66,3 +66,6 @@
 }
 #requests-empty[hidden] { display: none; }
 #requests-empty i { font-size: 18px; }
+
+.resend-form { display: inline; margin: 0; }
+.employee-card form { margin: 0; }

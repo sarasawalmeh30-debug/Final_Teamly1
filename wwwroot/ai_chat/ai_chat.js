@@ -2,6 +2,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     let currentUser = null;
     try { currentUser = await window.TEAMLY.me(); } catch (error) { currentUser = null; }
+    // Chats are saved for clients. Other accounts can ask, as a visitor does.
+    if (!currentUser?.roles.includes("Client")) currentUser = null;
     const isLoggedIn = Boolean(currentUser);
     const layout = document.querySelector(".ai-layout");
     const sidebarContainer = document.getElementById("sidebar-container");
@@ -140,28 +142,32 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (shouldRender) updateSummary();
     }
 
+    // The form fields of an MVC action.
+    const fields = values => {
+        const data = new FormData();
+        Object.entries(values).forEach(([key, value]) => { if (value != null) data.append(key, value); });
+        return data;
+    };
+    const saveMessage = (conversation, message) => window.TEAMLY.request("/Client/AiChat/Save", {
+        method: "POST", body: fields({ id: conversation.serverId, messageId: message.serverId, content: message.text })
+    });
+
     function persistConversations() {
         if (!isLoggedIn) return Promise.resolve();
         const saveTask = persistenceQueue.then(async () => {
             for (const conversation of conversations) {
                 if (!conversation.serverId) {
-                    const created = await window.TEAMLY.request("/api/ai/conversations", {
-                        method: "POST", body: { title: "New project chat" }
-                    });
+                    const created = await window.TEAMLY.request("/Client/AiChat/Create", { method: "POST" });
                     conversation.serverId = created.id;
                 }
                 for (const message of conversation.messages) {
                     if (message.sender !== "user") continue;
                     if (!message.serverId) {
-                        const saved = await window.TEAMLY.request(`/api/ai/conversations/${conversation.serverId}/messages`, {
-                            method: "POST", body: { content: message.text }
-                        });
+                        const saved = await saveMessage(conversation, message);
                         message.serverId = saved.id;
                         message.syncedText = message.text;
                     } else if (message.syncedText !== message.text) {
-                        const saved = await window.TEAMLY.request(`/api/ai/conversations/${conversation.serverId}/messages/${message.serverId}`, {
-                            method: "PUT", body: { content: message.text }
-                        });
+                        const saved = await saveMessage(conversation, message);
                         message.syncedText = message.text;
                         if (saved?.title) conversation.serverTitle = saved.title;
                     }
@@ -225,7 +231,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         const deletedConversation = conversations.find((item) => item.id === id);
         if (!deletedConversation) return;
         if (deletedConversation.serverId) {
-            window.TEAMLY.request(`/api/ai/conversations/${deletedConversation.serverId}`, { method: "DELETE" })
+            window.TEAMLY.request(`/Client/AiChat/Delete/${deletedConversation.serverId}`, { method: "POST" })
                 .catch(error => console.error("Could not delete saved chat:", error));
         }
         conversations = conversations.filter((item) => item.id !== id);
@@ -479,9 +485,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             showSummaryStatus("Organizing the details from this conversation…");
         }
         try {
-            const result = await window.TEAMLY.request(`/api/ai/conversations/${conversation.serverId}/summary`, {
-                method: "POST", body: {}
-            });
+            const result = await window.TEAMLY.request(`/Client/AiAssistant/Summary/${conversation.serverId}`, { method: "POST" });
             const latestAssistant = [...conversation.messages].reverse().find(message => message.sender === "ai" && message !== conversation.messages[0]);
             if (latestAssistant) latestAssistant.projectSummary = result.projectSummary;
             else conversation.messages.push({ sender: "ai", text: "", projectSummary: result.projectSummary });
@@ -587,9 +591,9 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
     if (isLoggedIn) {
         try {
-            const saved = await window.TEAMLY.request("/api/ai/conversations");
+            const saved = await window.TEAMLY.request("/Client/AiChat/Conversations");
             conversations = await Promise.all(saved.map(async item => {
-                const storedMessages = await window.TEAMLY.request(`/api/ai/conversations/${item.id}/messages`);
+                const storedMessages = await window.TEAMLY.request(`/Client/AiChat/Messages/${item.id}`);
                 const messages = [{ sender: "ai", text: greeting }, ...storedMessages.map(message => {
                     const stored = message.role === "assistant"
                         ? parseStoredAssistantMessage(message.content)
@@ -815,12 +819,12 @@ document.addEventListener("DOMContentLoaded", async function () {
                 role: item.sender === "user" ? "user" : "assistant",
                 content: item.text.slice(0, item.sender === "user" ? 2000 : 6000)
             }));
-            return window.TEAMLY.request("/api/ai/guest/reply", { method: "POST", body: turns });
+            return window.TEAMLY.request("/Client/AiAssistant/GuestReply", { method: "POST", body: turns });
         }
         if (!conversation.serverId || !message.serverId || message.syncedText !== message.text)
             throw new Error("Your message could not be saved. Please retry.");
-        return window.TEAMLY.request(`/api/ai/conversations/${conversation.serverId}/reply`, {
-            method: "POST", body: { messageId: message.serverId }
+        return window.TEAMLY.request(`/Client/AiAssistant/Reply/${conversation.serverId}`, {
+            method: "POST", body: fields({ messageId: message.serverId })
         });
     }
     chatForm.addEventListener("submit", async function (event) {

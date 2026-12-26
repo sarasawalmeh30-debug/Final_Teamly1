@@ -1,3 +1,4 @@
+@model ClientsPageViewModel
 @{
     Layout = null;
 }
@@ -18,40 +19,58 @@
 <body>
 <div class="admin-layout">
     <div id="admin-sidebar-container" class="admin-sidebar-container"></div>
-    <main class="admin-main clients-main">
+    <main data-admin-name="@ViewData["AdminName"]" class="admin-main clients-main">
         <header class="clients-header">
     <base href="/admain/">
             <div><a class="back-link" href="/Admin/Dashboard/Index"><i class="fa fa-angle-left" aria-hidden="true"></i> Dashboard</a><h1>Clients</h1><p>All client accounts and their TEAMLY activity.</p></div>
-            <div class="clients-admin"><span class="avatar avatar-sm">A</span><span id="clientsAdminName">Admin</span></div>
+            <div class="clients-admin"><span class="avatar avatar-sm">@Show.Initials((string)ViewData["AdminName"]!)[..1]</span><span>@ViewData["AdminName"]</span></div>
         </header>
 
-        <div class="clients-stats" id="clientsStats" aria-label="Client summary"><p class="clients-loading">Loading client records…</p></div>
+        <div class="clients-stats" id="clientsStats" aria-label="Client summary">
+            <article class="client-stat"><span>All clients</span><strong>@Model.Clients.Count</strong></article>
+            <article class="client-stat"><span>Active accounts</span><strong>@Model.Clients.Count(x => x.Client.Status == "active")</strong></article>
+            <article class="client-stat"><span>Client projects</span><strong>@Model.Projects</strong></article>
+            <article class="client-stat"><span>Successful payments</span><strong>@Show.Number(Model.Collected) JOD</strong></article>
+        </div>
 
         <section class="clients-card" aria-labelledby="clientsListTitle">
             <div class="clients-card-head">
                 <div><h2 id="clientsListTitle">All clients</h2><p>Browse and manage every client record.</p></div>
                 <div class="clients-controls">
-                    <label class="client-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search clients</span><input id="clientSearch" type="search" placeholder="Search clients"></label>
-                    <label><span class="sr-only">Filter by status</span><select id="clientStatusFilter" class="form-control"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="pending">Pending</option></select></label>
+                    <label class="client-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search clients</span><input id="clientSearch" data-record-search type="search" placeholder="Search clients"></label>
+                    <label><span class="sr-only">Filter by status</span><select id="clientStatusFilter" data-record-filter="status" class="form-control"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="pending">Pending</option></select></label>
                 </div>
             </div>
-            <div class="client-table-wrap"><table class="client-table"><thead><tr><th>Client</th><th>Joined</th><th>Projects</th><th>Requests</th><th>Paid</th><th>Status</th><th>Manage</th></tr></thead><tbody id="clientsTableBody"><tr><td colspan="7"><div class="clients-empty">Loading client records…</div></td></tr></tbody></table></div>
-            <p class="clients-count" id="clientsCount" aria-live="polite"></p>
+            <div class="client-table-wrap"><table class="client-table"><thead><tr><th>Client</th><th>Joined</th><th>Projects</th><th>Requests</th><th>Paid</th><th>Status</th><th>Manage</th></tr></thead><tbody data-records>
+            @foreach (var item in Model.Clients)
+            {
+                var client = item.Client;
+                <tr data-search="@($"{client.Name} {client.Id} {client.Email}".ToLowerInvariant())" data-status="@client.Status">
+                    <td><div class="client-name"><span class="client-avatar">@Show.Or(Show.Initials(client.Name), "C")</span><span>@client.Name<small class="client-id">@client.Id@(client.Email is null ? "" : $" · {client.Email}")</small></span></div></td>
+                    <td>@Show.Date(client.Created)</td><td>@item.Projects</td><td>@item.Requests</td><td>@Show.Number(item.Paid) JOD</td>
+                    <td><span class="client-status @client.Status">@Show.Label(client.Status)</span></td>
+                    <td><div class="client-actions">
+                        <button class="client-action primary" type="button" data-modal-url="@Url.Action("Details", new { id = client.Id })">Details</button>
+                        <button class="client-action" type="button" data-modal-url="@Url.Action("Edit", new { id = client.Id })">Edit</button>
+                    </div></td>
+                </tr>
+            }
+                <tr data-empty hidden="@(Model.Clients.Count > 0)"><td colspan="7"><div class="clients-empty">No clients match this search.</div></td></tr>
+            </tbody></table></div>
+            <p class="clients-count" data-record-count="Matched {shown} of {total} client accounts" aria-live="polite"></p>
         </section>
-        <div class="clients-error" id="clientsError" role="alert" hidden></div>
     </main>
 </div>
 
-<div class="client-modal" id="clientModal" role="dialog" aria-modal="true" aria-labelledby="clientModalTitle" hidden>
+<div class="client-modal" id="clientModal" data-record-modal role="dialog" aria-modal="true" aria-labelledby="clientModalTitle" hidden>
     <div class="client-modal-card">
-        <div class="client-modal-head"><div><p class="eyebrow">CLIENT RECORD</p><h2 id="clientModalTitle">Client details</h2></div><button id="clientModalClose" class="modal-close" type="button" aria-label="Close"><i class="fa fa-times" aria-hidden="true"></i></button></div>
-        <div id="clientModalBody"></div>
+        <div class="client-modal-head"><div><p class="eyebrow">CLIENT RECORD</p><h2 id="clientModalTitle" data-modal-title>Client details</h2></div><button id="clientModalClose" data-modal-close class="modal-close" type="button" aria-label="Close"><i class="fa fa-times" aria-hidden="true"></i></button></div>
+        <div id="clientModalBody" data-modal-body></div>
     </div>
 </div>
 
-<script src="Admin_data.js"></script>
 <script src="/admain/pagination.js" asp-append-version="true"></script>
 <script src="admin-sidebar.js?v=assistant-mascot-20261206"></script>
-<script src="clients.js"></script>
+<script src="/admain/admin-records.js" asp-append-version="true"></script>
 </body>
 </html>

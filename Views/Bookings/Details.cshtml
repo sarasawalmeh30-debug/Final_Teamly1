@@ -7,10 +7,12 @@
     string actor=ViewBag.Actor;
     ViewData["Title"]=r.Project.Name+" · #"+b.Id;
     var images=(ILookup<int,int>)ViewBag.Photos;
+    var messages=(List<IssueMessage>)ViewBag.Messages;
     var items=b.Pieces();
     var current=b.PendingSignature();
     ViewData["BookingDetails"]=true;
     var t=b.Terms;
+    var choices=new TEAMLY.Web.Areas.Provider.Models.ClientChoices(ServiceOptions.Parse(b.Choices),(List<int>)ViewBag.StylePhotos);
     var fee=b.DepositPaid ? b.Payments.Where(p=>p.PaymentType=="TEAMLY fee" && (p.Status=="Paid" || p.Status=="SimulatedCompleted")).Sum(p=>p.Amount) : t.Commission(r.PackageCount);
     var remaining=b.DepositPaid ? b.Balance : b.Total-b.Deposit;
     var mode=b.Mode switch { FulfillmentType.ServiceOnly=>"Service only", FulfillmentType.DeliveryOnly=>"Delivery", _=>"Delivery & return" };
@@ -43,7 +45,8 @@ else {<a href="/Bookings/Index">← All bookings</a>}
 </header>
 <aside class="flow-card invoice" id="payment-summary">
     <h2><i class="fa fa-credit-card"></i> Payment summary</h2>
-    <p>@r.PackageCount × @Money(t.Price)</p>
+    @if(!t.PerItem){<p>@r.PackageCount × @Money(t.Price)</p>} else if(t.Price>0){<p><span>Base price</span> · <bdi>@Money(t.Price)</bdi></p>}
+    @if(t.Extras>0){<p><span>Chosen options</span> · <bdi>@Money(t.Extras)</bdi></p>}
     <dl>
         <div><dt>Service total</dt><dd>@Money(b.Total)</dd></div>
         <div><dt>TEAMLY fee @(fee>0?"(15%)":"")</dt><dd>@Money(fee)</dd></div>
@@ -102,6 +105,9 @@ else {<a href="/Bookings/Index">← All bookings</a>}
         @if(!string.IsNullOrWhiteSpace(b.Notes)){<div><dt>Notes</dt><dd dir="auto">@b.Notes</dd></div>}
     </dl>
 </section>
+@if(choices.Any){
+    <section class="flow-card"><h2><i class="fa fa-sliders"></i> What the client wants</h2><partial name="~/Views/Shared/_ClientChoices.cshtml" model="choices" /></section>
+}
 <section class="flow-card signatures" data-section="agreements">
     <h2><i class="fa fa-pencil"></i> Signatures</h2>
     @if(!b.Agreements.Any()){<p>@(b.Mode==FulfillmentType.ServiceOnly?"The provider signs first.":"The provider uploads setup photos and signs the receipt on delivery.") The client then reviews and signs the same document.</p>}
@@ -177,9 +183,22 @@ else {<a href="/Bookings/Index">← All bookings</a>}
             }
         </div>
         <div class="inspection-fee @(b.Claim>0 && !b.ClaimPaid?"has-claim":"")">
-            <span><i class="fa fa-balance-scale" aria-hidden="true"></i> Compensation @(b.ClaimPaid?"· Paid (sandbox)":"")</span>
+            <span><i class="fa fa-balance-scale" aria-hidden="true"></i> Compensation @(!b.ClaimPaid?"":b.Payments.Any(p=>p.PaymentType=="Compensation" && p.Method=="Cash")?"· Paid in cash":"· Paid (sandbox)")</span>
             <strong>@Money(b.Claim)</strong>
         </div>
+        @if(b.ClaimDue is DateTime limit || b.Stage==ClaimDeadlines.Unpaid){
+            var late = b.Stage==ClaimDeadlines.Unpaid || b.ClaimOverdue();
+            <div class="claim-limit @(late?"is-late":"")">
+                @if(b.Stage==ClaimDeadlines.Unpaid){<strong>Closed without payment</strong>}
+                else {<strong>@(late?"Payment was due by":b.Stage=="Compensation due"?"Pay by":b.Stage=="Claim review"?"Reply by":"Send evidence by")</strong> <time>@Stamp(b.ClaimDue!.Value) Amman</time>}
+                <p>@(b.Stage switch {
+                    ClaimDeadlines.Unpaid => "The client cannot make new bookings until this amount is paid.",
+                    "Compensation due" => late ? "The client cannot make new bookings until this amount is paid." : "After this date, the client cannot make new bookings until it is paid.",
+                    "Claim review" => "If the client does not reply by then, TEAMLY will decide the claim.",
+                    _ => "TEAMLY will decide with the evidence available by then." })</p>
+            </div>
+        }
+        <a class="case-file" href="/Bookings/CaseFile/@b.Id" target="_blank" rel="noopener"><i class="fa fa-folder-open-o" aria-hidden="true"></i> Open case file</a>
         @foreach(var e in b.Events.Where(x=>x.Action=="Record inspection")){
             <p class="inspection-time"><i class="fa fa-clock-o" aria-hidden="true"></i> @Stamp(e.At) Amman</p>
             @foreach(var id in images[e.Id]){
@@ -200,6 +219,8 @@ else {<a href="/Bookings/Index">← All bookings</a>}
         } else {
             <h2><i class="fa fa-pencil-square-o"></i> @(next=="Countersign"?"I agree – Review & sign":next)</h2>
         }
+        @if(next=="Close as unpaid"){<p>Use this when the client does not pay. The case closes, the unpaid amount stays on record, and the client still cannot make new bookings until it is paid.</p>}
+        @if(next=="Compensation received"){<p>Confirm this only if the client paid you @Money(b.Claim) in cash. The claim will be recorded as paid.</p>}
         <input type="hidden" name="Version" value="@b.Version">
         <input type="hidden" name="ActionName" value="@next">
         @if(next=="Start delivery" && current?.Kind=="Booking agreement"){
@@ -258,7 +279,7 @@ else {<a href="/Bookings/Index">← All bookings</a>}
             <p class="inspection-sum" aria-live="polite"></p>
         }
         @if(next is not ("Countersign" or "Object")){
-            <label>Notes<input dir="auto" name="Note" maxlength="2000" required="@(next is "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence")"></label>
+            <label>Notes<input dir="auto" name="Note" maxlength="2000" required="@(next is "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence" or "Close as unpaid")"></label>
         }
         @if(next is "Delivered / installed" or "Record inspection" or "Finish service" or "Dispute" or "Provide evidence" or "Object"){
             <label>Photos · up to 5, 10 MB each, 30 MB total<input type="file" name="Photos" multiple accept="image/jpeg,image/png,image/webp" required="@(next is "Delivered / installed" or "Record inspection")"></label>
@@ -271,6 +292,27 @@ else {<a href="/Bookings/Index">← All bookings</a>}
         }
         <p role="alert"></p><button style="@(next=="Object"?"background:#a63729":null)">@(next=="Object"?"Send report to admin":installation?"Sign & send delivery receipt":next=="Record inspection"?"Save inspection":next=="Countersign"?"Confirm & sign":next) →</button>
     </form>
+}
+@if(messages.Count>0){
+    <section id="messages" class="flow-card case-messages" data-section="messages">
+        <h2><i class="fa fa-comments-o"></i> Messages about your report</h2>
+        @foreach(var group in messages.GroupBy(m=>m.IssueReport.Id)){
+            foreach(var m in group){
+                <article class="@(m.Resolution?"is-decision":m.Sender=="Admin"?"":"is-reply")">
+                    <header><strong>@(m.Resolution?"Decision":m.Sender=="Admin"?"TEAMLY":m.Sender==actor?"You":m.Sender)</strong> <time>@Stamp(m.SentAt) Amman</time></header>
+                    <p class="lines" dir="auto" data-user-content>@m.Body</p>
+                </article>
+            }
+            if(actor!="Admin" && group.First().IssueReport.Status!="Resolved"){
+                <form class="report-reply" asp-action="ReplyReport" asp-route-id="@b.Id" method="post">
+                    <input type="hidden" name="reportId" value="@group.Key">
+                    <label>Your reply<textarea name="body" rows="3" maxlength="1000" dir="auto" required></textarea></label>
+                    <p>Only TEAMLY admins can read your reply.</p>
+                    <p role="alert"></p><button>Send reply</button>
+                </form>
+            }
+        }
+    </section>
 }
 <section id="evidence" class="flow-card activity" data-section="activity">
     <h2><i class="fa fa-history"></i> Activity &amp; evidence</h2>

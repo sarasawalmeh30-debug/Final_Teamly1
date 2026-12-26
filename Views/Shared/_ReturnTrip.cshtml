@@ -19,7 +19,7 @@
         "Return agreement" or "Compensation agreement" => "Awaiting provider signature",
         _ => b.Stage
     };
-    if(index==5 && b.Stage is "Claim review" or "Disputed" or "Evidence requested" or "Compensation due"){
+    if(index==5 && b.Stage is "Claim review" or "Disputed" or "Evidence requested" or "Compensation due" or ClaimDeadlines.Unpaid){
         steps[5]="Claim";
     }
 }

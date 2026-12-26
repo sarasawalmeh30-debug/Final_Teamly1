@@ -1,0 +1,60 @@
+@model Terms
+@{
+    string Money(decimal value) => value.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture) + " JOD";
+    var fulfillment = Model.Override switch
+    {
+        FulfillmentType.ServiceOnly => "Service only", FulfillmentType.DeliveryOnly => "Delivery only",
+        FulfillmentType.DeliveryAndReturn => "Delivery & return", _ => "Service default"
+    };
+    var details = new[]
+    {
+        ("Scope", Model.Description), ("Cancellation", Model.Cancellation), ("Refunds", Model.Refund), ("Delivery", Model.Delivery),
+        ("Returns", Model.Returns), ("Care", Model.Care), ("Late fees", Model.Late), ("Notes", Model.Notes)
+    };
+}
+<div class="offer-figures">
+    <div><span>Price</span><strong>@(Model.PerItem && Model.Price == 0 ? "Priced by item" : Money(Model.Price))</strong>@if (Model.PerItem && Model.Price > 0) { <small>Base price + items</small> } else if (Model.Unit == "hour") { <small>Per hour</small> }</div>
+    <div><span>Deposit</span><strong>@(Model.PerItem ? Model.Fixed ? Money(Model.Deposit) : Model.Deposit.ToString("0.##") + "%" : Money(Model.Due()))</strong><small>@(Model.Fixed ? "Fixed" : Model.PerItem ? "Of the total" : Model.Deposit.ToString("0.##") + "%")</small></div>
+    @if (Model.Capacity is { } seats) { <div><span>Hall capacity</span><strong>@seats</strong></div> }
+    <div><span>Fulfillment</span><strong>@fulfillment</strong></div>
+</div>
+@if (Model.Options is { Length: > 0 } options)
+{
+    <section class="offer-items">
+        <h4>Items and prices</h4>
+        <ul>
+        @foreach (var option in options)
+        {
+            @if (option.Choices is { Length: > 0 } picks)
+            {
+                @foreach (var pick in picks)
+                {
+                    <li><span class="item-name"><small>@option.Label</small><span>@pick.Label</span></span>@if (pick.Price > 0) { <strong>+@Money(pick.Price)</strong> } else { <em>Included</em> }</li>
+                }
+            }
+            else
+            {
+                <li><span class="item-name"><span>@option.Label</span></span>@if (option.Price > 0) { <strong>@Money(option.Price)</strong><small>@(option.Kind == "number" ? "Per piece" : "In total")</small> } else { <em>@(option.Kind is "text" or "photos" ? "Asked at booking" : "Included")</em> }</li>
+            }
+        }
+        </ul>
+    </section>
+}
+<dl class="offer-details">
+    @foreach (var (label, text) in details.Where(x => !string.IsNullOrWhiteSpace(x.Item2)))
+    {
+        <div><dt>@label</dt><dd dir="auto" data-user-content>@text</dd></div>
+    }
+</dl>
+@if (Model.Rules.Length > 0)
+{
+    <div class="offer-rules"><table>
+        <thead><tr><th>Item</th><th>Damage</th><th>Max quantity</th><th>Fee per unit</th></tr></thead>
+        <tbody>
+        @foreach (var rule in Model.Rules)
+        {
+            <tr><td><bdi>@rule.Item</bdi></td><td><bdi>@rule.Damage</bdi>@if (!string.IsNullOrWhiteSpace(rule.Description)) {<small dir="auto" data-user-content>@rule.Description</small>}</td><td>@rule.Quantity</td><td>@Money(rule.Fee)</td></tr>
+        }
+        </tbody>
+    </table></div>
+}

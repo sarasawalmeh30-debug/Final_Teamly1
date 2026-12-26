@@ -1,4 +1,5 @@
 @model List<ProjectRequest>
+@using TEAMLY.Web.Services
 <link rel="stylesheet" href="/Tracking/claims.css" asp-append-version="true">
 <script src="/Tracking/claims.js" asp-append-version="true" defer></script>
 <section class="clients-card claims-list dispute-list">
@@ -17,12 +18,13 @@
                 var b=r.Booking!;
                 var name = r.Project.Client.DisplayName?.Trim();
                 var initial = string.IsNullOrEmpty(name) ? "C" : System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant();
-                var tone=b.Stage switch {"Disputed"=>"urgent","Completed"=>"done",_=>"waiting"};
+                var tone=b.Stage switch {"Disputed" or ClaimDeadlines.Unpaid=>"urgent","Compensation due" when b.ClaimOverdue()=>"urgent","Completed"=>"done",_=>"waiting"};
                 <tr data-booking="@b.Id" data-version="@b.Version" data-stage="@b.Stage">
                     <td><strong>#@b.Id · <bdi>@r.Project.Name</bdi></strong><small>Project #@r.ProjectId · <bdi>@b.Terms.Service</bdi></small></td>
                     <td><div class="client-name"><span class="client-avatar" aria-hidden="true">@initial</span><bdi>@(string.IsNullOrEmpty(name)?"Client":name)</bdi></div></td>
                     <td><bdi>@(string.IsNullOrWhiteSpace(r.Provider.DisplayBusinessName) ? $"Provider #{r.Provider.Id}" : r.Provider.DisplayBusinessName)</bdi></td>
-                    <td><strong>@b.Claim.ToString("0.00") JOD</strong><small>@(b.ClaimPaid?"Paid":b.Claim==0?"No fee":b.Stage=="Compensation due"?"Due":"Under review")</small></td>
+                    <td><strong>@b.Claim.ToString("0.00") JOD</strong><small>@(b.ClaimPaid?"Paid":b.Claim==0?"No fee":b.Stage==ClaimDeadlines.Unpaid?"Unpaid":b.ClaimOverdue()?"Overdue":b.Stage=="Compensation due"?"Due":"Under review")</small>
+                        @if(b.ClaimDue is DateTime limit && !b.ClaimOverdue()){<small>Until @limit.AddHours(3).ToString("dd MMM yyyy",System.Globalization.CultureInfo.InvariantCulture)</small>}</td>
                     <td><span class="client-status case-state @tone">@b.Stage</span></td>
                     <td><a href="/Bookings/Details/@b.Id" data-panel="overview" class="client-action primary" aria-haspopup="dialog" aria-label="View details for booking @b.Id">Details</a></td>
                 </tr>

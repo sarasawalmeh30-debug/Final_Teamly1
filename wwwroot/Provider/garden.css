@@ -36,26 +36,23 @@ body {
 .inbox-note strong {font-size:36px}
 .inbox-note::after,.garden-shortcuts a::after {position:absolute;right:14px;bottom:16px;background:#e6efdf;border-radius:50%;width:31px;height:31px;display:grid;place-items:center;font-size:18px}
 @container (width > 680px) {
+    /* The shape of the date, with its own picture. It sits in the space beside the big picture, never on it. */
     .inbox-note {
-        display:grid;grid-template-columns:auto 1fr auto;align-items:center;align-content:center;
-        gap:14px 10px;bottom:11%;right:2%;width:clamp(244px,27%,350px);min-height:0;
-        padding:clamp(16px,1.8cqw,24px);border-radius:22px;
-        background:linear-gradient(120deg,#fffef9 42%,#edf4e6);
-        box-shadow:0 8px 22px #15352216,0 2px 4px #1535220a;
+        right:1%;bottom:4%;width:22%;height:36%;min-height:0;box-sizing:border-box;align-items:center;gap:1px;padding:6px 12px;text-align:center;
+        border:5px solid #fffdf8;border-radius:56% 44% 54% 46% / 48% 56% 44% 52%;color:white;text-shadow:0 1px 4px #10231a,0 0 10px #10231a99;font-weight:600;
+        background:linear-gradient(120deg,#103328a6,#17453466),url(banners/inbox-bell.webp) center / cover no-repeat #264c39;
     }
-    .inbox-note::before {
-        content:"";width:36px;height:36px;border-radius:12px;
-        background:#e6efe1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2329523b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='5' width='20' height='15' rx='3'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E") center / 20px no-repeat;
-    }
-    .inbox-note span:first-child {font-size:clamp(15px,1.5cqw,18px);letter-spacing:-.02em}
-    .inbox-note::after {position:static;grid-area:1 / 3;background:var(--pine);color:white}
-    .inbox-note strong {grid-area:2 / 1;min-width:36px;text-align:center;font:700 32px/1 "Segoe UI",sans-serif}
-    .inbox-note span:last-child {grid-area:2 / 2 / 3 / -1;font-size:14px}
+    .inbox-note::after {display:none}
+    .inbox-note strong {font:normal clamp(38px,4.4cqw,60px)/1 Georgia,serif}
+    .inbox-note span:first-child {font-size:clamp(13px,1.3cqw,16px)}
+    .inbox-note span:last-child {font-size:clamp(12px,1.15cqw,14.5px);color:white}
+    /* Both follow the edge of the big picture, with the same small gap. */
+    .day-stamp {box-sizing:border-box;top:-2%;right:11.2%;height:36%}
+    .day-stamp strong {font-size:clamp(38px,4.6cqw,62px)}
     .day-stamp,.inbox-note {transition:transform .2s,box-shadow .2s}
 }
 @container (681px <= width <= 900px) {
-    .day-stamp {right:6%;width:26%;font-size:13px}
-    .inbox-note {gap:10px 8px;bottom:10%}
+    .day-stamp {font-size:13px}
 }
 .garden-shortcuts {margin:20px 0 26px}
 .garden-shortcuts h2 {margin:0 0 12px}
@@ -73,7 +70,6 @@ body {
     .garden-shortcuts nav {gap:10px}
     .garden-shortcuts a::after {display:none}
     .garden-shortcuts :is(strong,small){margin-inline:5px}
-    .inbox-note{padding:14px}
     .garden-picture {background-size:100% 100%,auto 100%;background-position:left center,30% center}
     .dashboard-main-grid {grid-template-columns:1fr}
 }
@@ -197,4 +193,12 @@ body {
     .dashboard-panel .panel-heading h2 {font-size:25px}
     .profile-checklist {gap:10px 6px}
     .profile-panel .profile-checklist li {font-size:12px}
+}
+
+/* Arabic: the picture and the cards swap sides, so the text stays on the dark part. */
+@container (width > 680px) {
+    html[dir=rtl] .garden-picture {transform:scaleX(-1)}
+    html[dir=rtl] .next-event {padding:50px 5% 50px 0}
+    html[dir=rtl] .day-stamp {right:auto;left:11.2%}
+    html[dir=rtl] .inbox-note {right:auto;left:1%}
 }

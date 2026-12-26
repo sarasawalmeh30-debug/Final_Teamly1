@@ -53,51 +53,71 @@
                 <button type="button" aria-label="Close details" data-close autofocus>×</button>
             </header>
             <div class="review-body">
-                <dl>
-                    <div><dt>Account status</dt><dd>@p.ApprovalStatus</dd></div>
-                    <div><dt>Registered</dt><dd>@p.CreatedAt.AddHours(3).ToString("dd MMM yyyy")</dd></div>
-                    <div><dt>Email · @(p.User.EmailConfirmed?"Verified":"Unverified")</dt><dd>@p.User.Email</dd></div>
-                    <div><dt>Phone</dt><dd>@Show(p.User.PhoneNumber)</dd></div>
-                    <div><dt>Location</dt><dd dir="auto">@Show(p.Location)</dd></div>
-                    <div><dt>Starting price</dt><dd>@Price(p)</dd></div>
-                    <div><dt>Services</dt><dd>@Show(p.ServiceCategory)</dd></div>
-                    <div><dt>About</dt><dd dir="auto">@Show(p.Description)</dd></div>
-                </dl>
-                <h3>Portfolio · @assets.Count</h3>
-                @if(assets.Count==0){<p>No portfolio files uploaded.</p>}
-                <div class="review-media">
-                    @foreach(var item in assets){
-                        @if(System.IO.Path.GetExtension(item.AssetUrl).ToLowerInvariant() is ".mp4" or ".webm" or ".mov"){
-                            <video src="@item.AssetUrl" controls preload="none" aria-label="@item.Title"></video>
-                        }else{
-                            <a href="@item.AssetUrl" target="_blank" rel="noopener"><img src="@item.AssetUrl" loading="lazy" alt="@item.Title"></a>
+                <section class="review-section">
+                    <div class="review-heading"><h3>Provider profile</h3><span class="state-pill" data-state="@p.ApprovalStatus">@p.ApprovalStatus</span></div>
+                    <dl>
+                        <div class="wide"><dt>Email</dt><dd><span dir="ltr">@p.User.Email</span> <span class="state-pill" data-state="@(p.User.EmailConfirmed?"Approved":"Unverified")">@(p.User.EmailConfirmed?"Verified":"Unverified")</span></dd></div>
+                        <div><dt>Phone</dt><dd><span dir="ltr">@Show(p.User.PhoneNumber)</span></dd></div>
+                        <div><dt>Location</dt><dd dir="auto">@Show(p.Location)</dd></div>
+                        <div><dt>Registered</dt><dd>@p.CreatedAt.AddHours(3).ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</dd></div>
+                        <div><dt>Starting price</dt><dd>@Price(p)</dd></div>
+                        @if (p.Representative is not null)
+                        {
+                            <div class="wide"><dt>Authorized Representative</dt><dd dir="auto">@p.Representative</dd></div>
                         }
+                        <div class="wide"><dt>Services</dt><dd>@Show(p.ServiceCategory)</dd></div>
+                        <div class="full"><dt>About</dt><dd dir="auto">@Show(p.Description)</dd></div>
+                    </dl>
+                </section>
+
+                <section class="review-section">
+                    <div class="review-heading"><h3>Portfolio</h3><span class="review-count">@assets.Count</span></div>
+                    @if(assets.Count==0){<p class="review-none"><i class="fa fa-picture-o" aria-hidden="true"></i><span>No portfolio files uploaded.</span></p>}
+                    else {
+                    <div class="review-media">
+                        @foreach(var item in assets){
+                            @if(System.IO.Path.GetExtension(item.AssetUrl).ToLowerInvariant() is ".mp4" or ".webm" or ".mov"){
+                                <video src="@item.AssetUrl" controls preload="none" aria-label="@item.Title"></video>
+                            }else{
+                                <a href="@item.AssetUrl" target="_blank" rel="noopener"><img src="@item.AssetUrl" loading="lazy" alt="@item.Title"></a>
+                            }
+                        }
+                    </div>
                     }
-                </div>
-                <h3>Service terms · @p.Offers.Count</h3>
-                @if(p.Offers.Count==0){<p>No terms submitted.</p>}
-                @foreach(var o in p.Offers.OrderByDescending(o=>o.State=="Pending").ThenByDescending(o=>o.Id)){
-                    <details open="@(o.State=="Pending")">
-                        <summary>@o.Terms.Service · @o.State · #@o.Id</summary>
-                        <partial name="~/Views/Shared/_Terms.cshtml" model="o.Terms" />
-                        @if(!string.IsNullOrWhiteSpace(o.Reason)){<p>Review note · <bdi>@o.Reason</bdi></p>}
-                    </details>
-                }
-                @if(!string.IsNullOrWhiteSpace(p.ReviewReason)){<p>Last review · <bdi>@p.ReviewReason</bdi></p>}
+                </section>
+
+                <section class="review-section">
+                    <div class="review-heading"><h3>Service terms</h3><span class="review-count">@p.Offers.Count</span></div>
+                    @if(p.Offers.Count==0){<p class="review-none"><i class="fa fa-file-text-o" aria-hidden="true"></i><span>No terms submitted.</span></p>}
+                    @foreach(var o in p.Offers.OrderByDescending(o=>o.State=="Pending").ThenByDescending(o=>o.Id)){
+                        <details open="@(o.State=="Pending" || p.Offers.Count==1)">
+                            <summary><strong>@o.Terms.Service</strong><small>#@o.Id</small><span class="state-pill" data-state="@o.State">@o.State</span><i class="fa fa-angle-down" aria-hidden="true"></i></summary>
+                            <partial name="_OfferTerms" model="o.Terms" />
+                            @if(!string.IsNullOrWhiteSpace(o.Reason)){<p class="review-note"><b>Review note</b> <bdi data-user-content>@o.Reason</bdi></p>}
+                        </details>
+                    }
+                </section>
+
+                @if(!string.IsNullOrWhiteSpace(p.ReviewReason)){<p class="review-note"><b>Last review</b> <bdi data-user-content>@p.ReviewReason</bdi></p>}
                 @if(pending.Count>0 || p.ApprovalStatus is "Suspended" or "Approved"){
-                    <h3>Review decision</h3>
-            <form asp-action="Decide" method="post">
-                <input type="hidden" name="id" value="@p.Id"><input type="hidden" name="previous" value="@p.ApprovalStatus">
-                <input type="hidden" name="revision" value="@pending.Select(o => o.Id).DefaultIfEmpty().Max()">
-                <label>Reason for changes, rejection or suspension<textarea dir="auto" rows="2" name="reason" maxlength="700" required></textarea></label>
-                @if (pending.Count > 0 || p.ApprovalStatus == "Suspended")
-                {
-                    <button name="decision" value="Approved" formnovalidate>Approve</button>
-                    <button name="decision" value="Changes Requested">Request changes</button>
-                    <button class="danger" name="decision" value="Rejected">Reject</button>
-                }
-                @if (p.ApprovalStatus == "Approved") { <button class="danger" name="decision" value="Suspended">Suspend</button> }
-            </form>
+                <section class="review-section review-decision">
+                    <div class="review-heading"><h3>Review decision</h3></div>
+                    <form asp-action="Decide" method="post">
+                        <input type="hidden" name="id" value="@p.Id"><input type="hidden" name="previous" value="@p.ApprovalStatus">
+                        <input type="hidden" name="revision" value="@pending.Select(o => o.Id).DefaultIfEmpty().Max()">
+                        <label for="reason-@p.Id">Reason for changes, rejection or suspension</label>
+                        <textarea id="reason-@p.Id" dir="auto" rows="3" name="reason" maxlength="700" placeholder="The provider will receive this reason." required></textarea>
+                        <div class="decision-buttons">
+                            @if (pending.Count > 0 || p.ApprovalStatus == "Suspended")
+                            {
+                                <button name="decision" value="Approved" formnovalidate>Approve</button>
+                                <button class="quiet" name="decision" value="Changes Requested">Request changes</button>
+                                <button class="danger" name="decision" value="Rejected">Reject</button>
+                            }
+                            @if (p.ApprovalStatus == "Approved") { <button class="danger" name="decision" value="Suspended">Suspend</button> }
+                        </div>
+                    </form>
+                </section>
                 }
             </div>
         </dialog>

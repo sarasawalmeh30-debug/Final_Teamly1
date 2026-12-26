@@ -1,64 +1,51 @@
 (() => {
     "use strict";
 
-    const safeReturnTargets = [
-        "/Client/Marketplace/Index",
-        "/Client/ProviderProfile/Index?resumeSelection=1",
-        "/Client/Notifications/Index",
-        "/Client/AiChat/Index", "/Admin/Dashboard/Index", "/Admin/Clients/Index",
-        "/Admin/Providers/Index", "/Admin/Requests/Index", "/Admin/Projects/Index",
-        "/Admin/Financial/Index", "/Admin/Notifications/Index", "/Admin/Services/Index",
-        "/Provider/Dashboard/Index", "/Provider/Requests/Index", "/Provider/Profile/Index", "/Provider/Notifications/Index"
-    ];
-
-    const post = (path, body) => window.TEAMLY.request(path, { method: "POST", body });
     const showMessage = (node, text, isError = false) => {
         if (!node) return;
         node.textContent = text;
         node.dataset.state = isError ? "error" : "success";
     };
+    // A form that is on its way cannot be sent twice.
+    const sending = (form, message, text) => {
+        showMessage(message, text);
+        form.querySelector('[type="submit"]').disabled = true;
+    };
 
     const login = document.querySelector("#loginForm");
-    if (login) login.addEventListener("submit", async event => {
-        event.preventDefault(); event.stopImmediatePropagation();
-        const message = document.querySelector("#loginMessage");
-        const submit = login.querySelector('[type="submit"]');
-        if (submit) submit.disabled = true;
-        showMessage(message, "Signing in…");
-        try {
-            const result = await post("/api/auth/login", {
-                email: login.querySelector("#email").value.trim(),
-                password: login.querySelector("#password").value,
-                rememberMe: !!login.querySelector("#rememberMe")?.checked
-            });
-            showMessage(message, "Signed in successfully.");
-            if (result.nextPage) return location.assign(result.nextPage);
-            const roles = result.roles || [];
-            const destinations = {
-                Admin: "/Admin/Dashboard/Index",
-                IndividualProvider: "/Provider/Dashboard/Index",
-                CompanyProvider: "/Provider/Dashboard/Index",
-                Client: "/Client/AiChat/Index"
-            };
-            const requested = new URLSearchParams(location.search).get("returnTo") || "";
-            // Return only to a local page that this account can open.
-            const allowed = roles.includes("Admin") ? /^\/(admin|bookings)\//i
-                : roles.includes("Client") ? /^\/(client\/(?!account\/)|bookings\/)/i
-                : /^\/(provider|company|bookings)\/|^\/client\/(conversation|settings|meeting)\//i;
-            const canReturn = allowed.test(requested) && !requested.includes("\\");
-            const destination = canReturn ? requested : roles.includes("Admin")
-                ? destinations.Admin
-                : (safeReturnTargets.includes(requested) ? requested : (roles.map(role => destinations[role]).find(Boolean) || "/"));
-            location.assign(destination);
-        } catch (error) {
-            showMessage(message, error.message || "Sign in failed. Check your email and password.", true);
-            if (submit) submit.disabled = false;
+    if (login) login.addEventListener("submit", () => sending(login, document.querySelector("#loginMessage"), "Signing in…"));
+
+    // ---- Popup that confirms a new client's email
+    const codeDialog = document.getElementById("codeDialog");
+    if (codeDialog) {
+        const status = codeDialog.querySelector('[role="status"]');
+        const buttons = codeDialog.querySelectorAll("button");
+        const busy = value => buttons.forEach(button => button.disabled = value);
+        const tell = (text, isError = false) => { status.dataset.error = String(isError); status.textContent = text; };
+        // The popup is already on screen while the email is on its way.
+        async function sendCode() {
+            tell("Sending your code. Check your inbox shortly.");
+            busy(true);
+            try {
+                const { delivery } = await window.TEAMLY.request("/Client/Account/SendCode", { method: "POST", body: new FormData(document.getElementById("resendCode")) });
+                tell(delivery === "failed" ? "The code could not be sent. Your account is saved. Try again in one minute."
+                    : delivery === "recent" ? "Use the last code you received, or resend it in one minute."
+                    : "We sent a code that is valid for 10 minutes. Check your inbox or spam folder.", delivery === "failed");
+            } catch (error) { tell(error.message, true); }
+            finally { busy(false); codeDialog.querySelector("input[name=code]").focus(); }
         }
-    }, true);
+        document.getElementById("resendCode").addEventListener("submit", event => { event.preventDefault(); void sendCode(); });
+        codeDialog.querySelector("form").addEventListener("submit", () => setTimeout(() => busy(true), 0));
+        codeDialog.addEventListener("cancel", event => { event.preventDefault(); if (!buttons[0].disabled) location.assign("/Client/Account/Login"); });
+        window.addEventListener("pageshow", () => busy(false));
+        codeDialog.showModal();
+        if (codeDialog.dataset.delivery === "pending") void sendCode();
+    }
 
     const client = document.querySelector("#clientRegisterForm");
     if (client) {
-        const fields = client.elements;
+        const fields = {};
+        for (const input of client.elements) if (input.id) fields[input.id] = input;
         const passwordRule = "Use at least 10 characters, including an uppercase letter, a lowercase letter, a number and a symbol.";
         const rules = {
             fullName: () => fields.fullName.value.trim().length >= 2 && fields.fullName.value.trim().length <= 120 ? "" : "Enter your full name (2–120 characters).",
@@ -75,13 +62,13 @@
         };
         const touched = new Set();
         function showField(name, message) {
-            const field = fields.namedItem(name);
+            const field = fields[name];
             document.getElementById(name + "Error").textContent = message;
             field.setAttribute("aria-invalid", String(Boolean(message)));
             field.classList.toggle("input-invalid", Boolean(message));
         }
         for (const name of Object.keys(rules)) {
-            const field = fields.namedItem(name);
+            const field = fields[name];
             field.setAttribute("aria-describedby", name + "Error");
             field.addEventListener("blur", () => {
                 touched.add(name);
@@ -93,10 +80,7 @@
                 if (touched.has(confirmation)) showField(confirmation, rules[confirmation]());
             });
         }
-        client.addEventListener("submit", async event => {
-            event.preventDefault();
-            const button = client.querySelector('[type="submit"]');
-            if (button.disabled) return;
+        client.addEventListener("submit", event => {
             const message = document.querySelector("#formMessage");
             showMessage(message, "");
             for (const name of Object.keys(rules)) {
@@ -104,36 +88,11 @@
                 showField(name, rules[name]());
             }
             const invalid = client.querySelector('[aria-invalid="true"]');
-            if (invalid) { invalid.focus(); return; }
-            button.disabled = true;
-            showMessage(message, "Creating your account…");
-            try {
-                await post("/api/auth/register", { displayName: fields.fullName.value.trim(), email: fields.email.value.trim(),
-                    password: fields.password.value, role: "Client", location: fields.location.value.trim() });
-                const requested = new URLSearchParams(location.search).get("returnTo");
-                location.assign(safeReturnTargets.includes(requested) ? requested : "/Client/AiChat/Index");
-            } catch (error) {
-                showMessage(message, "");
-                const names = {displayname:"fullName", email:"email", location:"location", password:"password"};
-                const errors = error.field ? { [error.field]: error.message } : error.errors || {};
-                for (const [key, value] of Object.entries(errors)) {
-                    const name = names[key.split(".").pop().toLowerCase()];
-                    if (name) showField(name, Array.isArray(value) ? value.join(" ") : String(value));
-                }
-                const field = client.querySelector('[aria-invalid="true"]');
-                if (field) field.focus();
-                else showMessage(message, error.message, true);
-                button.disabled = false;
-            }
+            if (invalid) { event.preventDefault(); invalid.focus(); return; }
+            sending(client, message, "Creating your account…");
         });
-    }
-    async function uploadRegistrationMedia(form, companyMode) {
-        const ids = companyMode ? ["companyPortfolioPhotos", "companyPortfolioVideo"] : ["photos", "videoFile"];
-        const files = ids.flatMap(id => Array.from(form.querySelector(`#${id}`)?.files || []));
-        if (!files.length) return;
-        const payload = new FormData();
-        files.forEach(file => payload.append("files", file, file.name));
-        await window.TEAMLY.request("/api/providers/me/portfolio/upload", { method: "POST", body: payload });
+        window.addEventListener("pageshow", () => client.querySelector('[type="submit"]').disabled = false);
+        client.querySelector('[aria-invalid="true"]')?.focus();
     }
 
     function wireProviderRegistration(form, role, companyMode) {
@@ -141,7 +100,7 @@
         const termsEditor = form.querySelector("[data-service-terms]") || document.createElement("div");
         if (!termsEditor.parentNode) form.querySelector('[type="submit"]').before(termsEditor);
         const script = document.createElement("script");
-        script.src = "/js/terms.js?v=registration-4";
+        script.src = "/js/terms.js?v=registration-9";
         script.onload = () => window.setupTerms(form, termsEditor, companyMode);
         document.head.append(script);
         form.addEventListener("submit", async event => {
@@ -156,7 +115,6 @@
             const services = companyMode
                 ? [...form.querySelectorAll('[name="companyServices"]:checked')].map(input => input.value)
                 : [value("service")].filter(Boolean);
-            const startingPrice = value(companyMode ? "companyStartingPrice" : "startingPrice");
             const message = form.querySelector(companyMode ? "#companyFormMessage" : "#formMessage");
             const submit = form.querySelector('[type="submit"]');
             if (companyMode) {
@@ -174,9 +132,6 @@
                     { valid: passwordIsStrong, control: "companyPassword", error: "companyPasswordError", text: "Password must be at least 8 characters and include uppercase, lowercase, number, and symbol." },
                     { valid: Boolean(confirm) && password === confirm, control: "companyConfirmPassword", error: "companyConfirmPasswordError", text: "The password fields do not match." },
                     { valid: locationValue.length >= 2 && locationValue.length <= 160, control: "companyLocation", error: "companyLocationError", text: "Enter service locations (up to 160 characters)." },
-                    { valid: Boolean(startingPrice) && Number.isFinite(Number(startingPrice)) && Number(startingPrice) >= 0, control: "companyStartingPrice", error: "companyStartingPriceError", text: "Enter a valid starting price of 0 JOD or more." },
-                    { valid: Boolean(value("companyPricingUnit")), control: "companyPricingUnit", error: "companyPricingUnitError", text: "Choose what your price covers." },
-                    { valid: /^\d+$/.test(value("companyPricingQuantity")) && Number(value("companyPricingQuantity")) >= 1, control: "companyPricingQuantity", error: "companyPricingQuantityError", text: "Enter a whole quantity of at least 1." },
                     { valid: Boolean(services.length), control: "companyServiceTrigger", error: "companyServiceHint", text: "Choose at least one service." },
                     { valid: serviceText.length <= 600, control: "companyServiceTrigger", error: "companyServiceHint", text: "The selected service list is too long. Remove a service and try again." },
                     { valid: value("companyDescription").length <= 2000, control: "companyDescription", error: "companyDescriptionError", text: "Company description must be 2,000 characters or fewer." },
@@ -238,9 +193,6 @@
                     { valid: phoneDigits.length >= 7 && phoneDigits.length <= 15, control: "providerPhone", error: "providerPhoneError", text: "Enter a phone number with 7 to 15 digits." },
                     { valid: passwordIsStrong, control: "password", error: "passwordError", text: "Password must be at least 8 characters and include uppercase, lowercase, number, and symbol." },
                     { valid: Boolean(confirm) && password === confirm, control: "confirmPassword", error: "confirmPasswordError", text: "The password fields do not match." },
-                    { valid: Boolean(value("pricingUnit")), control: "pricingUnit", error: "pricingUnitError", text: "Choose what your price covers." },
-                    { valid: /^\d+$/.test(value("pricingQuantity")) && Number(value("pricingQuantity")) >= 1, control: "pricingQuantity", error: "pricingQuantityError", text: "Enter a whole quantity of at least 1." },
-                    { valid: Boolean(startingPrice) && Number.isFinite(Number(startingPrice)) && Number(startingPrice) >= 0, control: "startingPrice", error: "startingPriceError", text: "Enter a valid starting price of 0 JOD or more." },
                     { valid: locationValue.length >= 2 && locationValue.length <= 160, control: "providerLocation", error: "providerLocationError", text: "Enter at least one service location." },
                     { valid: services.length > 0, control: "service", error: "serviceError", text: "Choose the service you offer." },
                     { valid: value("providerDescription").length <= 2000, control: "providerDescription", error: "providerDescriptionError", text: "Description must be 2,000 characters or fewer." },
@@ -269,6 +221,14 @@
                 }
             }
 
+            if (form.wizard?.includes(companyMode ? "companyPricingStep" : "pricingStep") && termsEditor.checkPrices) {
+                try { termsEditor.checkPrices(); }
+                catch (error) {
+                    form.wizard.reveal(companyMode ? "companyPricingStep" : "pricingStep");
+                    showMessage(message, error.message, true);
+                    return;
+                }
+            }
             if (form.wizard?.advance()) return;
             if (!termsEditor.readTerms) {
                 showMessage(message, "Service terms are still loading. Please try again.", true);
@@ -277,89 +237,39 @@
             showMessage(message, "Creating your provider account…");
             if (submit) submit.disabled = true;
             try {
-                await post("/api/auth/register", {
-                    displayName: name, email, password, role, location: locationValue, phoneNumber,
-                    terms: termsEditor.readTerms(), serviceCategory: services.join(", "),
-                    description: value(companyMode ? "companyDescription" : "providerDescription"),
-                    startingPrice: startingPrice ? Number(startingPrice) : null,
-                    pricingUnit: value(companyMode ? "companyPricingUnit" : "pricingUnit"),
-                    pricingQuantity: Number(value(companyMode ? "companyPricingQuantity" : "pricingQuantity"))
-                });
-                try {
-                    await uploadRegistrationMedia(form, companyMode);
-                    showMessage(message, "Your account and portfolio have been saved.");
-                } catch (uploadError) {
-                    const reason = uploadError?.message || "the server could not save the files";
-                    showMessage(message, `Your account was created, but the portfolio was not saved: ${reason}. You can upload it later from My Profile.`, true);
-                    window.setTimeout(() => location.assign("/Provider/Terms/Index?portfolioUpload=failed"), 2500);
-                    return;
-                }
-                // The onboarding query flag carries only the current navigation step.
-                location.assign("/Provider/Terms/Index");
+                const data = new FormData();
+                const answers = { Company: companyMode, Name: name, Email: email, Password: password, Phone: phoneNumber, Location: locationValue,
+                    Representative: companyMode ? value("companyRepresentative") : "",
+                    Description: value(companyMode ? "companyDescription" : "providerDescription"),
+                    Terms: JSON.stringify(termsEditor.readTerms()) };
+                for (const [key, answer] of Object.entries(answers)) data.append(key, answer);
+                services.forEach(service => data.append("Services", service));
+                for (const id of companyMode ? ["companyPortfolioPhotos", "companyPortfolioVideo"] : ["photos", "videoFile"])
+                    for (const file of form.querySelector(`#${id}`)?.files || []) data.append("Files", file, file.name);
+                // Sent without leaving the page, so a refused form keeps its photos.
+                const result = await window.TEAMLY.request("/Provider/Registration/Index", { method: "POST", body: data });
+                showMessage(message, "Your account and portfolio have been saved.");
+                location.assign(result.next);
             } catch (error) {
-                const failure = error.message || "Provider registration failed. Please try again.";
-                const fieldId = error.field === "phoneNumber" || (!companyMode && failure.toLowerCase().includes("phone number"))
-                    ? (companyMode ? "companyPhone" : "providerPhone")
-                    : error.field === "email" || failure.toLowerCase().includes("email already exists")
-                        ? (companyMode ? "companyEmail" : "email") : null;
-                if (fieldId) {
-                    const input = form.querySelector(`#${fieldId}`);
-                    const errorNode = form.querySelector(`#${fieldId}Error`);
-                    if (input && errorNode) {
-                        form.wizard?.reveal(fieldId);
-                        errorNode.textContent = failure;
-                        input.classList.add("input-invalid");
-                        input.setAttribute("aria-invalid", "true");
-                        showMessage(message, "Please correct the highlighted field.", true);
-                        input.focus();
-                    } else showMessage(message, failure, true);
-                } else {
-                    showMessage(message, failure, true);
-                }
                 if (submit) submit.disabled = false;
+                const controls = companyMode
+                    ? { Name: "companyName", Representative: "companyRepresentative", Email: "companyEmail", Password: "companyPassword", Phone: "companyPhone",
+                        Location: "companyLocation", Description: "companyDescription" }
+                    : { Name: "fullName", Email: "email", Password: "password", Phone: "providerPhone", Location: "providerLocation", Services: "service", Description: "providerDescription" };
+                const refused = Object.entries(error.errors || {}).map(([key, texts]) => [form.querySelector(`#${controls[key]}`), texts[0]]).filter(([input]) => input);
+                if (!refused.length) return showMessage(message, error.message || "Provider registration failed. Please try again.", true);
+                form.wizard?.reveal(refused[0][0].id);
+                for (const [input, text] of refused) {
+                    const errorNode = form.querySelector(`#${input.id}Error`);
+                    if (errorNode) errorNode.textContent = text;
+                    input.classList.add("input-invalid");
+                    input.setAttribute("aria-invalid", "true");
+                }
+                showMessage(message, "Please correct the highlighted field.", true);
+                refused[0][0].focus();
             }
         }, true);
     }
-
-    async function loadRegistrationServices() {
-        const individualSelect = document.querySelector("#service");
-        const companyMenu = document.querySelector("#companyServiceMenu");
-        if (!individualSelect || !companyMenu || !window.TEAMLY?.request) return;
-        try {
-            const categories = await window.TEAMLY.request("/api/services");
-            if (!Array.isArray(categories) || categories.length === 0) throw new Error("No services are currently available.");
-            individualSelect.replaceChildren(new Option("Choose your service", ""));
-            companyMenu.replaceChildren();
-            categories.forEach(category => {
-                const name = String(category.name || "").trim();
-                if (!name) return;
-                const option = new Option(name, name);
-                const photo = document.createElement("img");
-                if (category.imageUrl) {
-                    photo.src = category.imageUrl;
-                    photo.alt = "";
-                    photo.className = "service-thumb";
-                    if (CSS.supports("appearance", "base-select")) option.prepend(photo.cloneNode());
-                }
-                individualSelect.add(option);
-                const label = document.createElement("label");
-                const checkbox = document.createElement("input");
-                checkbox.type = "checkbox"; checkbox.name = "companyServices"; checkbox.value = name;
-                label.append(checkbox);
-                if (category.imageUrl) label.append(photo);
-                label.append(document.createTextNode(" " + name));
-                companyMenu.appendChild(label);
-            });
-            individualSelect.dataset.servicesLoaded = "true";
-            document.dispatchEvent(new CustomEvent("teamly:services-loaded", { detail: categories }));
-        } catch (error) {
-            console.error("Provider service categories could not be loaded", error);
-            individualSelect.replaceChildren(new Option("Services could not be loaded", ""));
-            const companyHint = document.querySelector("#companyServiceHint");
-            if (companyHint) { companyHint.textContent = "Services could not be loaded. Refresh the page and try again."; companyHint.classList.add("field-error"); }
-        }
-    }
-    loadRegistrationServices();
 
     wireProviderRegistration(document.querySelector("#providerRegisterForm"), "IndividualProvider", false);
     wireProviderRegistration(document.querySelector("#companyRegistration"), "CompanyProvider", true);

@@ -1,0 +1,94 @@
+@model (string View, bool Public, bool Hidden)
+@{
+    // The wording lives here once. The numbers, the contents list and the cards are built from it.
+    var terms = Model.View == "terms";
+    var title = terms ? "Terms & Conditions" : "Privacy Policy";
+    // Keep this text true to what the site does. Its Arabic is in wwwroot/js/ar.json.
+    var intro = terms
+        ? "These terms explain how TEAMLY works and what clients and providers agree to when they use it. By creating an account, you accept them. Last updated 25 December 2026."
+        : "This page explains what information TEAMLY keeps, why we need it, and who can see it. Last updated 25 December 2026.";
+    (string Title, string Text)[] sections = terms ?
+    [
+        ("About TEAMLY",
+            "TEAMLY helps clients find event service providers, build a team, send requests, sign agreements and follow each booking in one place. Providers can be individuals or companies. The provider delivers the service, and TEAMLY is not a party to the work itself."),
+        ("Your Account",
+            "Use your real name and an email address you can open, because we send a code to confirm it. Choose a strong password and keep it private. You are responsible for what happens through your account, so contact us if you think someone else is using it."),
+        ("Client Responsibilities",
+            "Give correct dates, locations and project details. Read the provider's terms, prices and fees before you send a request. Check the delivered items and photos before you sign, and report a problem instead of signing if something is wrong."),
+        ("Provider Responsibilities",
+            "A TEAMLY admin reviews every provider profile and its service terms before they are approved. Keep your prices, photos and available times correct, accept only work you can deliver, and record delivery, returns and payments honestly."),
+        ("Requests and Agreements",
+            "A provider has 48 hours to accept or decline a request. A request is not a confirmed booking until the provider accepts it. The terms shown when you send the request are kept with the booking, and both sides sign its agreements inside TEAMLY."),
+        ("Payments and Fees",
+            "Each provider sets the service price and the deposit. After acceptance, the client pays the deposit plus a TEAMLY fee of 15% of the service price. Project chat opens after the deposit of every accepted provider is paid. The remaining service price is paid at delivery. Online payments currently run in the JoPACC test environment, so no real money is moved."),
+        ("Cancellation and Refunds",
+            "Cancellation and deposit refunds follow the provider's terms shown with your booking. TEAMLY does not refund deposits automatically. Agree on it with the provider first, and contact us if you cannot reach a solution."),
+        ("Rented Items and Compensation",
+            "If rented items come back damaged or missing, the provider can claim only the fees written in the booking terms. The client has 3 days to accept or dispute the claim. If the client disputes it or does not reply, a TEAMLY admin decides using the photos and signed agreements. An agreed or decided amount is due within 7 days."),
+        ("Provider Plans",
+            "The Free plan accepts 1 request each month, Professional accepts 10, and Business has no monthly limit. Providers with a paid plan appear first in the provider list. A paid plan lasts one month, and the account returns to Free if it is not renewed."),
+        ("Fair Use and Account Limits",
+            "Do not impersonate others, upload false photos or records, harass people, or try to open accounts or data that are not yours. Reviews must describe a completed project. A client with an overdue compensation can still sign in and pay, but cannot make new bookings until it is paid."),
+        ("Changes to These Terms",
+            "We may update these terms when TEAMLY changes. The date at the top shows the latest version. Signed agreements keep the terms they were signed with."),
+        ("Contact",
+            "For a question about these terms or a booking, send us a message from the Contact page.")
+    ] :
+    [
+        ("Information You Give Us",
+            "We keep your name, email address, location and account type. Providers also add a phone number, services, prices, a description, and portfolio photos and videos. When you use TEAMLY, we keep your projects, requests, agreements, signatures, delivery photos, messages, reviews and payment records."),
+        ("How We Use It",
+            "We use this information to run your account, show providers to clients, process requests and bookings, send notifications and emails, settle reports and claims, and answer your messages. TEAMLY has no advertising and does not sell your information."),
+        ("Who Can See It",
+            "Provider profiles, prices, portfolios and ratings are public. Booking details, agreements and photos are visible to the client, the provider and TEAMLY admins. Admins can also open project chats and reports when they need to help or settle a problem."),
+        ("Where It Is Stored",
+            "Your account and booking information is stored in the TEAMLY database, and uploaded files are stored on the TEAMLY server. Chat images and booking photos are not public. They open only for people who are allowed to see that chat or booking."),
+        ("Passwords and Security",
+            "Passwords are stored in a protected form that we cannot read. We confirm new accounts with an email code, and sign-in pauses for 15 minutes after 5 wrong passwords. No website can promise complete security, so use a password you do not use anywhere else."),
+        ("Payment Information",
+            "We keep the amount, date, type and status of each payment. Online payments currently run in the JoPACC test environment. The card form is for demonstration, accepts only test cards, and its details are never sent or saved."),
+        ("TEAMLY AI",
+            "TEAMLY AI runs on our own server. It uses your messages and the TEAMLY information your account can see to answer you. Client chats are saved so you can return to them, and you can delete them. Chats from visitors are not saved."),
+        ("Outside Services",
+            "Emails are sent through Gmail, video meetings open on Jitsi Meet, test payments go through JoPACC, and icons and fonts load from public web services. These services receive the information needed for their part and follow their own privacy policies."),
+        ("Cookies and Browser Storage",
+            "We use only the cookies needed to sign you in, keep your session and protect forms. Your browser also remembers small choices, such as your language. We do not use advertising or analytics cookies."),
+        ("Keeping and Deleting Information",
+            "We keep account and booking records while your account is open, because agreements and payments may need them later. To correct your information or ask us to delete your account, send us a message. We may need to keep records of signed agreements, payments or open claims."),
+        ("Policy Updates",
+            "We update this page when the way TEAMLY handles information changes. The date at the top shows the latest version."),
+        ("Contact",
+            "For a question about your information, send us a message from the Contact page.")
+    ];
+    string Link(string view) => $"/Client/Settings/Index?view={view}";
+}
+<article class="settings-view settings-detail policy-view" id="@(Model.View)View" aria-labelledby="@(Model.View)Title" hidden="@Model.Hidden">
+    <button class="back-to-settings" type="button" data-back><i class="fa fa-angle-left" aria-hidden="true"></i> Back to Settings</button>
+    <header class="policy-heading">
+        <h2 id="@(Model.View)Title">@title</h2>
+        @if (Model.Public)
+        {
+            <nav class="policy-tabs" aria-label="TEAMLY policies">
+                <a href="@Link("privacy")" aria-current="@(terms ? null : "page")">Privacy Policy</a>
+                <a href="@Link("terms")" aria-current="@(terms ? "page" : null)">Terms &amp; Conditions</a>
+            </nav>
+        }
+        <p class="policy-intro">@intro</p>
+    </header>
+    <div class="policy-content">
+        <button class="policy-toggle" type="button" data-policy-toggle>Show all</button>
+        @for (var i = 0; i < sections.Length; i++)
+        {
+            <details class="policy-section" open="@(i == 0)">
+                <summary><b>@(i + 1)</b> <h3>@sections[i].Title</h3></summary>
+                <div>
+                    <p>@sections[i].Text</p>
+                    @if (sections[i].Title == "Contact")
+                    {
+                        <a class="policy-contact" href="/Client/Help/Index">Contact Us</a>
+                    }
+                </div>
+            </details>
+        }
+    </div>
+</article>

@@ -1,5 +1,9 @@
+@model LoginPageViewModel
 @{
     Layout = null;
+    string Error(string field) => ViewData.ModelState[field]?.Errors.FirstOrDefault()?.ErrorMessage ?? "";
+    // A refused sign-in comes back with the invitation already open.
+    var open = !ViewData.ModelState.IsValid || Model.Code is not null || Model.Reset is not null;
 }
 <!DOCTYPE html><html lang="en">
 <head>
@@ -11,10 +15,10 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 
 <!-- Login page stylesheet -->
-<link rel="stylesheet" href="login.css?v=sage1">
+<link rel="stylesheet" href="login.css?v=mist-1">
 
 <script src="/js/teamly-client.js"></script></head>
-<body><main class="login-section"><!-- Left Side -->
+<body><main class="login-section @(open ? "invitation-open" : "")" data-open="@(open ? "true" : "false")"><!-- Left Side -->
 <div class="login-event-rain" aria-hidden="true">
     <i class="fa fa-camera rain-icon" style="--x:7%;--delay:-3s;--duration:17s;--size:20px"></i>
     <i class="fa fa-birthday-cake rain-icon" style="--x:15%;--delay:-11s;--duration:21s;--size:22px"></i>
@@ -137,12 +141,12 @@
         <div class="envelope-pocket"></div>
         <div class="envelope-flap"></div>
     </div>
-    <button type="button" class="invitation-seal" id="invitationSeal" aria-label="Open your TEAMLY invitation">
+    <button type="button" class="invitation-seal" id="invitationSeal" aria-label="Open your TEAMLY invitation" aria-expanded="@(open ? "true" : "false")">
         <img src="teamly-seal.png" alt="">
     </button>
     <div class="login-form-wrapper">
 
-        <form id="loginForm" class="login-form" novalidate>
+        <form id="loginForm" class="login-form" asp-action="Login" asp-route-returnTo="@Model.ReturnTo" method="post" novalidate>
 
             <div class="form-heading">
                 <h2>Welcome Back!</h2>
@@ -151,21 +155,21 @@
 
             <div class="input-group">
                 <label for="email">Email Address</label>
-                <input type="email" id="email" name="email" placeholder="Enter your email address" autocomplete="email" aria-describedby="emailError" required>
-                <small class="login-field-error" id="emailError"></small>
+                <input type="email" id="email" name="Email" value="@Model.Form.Email" class="@(Error("Email").Length > 0 ? "input-invalid" : null)" aria-invalid="@(Error("Email").Length > 0 ? "true" : null)" placeholder="Enter your email address" autocomplete="email" aria-describedby="emailError" required>
+                <small class="login-field-error" id="emailError">@Error("Email")</small>
             </div>
 
             <div class="input-group">
                 <label for="password">Password</label>
                 <div class="password-wrapper">
-                    <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" aria-describedby="passwordError" required>
+                    <input type="password" id="password" name="Password" class="@(Error("Password").Length > 0 ? "input-invalid" : null)" aria-invalid="@(Error("Password").Length > 0 ? "true" : null)" placeholder="Enter your password" autocomplete="current-password" aria-describedby="passwordError" required>
                 </div>
-                <small class="login-field-error" id="passwordError"></small>
+                <small class="login-field-error" id="passwordError">@Error("Password")</small>
             </div>
 
             <div class="form-options">
                 <label class="remember-me">
-                    <input type="checkbox" id="rememberMe">
+                    <input type="checkbox" id="rememberMe" name="RememberMe" value="true" checked="@Model.Form.RememberMe">
                     <span>Remember me</span>
                 </label>
                 <button type="button" id="forgotPassword" class="forgot-password" >Forgot password?</button>
@@ -173,11 +177,11 @@
 
             <button type="submit" class="login-button" id="login-button">Login</button>
 
-            <p id="loginMessage" class="message" aria-live="polite"></p>
+            <p id="loginMessage" class="message" data-state="@(Error("").Length > 0 ? "error" : null)" aria-live="polite">@Error("")</p>
 
             <div class="signup-link">
                 Don't have an account?
-                <a href="/Client/Account/ChooseAccount">Create an account</a>
+                <a asp-action="ChooseAccount" asp-route-returnTo="@Model.ReturnTo">Create an account</a>
             </div>
 
         </form>
@@ -185,35 +189,10 @@
 </section>
 
 </main>
-    <!-- Forgot Password Popup -->
-    <div class="reset-overlay" id="resetOverlay" aria-hidden="true" hidden >
-    <section class="reset-modal" role="dialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetDescription">    
-    <button type="button"class="close-modal" id="closeReset" aria-label="Close popup"> &times;</button>
-    <!-- Progress indicator -->
-    <div class="reset-progress" id="resetProgress">
-        <span class="active"></span>
-        <span></span>
-        <span></span>
-    </div>
-    <div class="reset-icon" aria-hidden="true"> &#9993;</div>
-    <h2 id="resetTitle">Forgot Password?</h2>
-    <p id="resetDescription"> No worries! Enter the email address associated with your account and we'll send you a verification code. </p>
-    <form id="resetForm" novalidate>
-        <div class="reset-input-group">
-            <label for="resetInput" id="resetLabel"> Email Address </label>
-            <input type="email" id="resetInput" name="resetEmail"  placeholder="you@@example.com" autocomplete="off" required >
-        </div>
-        <!-- Additional fields appear in later steps -->
-        <div id="resetExtraFields"></div>
-        <button type="submit" class="reset-submit" id="resetSubmit">Send Verification Code</button>
-        <p class="reset-message" id="resetMessage" aria-live="polite"></p>
-    </form>
-    <p class="reset-note"></p>
-    <button type="button" class="back-to-login" id="backToLogin"> &larr; Back to Login </button>
-
-</section>
-
-</div><script src="lgin.js"></script><script src="../js/teamly-auth.js?v=provider-dashboard-20261121"></script></body>
+    <partial name="_ResetPassword" model="Model.Reset ?? new ResetPrompt(1)" view-data='@(new ViewDataDictionary(ViewData) { ["Open"] = Model.Reset is not null })' />
+    @if (Model.Code is not null)
+    {
+        <partial name="_ConfirmEmail" model="Model.Code" />
+    }
+<script src="lgin.js" asp-append-version="true"></script><script src="/js/teamly-auth.js" asp-append-version="true"></script></body>
 </html>
-
-

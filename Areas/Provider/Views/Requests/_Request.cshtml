@@ -1,0 +1,88 @@
+@model RequestDialog
+@{
+    var r = Model.Request;
+    var inbox = Model.Page;
+    var pending = r.Status == RequestStatus.Pending;
+    var accepted = r.Status == RequestStatus.Accepted;
+    var blocked = inbox.Company && !r.TeamReady;
+    var limit = pending && inbox.Plan.Full;
+    var rejecting = Model.Open && inbox.ReasonError is not null;
+    string? At(DateTime? value) => value is { } at ? Show.Stamp(at) : null;
+    (string Label, string? Value)[] facts =
+    [
+        ("Client", r.Client), ("Service", r.Service), ("Project budget", r.Money), ("Project", "#" + r.ProjectId), ("Location", r.Location), ("Packages", r.PerItem ? null : r.Packages.ToString()),
+        ("Starts · Amman", At(r.ScheduledFor) ?? r.Date), ("Ends · Amman", At(r.ScheduledFor?.AddHours(r.Hours))), ("Response deadline · Amman", At(r.ResponseDueAt) ?? "Not provided"),
+        ("Booking", r.BookingId is { } booking ? "#" + booking : null), ("Provider", r.Provider), ("Project location", r.ProjectLocation == r.Location ? null : r.ProjectLocation)
+    ];
+}
+<dialog class="request-detail" id="request-@r.Id" aria-labelledby="request-title-@r.Id" data-open="@(Model.Open ? "true" : "false")">
+    <header><strong id="request-title-@r.Id">Request #@r.Id</strong>
+        <button type="button" data-close data-close-dialog aria-label="Close request details" autofocus>×</button></header>
+    <div class="inbox-body">
+        <section class="inbox-summary">
+            <div><strong dir="auto">@r.Project</strong>
+            <small>Received @Show.Stamp(r.CreatedAt) · Amman</small></div><span class="status-badge @r.Badge">@r.Label</span>
+        </section>
+        <section><h3>Request details</h3><dl>
+            @foreach (var (label, value) in facts.Where(x => !string.IsNullOrWhiteSpace(x.Value)))
+            {
+                <div><dt>@label</dt><dd dir="auto">@value</dd></div>
+            }
+        </dl></section>
+        @if (r.Choices.Any)
+        {
+            <section><h3>What the client wants</h3><partial name="~/Views/Shared/_ClientChoices.cshtml" model="r.Choices" /></section>
+        }
+        <section><h3>Client message</h3><p dir="auto">@(string.IsNullOrWhiteSpace(r.Message) ? "No message provided." : r.Message)</p>
+            @if (!string.IsNullOrWhiteSpace(r.Notes) && r.Notes != r.Message)
+            {
+                <h3>Delivery notes</h3><p dir="auto">@r.Notes</p>
+            }
+        </section>
+        @if (inbox.Company && (pending || r.Team.Count > 0))
+        {
+            <section><h3>Team approval</h3>
+                @foreach (var (name, status) in r.Team)
+                {
+                    <p><bdi>@name</bdi> · @status</p>
+                }
+                @if (pending)
+                {
+                    if (blocked) { <p>Assign a team and wait for all assigned employees to approve before accepting.</p> }
+                    <a href="/Company/Team/Index?requestId=@r.Id">Assign team →</a>
+                }
+            </section>
+        }
+        @if (!string.IsNullOrWhiteSpace(r.RejectionReason))
+        {
+            <section><h3>Reason for rejection</h3><p dir="auto" translate="@(ProviderRequest.SystemReasons.Contains(r.RejectionReason) ? "yes" : "no")">@r.RejectionReason</p></section>
+        }
+    </div>
+    <div class="decision-error" role="alert" hidden="@rejecting">@if (Model.Open && inbox.Error is not null) { @inbox.Error } else if (limit) { <span>You reached your plan limit for this month.</span> <a href="/Provider/Subscription/Index">Upgrade your plan</a> }</div>
+    @if (pending)
+    {
+        <form class="reject-form" asp-action="Decide" method="post" novalidate hidden="@(!rejecting)">
+            <input type="hidden" name="id" value="@r.Id"><input type="hidden" name="accept" value="false">
+            <label for="reject-reason-@r.Id">Why are you rejecting this request?</label>
+            <small id="reject-hint-@r.Id">The client will see this reason.</small>
+            <textarea id="reject-reason-@r.Id" name="reason" rows="3" maxlength="300" dir="auto" required aria-invalid="@(rejecting ? "true" : null)" aria-describedby="reject-hint-@r.Id reject-error-@r.Id"
+                placeholder="Example: I am already booked at this time">@(rejecting ? inbox.Reason : "")</textarea>
+            <p class="reject-error" id="reject-error-@r.Id" role="alert">@(rejecting ? inbox.ReasonError : "")</p>
+            <div><span class="reject-count" aria-hidden="true">@(rejecting ? inbox.Reason?.Length ?? 0 : 0) / 300</span>
+                <button type="button" data-reject-back>Back</button>
+                <button type="submit" class="reject-send">Send rejection</button></div>
+        </form>
+        <form id="accept-@r.Id" asp-action="Decide" method="post" hidden><input type="hidden" name="id" value="@r.Id"><input type="hidden" name="accept" value="true"></form>
+        <footer hidden="@rejecting">
+            <button type="button" class="reject-button" data-reject-open>Reject</button>
+            <button type="submit" form="accept-@r.Id" class="accept-button" disabled="@(blocked || limit)">Accept</button>
+        </footer>
+    }
+    else if (accepted)
+    {
+        <footer>
+            <a href="/Bookings/Index?projectId=@r.ProjectId">Track service &amp; sign</a>
+            <a class="accept-button" href="/Client/Conversation/Index?role=provider&amp;conversation=@r.ConversationId">Open Group Chat</a>
+        </footer>
+    }
+</dialog>

@@ -1,5 +1,8 @@
+@model ServicesPageViewModel
 @{
     Layout = null;
+    var errors = string.Join(" ", ViewData.ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
+    if (TempData["Error"] is string blocked) { errors = blocked; }
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -19,28 +22,77 @@
 <body>
 <div class="admin-layout services-layout">
     <div id="admin-sidebar-container" class="admin-sidebar-container"></div>
-    <main class="services-main">
+    <main data-admin-name="@ViewData["AdminName"]" class="services-main">
         <a class="services-back" href="/Admin/Dashboard/Index"><i class="fa fa-angle-left" aria-hidden="true"></i> Dashboard</a>
         <header class="services-header">
             <div><span class="services-eyebrow">SERVICE DIRECTORY</span><h1>Services</h1><p>Manage the services providers can choose during registration.</p></div>
-            <label class="services-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search services or providers</span><input id="servicesSearch" type="search" placeholder="Search services or providers"></label>
+            <label class="services-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search services or providers</span><input id="servicesSearch" data-record-search type="search" placeholder="Search services or providers"></label>
         </header>
-        <section class="services-stats" id="servicesStats" aria-label="Service summary"></section>
+        <section class="services-stats" aria-label="Service summary">
+            <div class="service-stat"><span class="service-stat-icon"><i class="fa fa-th-list" aria-hidden="true"></i></span><span class="service-stat-copy"><strong>@Model.Services.Count</strong><span>Services listed</span></span></div>
+            <div class="service-stat"><span class="service-stat-icon"><i class="fa fa-users" aria-hidden="true"></i></span><span class="service-stat-copy"><strong>@Model.Services.SelectMany(x => x.Providers).Select(x => x.Id).Distinct().Count()</strong><span>Providers offering services</span></span></div>
+            <div class="service-stat"><span class="service-stat-icon"><i class="fa fa-link" aria-hidden="true"></i></span><span class="service-stat-copy"><strong>@Model.Services.Where(x => x.IsActive).Sum(x => x.Providers.Count)</strong><span>Service provider listings</span></span></div>
+        </section>
         <section class="service-manage-panel" aria-labelledby="addServiceHeading">
             <div><span class="services-eyebrow">SERVICE CATALOG</span><h2 id="addServiceHeading">Add a service</h2><p>The photo appears on the homepage and in provider registration.</p></div>
-            <form id="addServiceForm" class="service-add-form">
-                <label>Service name<input id="newServiceName" name="name" maxlength="80" required placeholder="e.g. Lighting"></label>
-                <label>Description <span>(optional)</span><input id="newServiceDescription" name="description" maxlength="400" placeholder="Short description"></label>
+            <form id="addServiceForm" class="service-add-form" asp-action="Create" method="post" enctype="multipart/form-data">
+                <label>Service name<input id="newServiceName" name="name" maxlength="80" required placeholder="e.g. Lighting" value="@Model.Form.Name"></label>
+                <label>Description <span>(optional)</span><input id="newServiceDescription" name="description" maxlength="400" placeholder="Short description" value="@Model.Form.Description"></label>
                 <label class="service-photo"><img hidden alt="Service preview"><span>Service photo · JPG, PNG or WEBP up to 5 MB</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label>
                 <button type="submit" class="service-action-button"><i class="fa fa-plus" aria-hidden="true"></i> Add service</button>
             </form>
-            <p class="service-form-message" id="serviceFormMessage" role="status" aria-live="polite"></p>
+            <p class="service-form-message @(errors.Length > 0 ? "is-error" : TempData.Peek("Message") is null ? "" : "is-success")" id="serviceFormMessage" role="status" aria-live="polite">@(errors.Length > 0 ? errors : TempData["Message"])</p>
         </section>
         <section class="service-directory" aria-label="Services and providers">
-            <div class="directory-heading"><h2>Service catalog</h2><span id="directoryCount" aria-live="polite"></span></div>
-            <div class="service-cards" id="serviceCards"><p class="services-state">Loading services…</p></div>
+            <div class="directory-heading"><h2>Service catalog</h2><span data-record-count="{shown} of {total} services" aria-live="polite"></span></div>
+            <div class="service-cards" id="serviceCards" data-records>
+            @foreach (var service in Model.Services)
+            {
+                var icon = service.Name switch { "Photography" => "fa-camera", "Videography" => "fa-video-camera", "Decoration" => "fa-magic", "Event Planning" => "fa-calendar", "Venues" => "fa-university", _ => "fa-th-list" };
+                <article class="service-card @(service.IsActive ? "" : "is-inactive")" data-search="@($"{service.Name} {string.Join(" ", service.Providers.Select(x => x.Name))}".ToLowerInvariant())">
+                    <div class="service-card-head"><span class="service-card-icon">
+                        @if (service.ImageUrl is not null)
+                        {
+                            <img src="@service.ImageUrl" alt="">
+                        }
+                        else
+                        {
+                            <i class="fa @icon" aria-hidden="true"></i>
+                        }
+                        </span><div class="service-card-title"><h3>@service.Name</h3>
+                        @if (service.Id is not null)
+                        {
+                            <span class="service-status @(service.IsActive ? "is-active" : "")">@(service.IsActive ? "Available for registration" : "Inactive")</span>
+                        }
+                        </div><span class="service-provider-count"><i class="fa fa-users" aria-hidden="true"></i>@($"{service.Providers.Count} {(service.Providers.Count == 1 ? "provider" : "providers")}")</span></div>
+                    <div class="service-provider-list">
+                    @foreach (var provider in service.Providers)
+                    {
+                        <div class="service-provider"><span class="provider-initial">@Show.Or(Show.Initials(provider.Name), "P")[..1]</span><span class="service-provider-name">@provider.Name</span><span class="service-provider-type">@(provider.IsCompany ? "Company" : "Individual")</span></div>
+                    }
+                    @if (service.Providers.Count == 0)
+                    {
+                        <p class="service-empty">No providers currently offer this service.</p>
+                    }
+                    </div>
+                    @if (service.Id is int id)
+                    {
+                        <div class="service-card-actions">
+                        @if (service.IsActive)
+                        {
+                            <form asp-action="Delete" asp-route-id="@id" method="post" data-confirm-delete="@service.Name"><button class="service-delete-button" type="submit"><i class="fa fa-trash-o" aria-hidden="true"></i> Delete</button></form>
+                        }
+                        else
+                        {
+                            <form asp-action="Restore" asp-route-id="@id" method="post"><button class="service-restore-button" type="submit"><i class="fa fa-undo" aria-hidden="true"></i> Restore</button></form>
+                        }
+                        </div>
+                    }
+                </article>
+            }
+                <p class="services-state" data-empty hidden="@(Model.Services.Count > 0)">No services or providers match your search.</p>
+            </div>
         </section>
-        <div class="services-error" id="servicesError" role="alert" hidden></div>
     </main>
 </div>
 <div class="service-modal-backdrop" id="deleteServiceModal" hidden>
@@ -57,9 +109,9 @@
         </div>
     </section>
 </div>
-<script src="Admin_data.js"></script>
 <script src="/admain/pagination.js" asp-append-version="true"></script>
 <script src="admin-sidebar.js?v=assistant-mascot-20261206"></script>
-<script src="services.js?v=photos1"></script>
+<script src="/admain/admin-records.js" asp-append-version="true"></script>
+<script src="services.js?v=mvc1"></script>
 </body>
 </html>

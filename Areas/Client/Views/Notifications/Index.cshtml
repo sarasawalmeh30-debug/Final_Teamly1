@@ -1,3 +1,4 @@
+@model NotificationsPageViewModel
 @{
     Layout = null;
 }
@@ -13,60 +14,95 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="../sidebar_client/sidbar.css">
     <link rel="stylesheet" href="/Tracking/client-records.css?v=columns2">
-    <link rel="stylesheet" href="notifications.css?v=pages1">
+    <link rel="stylesheet" href="/notifications_client/notifications.css" asp-append-version="true">
     <script src="/js/teamly-client.js"></script>
-    <script src="notifications.js?v=pages2" defer></script>
+    <script src="/js/client-pages.js" defer asp-append-version="true"></script>
+    <script src="/notifications_client/notifications.js" defer asp-append-version="true"></script>
 </head>
 <body class="client-notifications-page">
     <div id="sidebar-container"></div>
-    <main class="notifications-main">
+    <main class="notifications-main" data-version="@Model.Page-@Model.Total-@Model.Unread-@Model.Rows.FirstOrDefault()?.Id">
         <header class="notifications-heading">
-    <base href="/notifications_client/">
             <div>
                 <span class="notifications-kicker">YOUR PROJECT UPDATES</span>
                 <h1>Notifications</h1>
                 <p>Updates about provider requests, messages, and your projects.</p>
             </div>
-            <div class="heading-mark" aria-hidden="true"><i class="fa fa-bell-o"></i></div>
+            <div class="heading-mark @(Model.Unread > 0 ? "has-unread" : "")" aria-hidden="true"><i class="fa fa-bell-o"></i></div>
         </header>
 
         <section class="notifications-panel" aria-labelledby="activity-title">
             <div class="panel-heading">
                 <div>
                     <h2 id="activity-title">Recent activity</h2>
-                    <p id="notification-summary">Loading your notifications…</p>
+                    <p id="notification-summary">@Model.Total@(Model.Total == 1 ? " update" : " updates")@(Model.Unread > 0 ? $" · {Model.Unread} unread" : "")</p>
                 </div>
-                <button class="mark-all-button" id="mark-all-read" type="button" disabled>
-                    <i class="fa fa-check" aria-hidden="true"></i> Mark all as read
-                </button>
+                <form asp-action="ReadAll" asp-route-page="@Model.Page" method="post">
+                    <button class="mark-all-button" id="mark-all-read" type="submit" disabled="@(Model.Unread == 0)">
+                        <i class="fa fa-check" aria-hidden="true"></i> Mark all as read
+                    </button>
+                </form>
             </div>
+            @if (Model.Rows.Count > 0)
+            {
             <div class="records-scroll" role="region" aria-label="Notifications" tabindex="0">
-            <table class="client-records notice-table" aria-label="Notifications" hidden>
+            <table class="client-records notice-table" aria-label="Notifications">
                 <thead><tr><th>Notification</th><th>Date (Amman)</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody id="notification-list" aria-busy="true"></tbody>
+                <tbody id="notification-list">
+                @foreach (var item in Model.Rows)
+                {
+                    <tr class="@(item.Read ? null : "unread")">
+                        <td data-label="Notification"><i class="fa @item.Icon" aria-hidden="true"></i><bdi>@item.Title</bdi><small dir="auto">@item.Body</small></td>
+                        <td data-label="Date (Amman)">@Show.Stamp(item.CreatedAt)</td>
+                        <td data-label="Status"><span class="contract-state @(item.Read ? "signed" : "waiting")">@(item.Read ? "Read" : "Unread")</span></td>
+                        <td data-label="Actions"><button type="button" class="record-open" aria-haspopup="dialog" data-open-dialog="notice-@item.Id">Details</button></td>
+                    </tr>
+                }
+                </tbody>
             </table>
             </div>
-            <nav class="notice-pages" aria-label="Notification pages" hidden>
-                <span role="status"></span><div></div>
+            @if (Model.Pages > 1)
+            {
+            <nav class="notice-pages" aria-label="Notification pages">
+                <span role="status">@Model.First–@(Model.First + Model.Rows.Count - 1) of @Model.Total</span>
+                <form asp-action="Index" method="get">
+                    <button name="page" value="@(Model.Page - 1)" disabled="@(Model.Page == 1)">Previous</button>
+                    @foreach (var number in Model.Numbers())
+                    {
+                        if (number == 0) { <text>…</text> }
+                        else { <button name="page" value="@number" aria-current="@(number == Model.Page ? "page" : null)">@number</button> }
+                    }
+                    <button name="page" value="@(Model.Page + 1)" disabled="@(Model.Page == Model.Pages)">Next</button>
+                </form>
             </nav>
-            <dialog class="record-popup" id="notice-details" aria-labelledby="notice-title">
-                <header><span class="notice-symbol" aria-hidden="true"></span><div><small>Notification details</small><h2 id="notice-title" dir="auto"></h2></div><button class="record-close" type="button" aria-label="Close">&times;</button></header>
+            }
+            @foreach (var item in Model.Rows)
+            {
+            <dialog class="record-popup notice-details" id="notice-@item.Id" aria-labelledby="notice-title-@item.Id">
+                <header><span class="notice-symbol fa @item.Icon" aria-hidden="true"></span><div><small>Notification details</small><h2 id="notice-title-@item.Id" dir="auto">@item.Title</h2></div><button class="record-close" type="button" aria-label="Close" data-close-dialog>&times;</button></header>
                 <div class="record-body">
-                    <div class="notice-meta"><i class="fa fa-calendar-o" aria-hidden="true"></i><time></time><span class="contract-state"></span></div>
-                    <p dir="auto"></p>
+                    <div class="notice-meta"><i class="fa fa-calendar-o" aria-hidden="true"></i><time>@Show.Stamp(item.CreatedAt) Amman</time><span class="contract-state @(item.Read ? "signed" : "waiting")">@(item.Read ? "Read" : "Unread")</span></div>
+                    <p dir="auto">@item.Body</p>
                     <div class="notice-actions">
-                        <a class="notification-action"></a>
-                        <button class="mark-all-button" type="button"><i class="fa fa-check" aria-hidden="true"></i> Mark as read</button>
+                        @if (item.Read)
+                        {
+                            <a class="notification-action" href="@item.Action.Url">@item.Action.Label</a>
+                        }
+                        else
+                        {
+                            <form asp-action="Open" asp-route-id="@item.Id" method="post"><button class="notification-action" type="submit">@item.Action.Label</button></form>
+                            <form asp-action="Read" asp-route-id="@item.Id" asp-route-page="@Model.Page" method="post"><button class="mark-all-button" type="submit"><i class="fa fa-check" aria-hidden="true"></i> Mark as read</button></form>
+                        }
                     </div>
-                    <div role="alert"></div>
                 </div>
             </dialog>
-            <div class="notification-empty" id="notification-empty" hidden>
+            }
+            }
+            <div class="notification-empty" id="notification-empty" hidden="@(Model.Rows.Count > 0)">
                 <span class="empty-icon"><i class="fa fa-bell-o" aria-hidden="true"></i></span>
                 <h3>You’re all caught up</h3>
                 <p>When a provider responds to your request or sends you an update, it will appear here.</p>
             </div>
-            <div class="notification-error" id="notification-error" role="alert" hidden></div>
         </section>
     </main>
 </body>

@@ -1,0 +1,78 @@
+@model ClientDetailsViewModel
+@{
+    var client = Model.Client;
+}
+<div class="client-detail-content" data-title="@client.Name">
+    <div class="client-detail-top">
+        <div class="detail-metric"><span>Projects</span><strong>@Model.Projects.Count</strong></div>
+        <div class="detail-metric"><span>Requests</span><strong>@Model.Requests.Count</strong></div>
+        <div class="detail-metric"><span>Successful payments</span><strong>@Show.Number(AdminRecords.Paid(Model.Payments)) JOD</strong></div>
+        <div class="detail-metric"><span>Payment transactions</span><strong>@Model.Payments.Count</strong></div>
+    </div>
+    <section class="detail-section"><h3>Client profile</h3><dl class="detail-facts">
+        <div><dt>Account ID</dt><dd>@client.Id</dd></div>
+        <div><dt>Name</dt><dd>@client.Name</dd></div>
+        <div><dt>Email</dt><dd>@Show.Or(client.Email, "Not stored in current record")</dd></div>
+        <div><dt>Phone</dt><dd>@Show.Or(client.Phone)</dd></div>
+        <div><dt>Location</dt><dd>@Show.Or(client.Location)</dd></div>
+        <div><dt>Status</dt><dd><span class="state-pill" data-state="@client.Status">@client.Status</span></dd></div>
+        <div><dt>Registered</dt><dd>@Show.Stamp(client.Created)</dd></div>
+        <div><dt>Last activity</dt><dd>@Show.Stamp(Model.Activity[0].At)</dd></div>
+    </dl></section>
+    <section class="detail-section"><h3>Projects and providers</h3>
+        <div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>Project</th><th>Provider / team</th><th>Services</th><th>Created</th><th>Status</th><th>Budget</th></tr></thead><tbody>
+            @foreach (var x in Model.Projects)
+            {
+                <tr><td>@x.Name</td><td>@Show.Or(Model.Team(x.Id), "No provider accepted yet")</td><td>@Show.Or(Model.Services(x))</td><td>@Show.Date(x.Created)</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@(x.Budget > 0 ? Show.Number(x.Budget) + " JOD" : "Not set")</td></tr>
+            }
+            @if (Model.Projects.Count == 0)
+            {
+                <tr><td colspan="6">No project records for this client.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <section class="detail-section"><h3>Service requests</h3>
+        <div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>Request</th><th>Project</th><th>Provider</th><th>Service</th><th>Status</th><th>Date</th></tr></thead><tbody>
+            @foreach (var x in Model.Requests)
+            {
+                <tr><td>@x.Id</td><td>@x.Project</td><td>@x.Provider</td><td>@x.Service</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@Show.Stamp(x.Created)</td></tr>
+            }
+            @if (Model.Requests.Count == 0)
+            {
+                <tr><td colspan="6">No request records for this client.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <section class="detail-section"><h3>Payments</h3>
+        <p class="detail-not-tracked">Total paid counts successful transactions only. Pending, failed and refunded transactions are listed separately below.</p>
+        <div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>Transaction</th><th>Project</th><th>Type</th><th>Amount</th><th>Status</th><th>Method</th><th>Date</th></tr></thead><tbody>
+            @foreach (var x in Model.Payments)
+            {
+                <tr><td>@x.Id</td><td>@x.Project</td><td>@Show.Or(x.PaymentType)</td><td>@Show.Number(x.Amount) JOD</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@x.Method</td><td>@Show.Stamp(x.Created)</td></tr>
+            }
+            @if (Model.Payments.Count == 0)
+            {
+                <tr><td colspan="7">No payment records for this client.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <section class="detail-section"><h3>Feedback, meetings and other activity</h3><dl class="detail-facts">
+        <div><dt>Client feedback</dt><dd>@if (Model.Reviews.Count == 0) { <text>No reviews yet</text> }
+            @foreach (var x in Model.Reviews) { <div><bdi>@x.Provider</bdi> · @x.Rating/5 · <bdi>@x.Comment</bdi></div> }</dd></div>
+        <div><dt>Zoom meetings</dt><dd>Not tracked in current data</dd></div>
+        <div><dt>Project partners</dt><dd>@Show.Or(Model.Team(), "No provider accepted yet")</dd></div>
+    </dl></section>
+    <section class="detail-section"><h3>Activity history</h3>
+        <div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>Date and time</th><th>Activity</th><th>Details</th></tr></thead><tbody>
+            @foreach (var x in Model.Activity)
+            {
+                <tr><td>@Show.Stamp(x.At)</td><td>@x.Event</td><td>@x.Detail</td></tr>
+            }
+            @if (Model.Activity.Count == 0)
+            {
+                <tr><td colspan="3">No activity recorded.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <div class="detail-actions"><button type="button" class="client-action" data-modal-close>Close</button><button type="button" class="client-action primary" data-modal-url="@Url.Action("Edit", new { id = client.Id })">Edit client</button></div>
+</div>

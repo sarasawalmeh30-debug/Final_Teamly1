@@ -1,0 +1,110 @@
+@using TEAMLY.Web.Services
+@model Booking
+@{
+    Layout="~/Views/Shared/_Workflow.cshtml";
+    ViewData["Title"]=$"Case file · #{Model.Id}";
+    ViewData["ContractCopy"]=true;
+    var b=Model;
+    var r=b.Request;
+    var images=(ILookup<int,int>)ViewBag.Photos;
+    string Stamp(DateTime at) => at.AddHours(3).ToString("dd MMM yyyy · h:mm tt",System.Globalization.CultureInfo.InvariantCulture);
+    string Money(decimal value) => value.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)+" JOD";
+    var state=b.ClaimPaid?"Paid":b.Claim==0?"No fee":b.Stage==ClaimDeadlines.Unpaid?"Closed unpaid":b.ClaimOverdue()?"Overdue":b.Stage;
+    var decision=b.Events.Where(e=>e.Action is "Decide claim").MaxBy(e=>e.Version);
+    var delivery=b.Events.Where(e=>e.Action=="Delivered / installed").MaxBy(e=>e.Version);
+    var inspection=b.Events.Where(e=>e.Action=="Record inspection").MaxBy(e=>e.Version);
+}
+<div class="contract-copy case-record">
+    <div class="copy-tools">
+        <a href="/Bookings/Details/@b.Id">← Back to booking</a>
+        <button type="button" onclick="window.print()"><i class="fa fa-print" aria-hidden="true"></i> Print / Save PDF</button>
+    </div>
+    <article class="sheet">
+        <header>
+            <div><small><i class="fa fa-folder-open-o" aria-hidden="true"></i> BOOKING #@b.Id</small>
+                <h1>Compensation case file</h1><bdi>@r.Project.Name</bdi> · <bdi>@b.Terms.Service</bdi>
+            </div>
+            <span class="pill @(b.ClaimPaid || b.Claim==0?"":"copy-reported")">@state</span>
+        </header>
+        <div class="document-body">
+        <section>
+            <h2><i class="fa fa-calendar-o" aria-hidden="true"></i> Booking details</h2>
+            <dl class="copy-grid">
+                <div><dt>Provider</dt><dd><bdi>@r.Provider.DisplayBusinessName</bdi></dd></div>
+                <div><dt>Client</dt><dd><bdi>@r.Project.Client.DisplayName</bdi></dd></div>
+                <div><dt>Starts · Amman</dt><dd>@Stamp(b.Starts)</dd></div>
+                <div><dt>Ends · Amman</dt><dd>@Stamp(b.Ends)</dd></div>
+                <div><dt>Location</dt><dd dir="auto" data-user-content>@b.Location</dd></div>
+            </dl>
+        </section>
+        <section>
+            <h2><i class="fa fa-cubes" aria-hidden="true"></i> Items and inspection</h2>
+            <h3>Delivered items</h3>
+            @foreach(var item in b.Pieces()){<p><bdi>@item.Item</bdi> × @item.Quantity</p>}
+            <h3>Return inspection</h3>
+            @foreach(var line in b.Inspection!.Split('\n',StringSplitOptions.RemoveEmptyEntries)){<p dir="auto">@line</p>}
+            <h3>Agreed fees</h3>
+            @foreach(var rule in b.Terms.Rules){
+                <p><bdi>@rule.Item</bdi> · <bdi>@rule.Damage</bdi> · @Money(rule.Fee) per unit (max @rule.Quantity)</p>
+            }
+        </section>
+        <section class="case-photos">
+            <h2><i class="fa fa-camera" aria-hidden="true"></i> Photos</h2>
+            @foreach(var (label,step) in new[]{("At delivery",delivery),("At return",inspection)}){
+                if(step==null) continue;
+                <h3>@label</h3><p>@Stamp(step.At) Amman</p>
+                <div>@foreach(var id in images[step.Id]){<a href="/Bookings/Proof/@id" target="_blank"><img src="/Bookings/Proof/@id" alt="@label"></a>}</div>
+            }
+        </section>
+        </div>
+        <div class="document-side">
+        <section class="pricing">
+            <h2><i class="fa fa-balance-scale" aria-hidden="true"></i> Compensation</h2>
+            <dl class="copy-prices">
+                <div class="price-total"><dt>@state</dt><dd>@Money(b.Claim)</dd></div>
+                @if(b.ClaimDue!=null){<div><dt>@(b.Stage=="Compensation due"?"Pay by":b.Stage=="Claim review"?"Reply by":"Send evidence by")</dt><dd>@Stamp(b.ClaimDue.Value)</dd></div>}
+            </dl>
+            @foreach(var p in b.Payments.Where(p=>p.PaymentType=="Compensation")){
+                <p><span>@p.Method · @(p.Status=="SimulatedCompleted"?"Test payment completed":p.Status)</span> <strong>@Money(p.Amount)</strong></p>
+            }
+            @if(decision!=null){
+                <h3>TEAMLY decision</h3>
+                <p dir="auto" data-user-content>@decision.Note</p>
+            }
+        </section>
+        <section class="copy-signatures">
+            <h2><i class="fa fa-pencil" aria-hidden="true"></i> Signatures</h2>
+            @foreach(var a in b.Agreements.OrderBy(a=>a.Version)){
+                <h3>@a.Kind · v@(a.Version)</h3>
+                <div class="copy-grid">
+                    <div><strong>Provider</strong><small>Signed · @Stamp(a.SignedAt) Amman</small>
+                        <img src="data:image/png;base64,@Convert.ToBase64String(a.ProviderSignature)" alt="Provider signature"></div>
+                    <div class="@(a.ClientSignature==null?"unsigned":"")"><strong>Client</strong>
+                    @if(a.ClientSignature!=null){
+                        <small>Signed · @Stamp(a.ConfirmedAt ?? a.SignedAt) Amman</small>
+                        <img src="data:image/png;base64,@Convert.ToBase64String(a.ClientSignature)" alt="Client signature">
+                    } else {
+                        <small>@(a.Objection!=null?"Problem reported":"Unsigned")</small>
+                        @if(a.Objection!=null){<p dir="auto" data-user-content>@a.Objection</p>}
+                    }
+                    </div>
+                </div>
+            }
+        </section>
+        </div>
+        <section class="copy-history">
+            <h2><i class="fa fa-history" aria-hidden="true"></i> Case history</h2>
+            <ol>
+            @foreach(var e in b.Events.OrderBy(e=>e.Version)){
+                <li><strong>@(e.Action=="Object"?"Client reported a problem":e.Action)</strong> <small>@e.Actor</small> <small>@Stamp(e.At) Amman</small>
+                    @if(!string.IsNullOrWhiteSpace(e.Note) && e.Action!="Record inspection"){<p class="lines" dir="auto" data-user-content>@e.Note</p>}
+                    @if(e!=delivery && e!=inspection && images[e.Id].Any()){
+                        <div class="case-photos">@foreach(var id in images[e.Id]){<a href="/Bookings/Proof/@id" target="_blank"><img src="/Bookings/Proof/@id" alt="Evidence"></a>}</div>
+                    }
+                </li>
+            }
+            </ol>
+        </section>
+    </article>
+    <p class="case-note">This file is a record from TEAMLY. It is not a court decision or legal advice.</p>
+</div>

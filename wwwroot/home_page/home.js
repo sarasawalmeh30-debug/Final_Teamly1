@@ -4,32 +4,10 @@ if (talkToAiLink) {
     window.TEAMLY.me().then(() => { talkToAiLink.href = "/Client/AiChat/Index"; }).catch(() => {});
 }
 
-async function initServiceCarousel() {
-    const carousel = document.getElementById("carousel");
-    const originals = [...carousel.querySelectorAll(".carousel-card")];
-    try {
-        const services = await window.TEAMLY.request("/api/services");
-        const existing = new Map(originals.map((card,i)=>[card.dataset.service,i]));
-        services.sort((a,b)=>(existing.get(a.name) ?? Infinity)-(existing.get(b.name) ?? Infinity));
-        const items = services.map((service,i)=>{
-            const original = originals[existing.get(service.name)];
-            const card = (original || originals[0]).cloneNode(true);
-            card.dataset.index = i;
-            card.dataset.service = service.name; // The visible name is translated in Arabic.
-            const image = card.querySelector("img");
-            image.src = service.imageUrl || original?.querySelector("img").src || "/img/Halls.jpeg";
-            image.alt = service.name;
-            card.querySelector("h3").textContent = service.name;
-            card.querySelector("p").textContent = original?.querySelector("p").textContent || service.description || "Explore providers for this service.";
-            return card;
-        });
-        carousel.replaceChildren(...items);
-        if (items.length < 2) document.querySelectorAll(".carousel-btn").forEach(btn=>btn.hidden=true);
-        if (!items.length) { carousel.textContent="No services available yet."; return; }
-    } catch (error) {
-        console.warn("Using the default service cards.", error);
-    }
+function initServiceCarousel() {
     const cards = document.querySelectorAll('.carousel-card');
+    if (!cards.length) return;
+    if (cards.length < 2) document.querySelectorAll('.carousel-btn').forEach(btn => btn.hidden = true);
     const prevBtn = document.getElementById('prevBtn');
     const nextBtn = document.getElementById('nextBtn');
     const dotsContainer = document.getElementById('dotsContainer');
@@ -75,15 +53,15 @@ async function initServiceCarousel() {
                 // الكارد على اليمين القريب
                 card.style.transform = `translateX(${sideDistance}px) translateY(14px) scale(0.82) rotateY(-12deg) translateZ(-60px)`;
                 card.style.zIndex = '6';
-                card.style.opacity = '0.88';
-                card.style.filter = 'brightness(0.82)';
+                card.style.opacity = '1';
+                card.style.filter = 'brightness(0.9)';
                 card.style.pointerEvents = 'auto';
             } else if (offset === -1 || offset === totalCards - 1) {
                 // الكارد على اليسار القريب
                 card.style.transform = `translateX(${-sideDistance}px) translateY(14px) scale(0.82) rotateY(12deg) translateZ(-60px)`;
                 card.style.zIndex = '6';
-                card.style.opacity = '0.88';
-                card.style.filter = 'brightness(0.82)';
+                card.style.opacity = '1';
+                card.style.filter = 'brightness(0.9)';
                 card.style.pointerEvents = 'auto';
             } else {
                 const direction = Math.sign(offset);
@@ -91,8 +69,8 @@ async function initServiceCarousel() {
                 const visibleLayer = Math.abs(offset) === 2;
                 card.style.transform = `translateX(${direction * distance}px) translateY(28px) scale(${visibleLayer ? 0.7 : 0.54}) rotateY(${direction * -17}deg) translateZ(-180px)`;
                 card.style.zIndex = visibleLayer ? '3' : '1';
-                card.style.opacity = visibleLayer ? '0.7' : '0';
-                card.style.filter = 'brightness(0.65)';
+                card.style.opacity = visibleLayer ? '1' : '0'; // Solid, so the frames do not show through each other.
+                card.style.filter = 'brightness(0.78)';
                 card.style.pointerEvents = visibleLayer ? 'auto' : 'none';
             }
         });

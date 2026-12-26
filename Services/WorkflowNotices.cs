@@ -39,7 +39,7 @@ public class WorkflowNotices(TeamlyDbContext db, TeamlyEmailSender mail)
         var body = $"{r.Project.Name} · {b.Terms.Service} · #{b.Id}";
         var details = $"/Bookings/Details/{b.Id}";
         var destination = b.Stage switch {
-            "Deposit due" or "Balance due" or "Compensation due" => $"/Client/Payment/Index?projectId={r.ProjectId}#payment-{b.Id}",
+            "Deposit due" or "Balance due" or "Compensation due" or ClaimDeadlines.Unpaid => $"/Client/Payment/Index?projectId={r.ProjectId}#payment-{b.Id}",
             "Preparing" or "On the way" or "On site" or "In use" or "Pickup requested" or "Pickup scheduled" or "Collecting" or "Inspecting"
                 => $"/Client/DeliveryTracking/Index?projectId={r.ProjectId}#delivery-{b.Id}",
             _ => details
@@ -50,6 +50,7 @@ public class WorkflowNotices(TeamlyDbContext db, TeamlyEmailSender mail)
 
     public async Task Process(CancellationToken ct)
     {
+        await ClaimDeadlines.Process(db, ct);
         var now = DateTime.UtcNow;
         var due = await db.Bookings.Include(b => b.Request.Project).Include(b => b.Request.Provider)
             .Where(b => b.Stage == "In use" && !b.EndNotified && b.Ends <= now.AddHours(1)

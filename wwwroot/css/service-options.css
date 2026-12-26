@@ -1,0 +1,112 @@
+/* What clients can choose: the provider's editor, the client's form and the summary both sides read. */
+
+/* Provider editor */
+.flow .offer-options { container-type:inline-size; }
+.flow .offer-options > h4 { display:block; margin:0 0 10px; padding:0; border:0; color:#2b4532; font:600 13.5px/1.5 "Segoe UI",sans-serif; }
+.flow .option-rows { border:1px solid #d3e2ce; border-radius:14px; background:#f7fbf5; overflow:hidden; }
+.flow .offer-option { display:flex; align-items:center; gap:10px; min-height:52px; padding:6px 14px; }
+.flow .offer-option + .offer-option { border-top:1px solid #e0eadc; }
+.flow .offer-option:has(.option-switch :checked), .flow .offer-option:has(> .option-name) { background:#ebf5e7; }
+.flow .offer-options .option-switch { display:flex; align-items:center; gap:11px; flex:1; min-width:0; margin:0; padding:8px 0; color:#2b4532; font:600 14px/1.4 "Segoe UI",sans-serif; cursor:pointer; }
+.flow .offer-options .option-switch input { flex:none; width:18px; height:18px; min-height:0; margin:0; accent-color:#355e3b; }
+.flow .offer-options .option-name { flex:1; width:auto; min-width:0; min-height:38px; margin:0; padding:7px 11px; border:1px solid #c5d9c1; border-radius:9px; background:#fdfefc; font:400 14px/1.4 "Segoe UI",sans-serif; }
+.flow .option-price { display:flex; align-items:center; gap:8px; flex:none; color:#4d6751; font:600 13px/1.2 "Segoe UI",sans-serif; }
+.flow .option-price > input { width:78px; min-height:38px; margin:0; padding:6px 8px; border:1px solid #c5d9c1; border-radius:9px; background:#fdfefc; font:400 14px/1.3 "Segoe UI",sans-serif; text-align:center; }
+.flow .option-price > span { min-width:62px; }
+.flow .option-price > select { width:auto; min-height:38px; margin:0; padding:5px 6px; border:1px solid #c5d9c1; border-radius:9px; background:#fdfefc; font:600 13px/1.3 "Segoe UI",sans-serif; color:#38563f; }
+.flow .offer-options button.option-add { display:block; width:100%; margin:0; padding:13px 14px; border:0; border-top:1px dashed #b7cfb2; border-radius:0; background:transparent; color:#38663d; font:600 14px/1.4 "Segoe UI",sans-serif; text-align:start; }
+.flow .offer-options button.option-add:first-child { border-top:0; }
+.flow .offer-options button.option-add:hover { background:#e4f0e0; color:#234b33; }
+.flow .offer-options button.option-remove { flex:none; display:grid; place-items:center; width:32px; height:32px; margin:0; padding:0; border-radius:9px; background:#ffefeb; color:#a63c2c; font-size:18px; line-height:1; }
+.flow .offer-options button.option-remove:hover { background:#ffded8; color:#852313; }
+.flow .offer-options :is(input,select,button):focus-visible { outline:2px solid #528158; outline-offset:2px; }
+.flow .option-pick { margin-bottom:14px; }
+.flow .option-pick > .option-rows { margin-top:4px; }
+.flow .option-rows[hidden], .flow .money-grid [hidden] { display:none!important; }
+@container (max-width:430px) {
+    .flow .offer-option { flex-wrap:wrap; gap:2px 10px; padding-block:8px; }
+    .flow .offer-options .option-switch, .flow .offer-options .option-name { flex-basis:100%; }
+}
+
+
+.flow .price-body { display:flex; flex-direction:column; container-type:inline-size; padding:20px; }
+.flow .price-body > h4 { margin:0 0 14px; }
+.flow .price-body > .capacity-grid { padding:0 0 18px; }
+.flow .price-body > .money-grid { order:1; padding:18px 0 0; }
+.flow .price-body > .offer-options { order:2; padding:20px 0 0; }
+.flow .price-body.by-item > .offer-options { order:1; }
+.flow .price-body.by-item > .money-grid { order:2; }
+@media (max-width:620px) { .flow .price-body { padding:16px 14px; } }
+.flow .capacity-grid label { max-width:280px; }
+.pricing-mode { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:10px; grid-column:1/-1; min-width:0; margin:0; padding:0; border:0; }
+.pricing-mode legend { padding:0; margin-bottom:8px; color:#2b4532; font:600 13px/1.5 "Segoe UI",sans-serif; }
+.flow .pricing-mode label { display:flex; align-items:center; gap:11px; margin:0; padding:13px 15px; border:1px solid #d3e2ce; border-radius:13px; background:#f7fbf5; cursor:pointer; }
+.flow .pricing-mode label:has(:checked) { border-color:#4d7f56; background:#e6f2e2; box-shadow:0 0 0 1px #4d7f56; }
+.flow .pricing-mode label:has(:focus-visible) { outline:3px solid #cfe4cc; }
+.flow .pricing-mode input { flex:none; width:18px; min-height:18px; height:18px; margin:0; padding:0; accent-color:#355e3b; }
+.flow .pricing-mode strong { display:block; color:#24482e; font:700 14px/1.4 "Segoe UI",sans-serif; }
+.flow .pricing-mode small { display:block; margin-top:2px; color:#566b5a; font:400 12.5px/1.5 "Segoe UI",sans-serif; }
+.choice-sum { color:#285934; }
+#booking-options .choice-number .choice-sum:not(:empty) { display:block; margin-top:2px; font-size:14px; }
+
+/* Client form on the provider profile */
+#booking-options .choices-hint { margin:8px 0 18px; color:#566b5a; font:400 14px/1.6 "Segoe UI",sans-serif; }
+#choice-fields { display:grid; gap:20px; }
+#booking-options .choice-numbers { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:18px 14px; }
+#booking-options .choice-number { align-content:start; min-width:0; grid-template-columns:minmax(0,1fr); }
+#booking-options .choice-number input { box-sizing:border-box; width:100%; min-width:0; }
+#booking-options .choice-number .choice-price { white-space:normal; overflow-wrap:anywhere; }
+#booking-options .choice-picks { display:grid; gap:18px; }
+#booking-options .choice-pick { display:flex; flex-wrap:wrap; gap:9px; min-width:0; margin:0; padding:0; border:0; }
+#booking-options .choice-pick legend, #booking-options .choice-legend { flex-basis:100%; margin:0 0 8px; padding:0; color:#324936; font:600 13px/1.5 "Segoe UI",sans-serif; }
+#booking-options .choice-extra-list .choice-legend { margin-bottom:0; }
+#booking-options label.choice-card { position:relative; display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:8px 15px; border:1px solid #c3d9be; border-radius:12px; background:#f7fbf5; color:#2c4733; font:600 13.5px/1.4 "Segoe UI",sans-serif; cursor:pointer; transition:background .15s,border-color .15s; }
+#booking-options label.choice-card:hover { border-color:#7fa982; background:#eef6eb; }
+#booking-options label.choice-card input { flex:none; width:17px; height:17px; min-height:0; margin:0; padding:0; accent-color:#355e3b; }
+#booking-options label.choice-card:has(:checked) { border-color:#4d7f56; background:#e2f0de; box-shadow:0 0 0 1px #4d7f56; }
+#booking-options label.choice-card:has(:focus-visible) { outline:3px solid #cfe4cc; }
+#booking-options .choice-number:has(input:invalid) .choice-price { color:#a53227; }
+#booking-options .choice-price { color:#7c6428; font:600 12px/1.4 "Segoe UI",sans-serif; white-space:nowrap; }
+#booking-options .choice-texts { display:grid; gap:14px; }
+#booking-options .choice-drop { justify-items:center; gap:3px; padding:20px; border:1.5px dashed #9dc19a; border-radius:14px; background:#f3f9f1; text-align:center; cursor:pointer; }
+#booking-options .choice-drop[hidden] { display:none; }
+#booking-options .choice-drop:is(:hover,.is-over,:focus-within) { border-color:#4d7f56; background:#e8f3e4; }
+#booking-options .choice-drop input { position:absolute; width:1px; height:1px; min-height:0; padding:0; opacity:0; }
+#booking-options .choice-drop i { color:#5b8a62; font-size:24px; }
+#booking-options .choice-drop small { color:#60735f; font-weight:400; }
+#booking-options .choice-error { margin:8px 0 0; color:#a53227; font-size:13px; }
+#booking-options .choice-error:empty { display:none; }
+#booking-options .choice-legend { display:block; }
+.choice-photos { display:flex; flex-wrap:wrap; gap:10px; }
+.choice-upload .choice-photos:not(:empty) { margin-bottom:12px; }
+.choice-photos > * { position:relative; display:block; width:104px; height:104px; }
+.choice-photos img { display:block; width:100%; height:100%; object-fit:cover; border:1px solid #cfe0ca; border-radius:13px; }
+.choice-photos button { position:absolute; top:-7px; inset-inline-end:-7px; display:grid; place-items:center; width:27px; height:27px; padding:0; border:2px solid #f7fbf5; border-radius:50%; background:#355e3b; color:#fff; font-size:16px; line-height:1; cursor:pointer; }
+.choice-total { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:18px 0 0; padding:12px 16px; border-radius:12px; background:#e6f1e2; color:#294831; font:600 14px/1.5 "Segoe UI",sans-serif; }
+.choice-total[hidden] { display:none; }
+.choice-total strong { color:#285934; font-size:17px; }
+#booking-options .period:not([hidden]) { display:grid; gap:6px; margin-bottom:12px; }
+#booking-options .period > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:10px; }
+
+/* Summary shown with the request, booking and agreement */
+.choice-summary { display:grid; gap:14px; font:400 14px/1.6 "Segoe UI",Tahoma,sans-serif; color:#27372b; }
+.choice-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:10px; }
+.choice-facts > div { display:grid; align-content:start; gap:1px; padding:10px 14px; border:1px solid #dbe8d7; border-radius:12px; background:#f5faf3; }
+.choice-facts span, .choice-note > span { color:#526853; font-size:12.5px; font-weight:600; }
+.choice-facts strong { color:#24482e; font-size:15.5px; overflow-wrap:anywhere; }
+.choice-summary small { color:#7c6428; font-size:12px; font-weight:600; }
+.choice-extras { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+.choice-extras > span { display:inline-flex; align-items:center; gap:7px; margin:0; padding:6px 13px; border-radius:20px; background:#e4f0e0; color:#294831; font-size:13px; font-weight:600; }
+.choice-extras i { color:#4d7f56; }
+.choice-summary .choice-note p { margin:2px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.choice-note .choice-photos { margin-top:7px; }
+.choice-summary .choice-total { margin:0; }
+.offer-choices { margin-top:12px; }
+.offer-choices > summary, #review-summary .offer-choices > summary { display:flex; justify-content:flex-start; gap:6px; padding:10px 0; cursor:pointer; font-weight:600; color:#355e3b; }
+.offer-choices > dl { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr)); gap:10px; margin:4px 0 12px; }
+.offer-choices > dl > div { display:block; margin:0; padding:10px 14px; border:1px solid #dbe8d7; border-radius:12px; background:#f5faf3; }
+.offer-choices dt { color:#294831; font:600 13.5px/1.5 "Segoe UI",sans-serif; }
+.offer-choices dd { margin:2px 0 0; color:#536a57; font:400 13px/1.6 "Segoe UI",sans-serif; }
+.offer-choices bdi { color:#7c6428; font-weight:600; }
+.offer-choice { display:inline-block; margin-inline-end:12px; }
+@media print { .choice-facts > div, .choice-extras > span, .choice-total { background:none; border:1px solid #c5d3c2; } .choice-photos > * { break-inside:avoid; } }

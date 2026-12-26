@@ -146,3 +146,18 @@
         .booking-dialog .contract-copy .copy-tools button{padding:8px 10px;font-size:12px}
     }
 }
+
+/* Compensation case file */
+.case-record h3 {margin:18px 0 6px;font-size:15px;color:#345e3a}
+.case-record .copy-signatures h3:first-of-type {margin-top:0}
+.case-record section p {margin:4px 0}
+.case-photos div,.case-photos {min-width:0}
+.case-record .case-photos img {width:150px;height:115px;object-fit:cover;border-radius:12px;border:1px solid #dce9dc;margin:4px 6px 4px 0}
+.case-record header .copy-reported {background:#fff1ed;color:#96351f}
+.case-note {margin:16px 4px 0;font-size:13px;color:#58705d}
+@media print {
+    .case-record .copy-tools {display:none}
+    .flow .case-record a:has(img) {display:inline!important}
+    .case-record section {break-inside:auto}
+    .case-record li,.case-record img,.case-record .copy-grid>div {break-inside:avoid}
+}

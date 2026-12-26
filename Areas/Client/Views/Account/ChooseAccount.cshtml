@@ -1,3 +1,4 @@
+@model string
 @{
     Layout = null;
 }
@@ -40,7 +41,7 @@
         <!-- Login Link -->
         <div class="login-prompt">
             <p>Already have an account?</p>
-            <a href="/Client/Account/Login">Login</a>
+            <a asp-action="Login" asp-route-returnTo="@Model">Login</a>
         </div>
 
         <!-- Account Types -->
@@ -57,7 +58,7 @@
 
                 <p>Find the right team for your project.</p>
 
-                <a href="/Client/Account/Register"
+                <a asp-action="Register" asp-route-returnTo="@Model"
                    class="account-button">
                     Continue as Client
                     <i class="fa fa-arrow-right" aria-hidden="true"></i>
@@ -89,8 +90,6 @@
     </section>
 
 </main>
-
-<script src="choose_account.js"></script>
 
 </body>
 </html>

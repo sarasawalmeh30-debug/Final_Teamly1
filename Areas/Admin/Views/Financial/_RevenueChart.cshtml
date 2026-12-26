@@ -1,0 +1,38 @@
+@model List<MonthTotal>
+@{
+    const double width = 720, height = 210, left = 48, right = 14, top = 18, bottom = 34, plot = height - top - bottom;
+    var max = Math.Ceiling((double)Model.Max(x => x.Total) * 1.1 / 4) * 4;
+    var slot = (width - left - right) / Model.Count;
+    string N(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+@if (max <= 0)
+{
+    <p class="financial-empty">No successful payments in the last 6 months.</p>
+}
+else
+{
+    <svg viewBox="0 0 720 210" role="img" aria-label="Successful payment volume by month in JOD">
+        @for (var step = 0; step <= 4; step++)
+        {
+            var y = top + plot * (1 - step / 4d);
+            <line class="chart-grid" x1="@N(left)" y1="@N(y)" x2="@N(width - right)" y2="@N(y)"></line>
+            @Html.Raw($"<text class=\"chart-axis-label\" x=\"{N(left - 8)}\" y=\"{N(y + 3)}\" text-anchor=\"end\">{N(Math.Round(max * step / 4))}</text>")
+        }
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var month = Model[i];
+            var label = month.Month.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture);
+            var bar = month.Total > 0 ? Math.Max(3, (double)month.Total / max * plot) : 0;
+            var x = left + i * slot + slot * .28;
+            var y = top + plot - bar;
+            var w = slot * .44;
+            <g><title>@label: @Show.Money(month.Total)</title><rect class="chart-bar" x="@N(x)" y="@N(y)" width="@N(w)" height="@N(bar)" rx="5"></rect>
+                @if (month.Total > 0)
+                {
+                    @Html.Raw($"<text class=\"chart-total\" x=\"{N(x + w / 2)}\" y=\"{N(y - 6)}\" text-anchor=\"middle\">{month.Total.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture)}</text>")
+                }
+                @Html.Raw($"<text class=\"chart-axis-label\" x=\"{N(x + w / 2)}\" y=\"{N(height - 10)}\" text-anchor=\"middle\">{label}</text>")
+            </g>
+        }
+    </svg>
+}

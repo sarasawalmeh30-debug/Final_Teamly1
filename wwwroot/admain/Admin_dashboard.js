@@ -1,9 +1,7 @@
-/* TEAMLY Admin Dashboard — behaviour. Data comes only from TEAMLY_ADMIN_DATA.load() (admin-data.js). */
+/* TEAMLY Admin Dashboard — behaviour. The records come from the controller model in the page (Admin_data.js). */
 (() => {
     "use strict";
  
-    // Demo-level guard only: the project has no roles/backend, so real admin protection must be server-side.
-    document.body.style.visibility = "hidden"; window.TEAMLY.me().then(user => { if (!user.roles?.includes("Admin")) throw new Error("Admin access required."); document.body.style.visibility = ""; }).catch(() => location.replace("/Client/Account/Login"));
  
     const DAY = 864e5;
     const $ = (s, r = document) => r.querySelector(s);
@@ -233,7 +231,7 @@
         d.subscriptions.forEach(s => ev.push({ t: s.created, k: s.status === "cancelled" ? "Subscription cancelled" : "Subscription started", s: `${s.provider} (${s.plan})`, a: "#subscriptions" }));
         const rows = ev.filter(e => state.range === 0 || inWin(e.t, win(0))).sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
         table("activity", rows, [
-            { h: "Event", f: r => esc(r.k) }, { h: "Record", f: r => esc(r.s) }, { h: "When", f: r => when(r.t) }, { h: "", f: r => `<a class="link-btn" href="${r.a}">Open</a>` }
+            { h: "Event", f: r => esc(r.k) }, { h: "Record", f: r => esc(r.s) }, { h: "When", f: r => when(r.t) }, { h: "", f: r => `<a class="link-btn" href="/Admin/Dashboard/Index${r.a}">Open</a>` }
         ], { text: r => r.k + " " + r.s });
     }
  
@@ -359,7 +357,7 @@
     [["#bellBtn", "#bellMenu"], ["#profileBtn", "#profileMenu"]].forEach(([b, m]) => $(b).addEventListener("click", ev => { ev.stopPropagation(); const open = $(m).hidden; $$(".menu").forEach(x => x.hidden = true); $(m).hidden = !open; $(b).setAttribute("aria-expanded", String(open)); }));
     $("#rangeSelect").addEventListener("change", e => { state.range = Number(e.target.value); state.page = {}; if (state.data) render(); });
     $("#menuLogout").addEventListener("click", async event => { event.preventDefault(); try { await window.TEAMLY.signOut(); } finally { location.href = "/Client/Account/Login"; } });
-    $("#retryBtn").addEventListener("click", load);
+    $("#retryBtn").addEventListener("click", () => location.reload());
  
     function setName() {
         const n = (state.data && state.data.admin && state.data.admin.name) || "Sara";

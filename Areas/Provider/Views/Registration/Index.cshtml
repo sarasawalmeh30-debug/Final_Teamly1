@@ -1,3 +1,4 @@
+@model IReadOnlyList<ServiceChoice>
 @{
     Layout = null;
 }
@@ -11,8 +12,8 @@
     <title>Provider Registration | TEAMLY</title>
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    <link rel="stylesheet" href="Provider_Register.css?v=provider-units-1">
-    <script src="Provider_Register.js?v=swap1" defer></script>
+    <link rel="stylesheet" href="Provider_Register.css?v=prices-1">
+    <script src="/Provider/Provider_Register.js" defer asp-append-version="true"></script>
 <script src="/js/teamly-client.js"></script></head>
 <body>
 <main class="provider-register-page">
@@ -22,18 +23,7 @@
             <h1>Share Your Talent<br>with the Right People</h1>
             <div class="service-card-field" id="serviceOrbit" aria-hidden="true">
                 <div class="service-orbit-stage" id="serviceOrbitStage">
-                    <div class="service-glass-card is-featured" data-service="Photography"><i class="fa fa-camera" aria-hidden="true"></i><span>Photography</span></div>
-                    <div class="service-glass-card" data-service="Videography"><i class="fa fa-video-camera" aria-hidden="true"></i><span>Videography</span></div>
-                    <div class="service-glass-card" data-service="Event Staff"><i class="fa fa-users" aria-hidden="true"></i><span>Event Staff</span></div>
-                    <div class="service-glass-card" data-service="Event Planners"><i class="fa fa-calendar-check-o" aria-hidden="true"></i><span>Event Planners</span></div>
-                    <div class="service-glass-card" data-service="Favors &amp; Gifts"><i class="fa fa-gift" aria-hidden="true"></i><span>Favors &amp; Gifts</span></div>
-                    <div class="service-glass-card" data-service="Decoration"><i class="fa fa-pagelines" aria-hidden="true"></i><span>Decoration</span></div>
-                    <div class="service-glass-card" data-service="Catering"><i class="fa fa-birthday-cake" aria-hidden="true"></i><span>Catering</span></div>
-                    <div class="service-glass-card" data-service="Music &amp; DJ"><i class="fa fa-music" aria-hidden="true"></i><span>Music &amp; DJ</span></div>
-                    <div class="service-glass-card" data-service="Video Editing"><i class="fa fa-film" aria-hidden="true"></i><span>Video Editing</span></div>
-                    <div class="service-glass-card" data-service="Venues &amp; Halls"><i class="fa fa-university" aria-hidden="true"></i><span>Venues &amp; Halls</span></div>
-                    <div class="service-glass-card" data-service="Special Effects"><i class="fa fa-magic" aria-hidden="true"></i><span>Special Effects</span></div>
-                    <div class="service-glass-card company-services-card" id="companyServicesCard" hidden>
+                    <div class="company-services-card" id="companyServicesCard" hidden>
                         <span class="company-services-list" id="companyServicesCardList"></span>
                     </div>
                     <div class="service-icon-rain" id="serviceIconRain"></div>
@@ -52,41 +42,25 @@
             </header>
             <div class="registration-type" role="group" aria-label="Choose provider type">
                 <button type="button" class="registration-type-button" id="companyTypeButton" data-registration-type="company">
-                    <svg class="choice-art" viewBox="0 0 136 84" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="68" cy="42" r="40" fill="#e1efdc" stroke="none"/>
-                        <path d="M19 72h98M13 72h1m108 0h1" opacity=".65"/>
-                        <path d="M109 13v10m-5-5h10M26 28v6m-3-3h6" stroke="#be9040"/>
-                        <path d="M41 72V24l35-10v58Z" fill="#fff"/>
-                        <path d="M76 33h20v39H76z" fill="#a7cba5"/>
-                        <path d="M49 31h3m6 0h3m6 0h2M49 40h3m6 0h3m6 0h2M49 49h3m6 0h3m6 0h2M83 41h6m-6 8h6m-6 8h6" stroke-width="3"/>
-                        <path d="M54 72V59h10v13" fill="currentColor"/>
-                        <path d="M31 72v-9m75 9v-8"/><ellipse cx="31" cy="54" rx="6" ry="10" fill="#94bd8f"/><ellipse cx="106" cy="57" rx="6" ry="8" fill="#94bd8f"/>
-                    </svg>
+                    <span class="choice-text">
                     <strong>Register as a Company</strong>
-                    <span>Manage your team and offer multiple services under one business profile.</span>
+                    <span>For a team with several services</span>
                     <b>Continue <i class="fa fa-arrow-right" aria-hidden="true"></i></b>
+                    </span>
                 </button>
                 <button type="button" class="registration-type-button" id="individualTypeButton" data-registration-type="individual">
-                    <svg class="choice-art" viewBox="0 0 136 84" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="68" cy="42" r="40" fill="#e1efdc" stroke="none"/>
-                        <path d="M19 72h98M13 72h1m108 0h1" opacity=".65"/>
-                        <path d="M109 13v10m-5-5h10M26 28v6m-3-3h6" stroke="#be9040"/>
-                        <circle cx="65" cy="32" r="15" fill="#fff"/>
-                        <path d="M36 72c0-15 12-23 29-23s29 8 29 23Z" fill="#a7cba5"/>
-                        <path d="m55 51 10 11 10-11" fill="#fff"/>
-                        <circle cx="91" cy="57" r="15" fill="#fff"/>
-                        <path d="m91 48 2.6 5.6 6.2.7-4.6 4.2 1.3 6-5.5-3-5.5 3 1.3-6-4.6-4.2 6.2-.7Z" fill="#d7ac55" stroke="#b88a32" stroke-width="1.3"/>
-                    </svg>
+                    <span class="choice-text">
                     <strong>Register as an Individual</strong>
-                    <span>Show your work and take bookings directly from clients.</span>
+                    <span>For your own work and bookings</span>
                     <b>Continue <i class="fa fa-arrow-right" aria-hidden="true"></i></b>
+                    </span>
                 </button>
             </div>
             <ol class="registration-steps" aria-label="Registration progress" hidden>
-                <li>Account</li><li>Pricing</li><li>Services</li><li>Portfolio</li><li>Terms</li>
+                <li>Account</li><li>Services</li><li>Pricing</li><li>Portfolio</li><li>Terms</li>
             </ol>
             <div id="individualRegistration" class="registration-panel" hidden>
-            <form id="providerRegisterForm" novalidate>
+            <form id="providerRegisterForm" method="post" enctype="multipart/form-data" novalidate>
                 <div class="field-grid wizard-page">
                     <div class="form-stage-heading"><span class="stage-number">01</span><div><h3>Account details</h3><p>Your name and contact information</p></div></div>
                     <div class="field">
@@ -116,31 +90,11 @@
                         <small class="field-error" id="confirmPasswordError"></small>
                     </div>
                     </div>
-                <div class="field-grid wizard-page" hidden>
-                    <div class="form-stage-heading"><span class="stage-number">02</span><div><h3>Pricing</h3><p>Set a clear starting rate for your service</p></div></div>
-                    <div class="field">
-                        <label for="pricingUnit">This price is for</label>
-                        <div class="input-wrap select-wrap"><i class="fa fa-tag" aria-hidden="true"></i><select id="pricingUnit" name="pricingUnit" required><option value="">Choose a pricing unit</option><option value="hour">Per hour</option><option value="photo">Per photo</option><option value="video">Per finished video</option><option value="favor">Per favor / giveaway</option><option value="item">Per item</option><option value="package">Per package</option></select><i class="fa fa-angle-down select-caret" aria-hidden="true"></i></div>
-                        <small class="pricing-help">Choose what one price unit means. For example, 30 JOD per hour.</small><small class="field-error" id="pricingUnitError"></small>
-                    </div>
-                    <div class="field">
-                        <label for="pricingQuantity">Quantity covered by this price</label>
-                        <div class="input-wrap"><i class="fa fa-cubes" aria-hidden="true"></i><input id="pricingQuantity" type="number" min="1" step="1" value="1" required></div>
-                        <small class="pricing-help">Example: enter 50 for 10 JOD per 50 favors.</small><small class="field-error" id="pricingQuantityError"></small>
-                    </div>
-                    <div class="field">
-                        <label for="startingPrice">Starting Price (JOD)</label>
-                        <div class="input-wrap"><i class="fa fa-money" aria-hidden="true"></i><input id="startingPrice" name="startingPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Price for the selected unit and quantity" required aria-describedby="startingPriceError"></div>
-                        <small class="pricing-help">Enter the starting amount for the unit and quantity above. For example, 30 JOD per hour or 10 JOD per 50 favors.</small>
-                        <small class="field-error" id="startingPriceError"></small>
-                    </div>
-                </div>
-
                 <div class="wizard-page" hidden>
-                <div class="form-stage-heading standalone-stage"><span class="stage-number">03</span><div><h3>Your service</h3><p>Tell clients what you offer and where you work</p></div></div>
+                <div class="form-stage-heading standalone-stage"><span class="stage-number">02</span><div><h3>Your service</h3><p>Tell clients what you offer and where you work</p></div></div>
                 <div class="field service-field">
                     <label for="service">Service Offered</label>
-                    <div class="input-wrap select-wrap"><i class="fa fa-briefcase" aria-hidden="true"></i><select id="service" name="service" required aria-describedby="serviceError"><option value="">Choose your service</option><option>Photography</option><option>Videography</option><option>Event Staff</option><option>Event Planners</option><option>Favors &amp; Gifts</option><option>Decoration</option><option>Catering</option><option>Music &amp; DJ</option><option>Video Editing</option><option>Venues &amp; Halls</option><option>Special Effects</option></select><i class="fa fa-angle-down select-caret" aria-hidden="true"></i></div>
+                    <div class="input-wrap select-wrap"><i class="fa fa-briefcase" aria-hidden="true"></i><select id="service" name="service" required aria-describedby="serviceError" data-services-loaded="true"><option value="">@(Model.Count > 0 ? "Choose your service" : "No services are currently available.")</option>@foreach (var service in Model) {<option value="@service.Name">@if (service.Photo is not null) {<img src="@service.Photo" alt="" class="service-thumb">}@service.Name</option>}</select><i class="fa fa-angle-down select-caret" aria-hidden="true"></i></div>
                     <small class="field-error" id="serviceError"></small>
                 </div>
                 <div class="field service-field">
@@ -150,6 +104,10 @@
                     <small class="field-error" id="providerLocationError"></small>
                 </div>
 
+                </div>
+                <div class="wizard-page wizard-terms" id="pricingStep" hidden>
+                    <div class="form-stage-heading"><span class="stage-number">03</span><div><h3>Your prices</h3><p>Choose how you charge and write your prices.</p></div></div>
+                    <div data-service-prices></div>
                 </div>
                 <section hidden class="wizard-page portfolio-section" aria-labelledby="portfolio-title">
                     <div class="section-title"><div><h3 id="portfolio-title">Your portfolio</h3><p>Add at least one photo of your work. A video is optional.</p></div><span class="section-mark"><i class="fa fa-folder-open-o" aria-hidden="true"></i></span></div>
@@ -188,7 +146,7 @@
                 </section>
 
                 <div class="wizard-page wizard-terms" hidden>
-                    <div class="form-stage-heading"><span class="stage-number">05</span><div><h3>Service terms</h3><p>Set your deposit, policies and compensation conditions.</p></div></div>
+                    <div class="form-stage-heading"><span class="stage-number">05</span><div><h3>Service terms</h3><p>Set your policies and compensation conditions.</p></div></div>
                     <div data-service-terms></div>
                 </div>
                 <div class="wizard-actions">
@@ -200,7 +158,7 @@
             </form>
             </div>
 
-            <form id="companyRegistration" class="registration-panel company-registration" aria-labelledby="form-title" novalidate hidden>
+            <form id="companyRegistration" method="post" enctype="multipart/form-data" class="registration-panel company-registration" aria-labelledby="form-title" novalidate hidden>
                 
                 <div class="field-grid wizard-page">
                     <div class="form-stage-heading"><span class="stage-number">01</span><div><h3>Company details</h3><p>Business and representative contact information</p></div></div>
@@ -211,14 +169,8 @@
                     <div class="field"><label for="companyPassword">Password</label><div class="input-wrap"><i class="fa fa-lock" aria-hidden="true"></i><input id="companyPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters" aria-describedby="companyPasswordError"></div><small class="field-error" id="companyPasswordError"></small></div>
                     <div class="field"><label for="companyConfirmPassword">Confirm Password</label><div class="input-wrap"><i class="fa fa-lock" aria-hidden="true"></i><input id="companyConfirmPassword" type="password" autocomplete="new-password" placeholder="Enter your password again" aria-describedby="companyConfirmPasswordError"></div><small class="field-error" id="companyConfirmPasswordError"></small></div>
                     </div>
-                <div class="field-grid wizard-page" hidden>
-                    <div class="form-stage-heading"><span class="stage-number">02</span><div><h3>Pricing</h3><p>Set the unit, quantity, and starting amount</p></div></div>
-                    <div class="field"><label for="companyPricingUnit">This price is for</label><div class="input-wrap select-wrap"><i class="fa fa-tag" aria-hidden="true"></i><select id="companyPricingUnit" required><option value="">Choose a pricing unit</option><option value="hour">Per hour</option><option value="photo">Per photo</option><option value="video">Per finished video</option><option value="favor">Per favor / giveaway</option><option value="item">Per item</option><option value="package">Per package</option></select><i class="fa fa-angle-down select-caret" aria-hidden="true"></i></div><small class="pricing-help">Example: 30 JOD per hour, or 10 JOD per 50 favors.</small><small class="field-error" id="companyPricingUnitError"></small></div>
-                    <div class="field"><label for="companyPricingQuantity">Quantity covered by this price</label><div class="input-wrap"><i class="fa fa-cubes" aria-hidden="true"></i><input id="companyPricingQuantity" type="number" min="1" step="1" value="1" required></div><small class="pricing-help">Enter how many hours, photos, videos, favors, items, or packages the price covers.</small><small class="field-error" id="companyPricingQuantityError"></small></div>
-                    <div class="field"><label for="companyStartingPrice">Starting Price (JOD)</label><div class="input-wrap"><i class="fa fa-money" aria-hidden="true"></i><input id="companyStartingPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Price for the selected unit and quantity" aria-describedby="companyStartingPriceError"></div><small class="pricing-help">Enter the starting amount for the unit and quantity above. For example, 30 JOD per hour or 10 JOD per 50 favors.</small><small class="field-error" id="companyStartingPriceError"></small></div>
-                </div>
                 <div class="wizard-page" hidden>
-                <div class="form-stage-heading standalone-stage"><span class="stage-number">03</span><div><h3>Services &amp; introduction</h3><p>Choose everything your company provides</p></div></div>
+                <div class="form-stage-heading standalone-stage"><span class="stage-number">02</span><div><h3>Services &amp; introduction</h3><p>Choose everything your company provides</p></div></div>
                 <div class="field company-services">
                     <label>Main Service Offered</label>
                     <div class="company-service-dropdown" id="companyServiceDropdown">
@@ -228,17 +180,10 @@
                             <i class="fa fa-angle-down company-service-caret" aria-hidden="true"></i>
                         </button>
                         <div class="company-service-menu" id="companyServiceMenu" role="group" aria-label="Main services offered" hidden>
-                            <label><input type="checkbox" name="companyServices" value="Photography"> Photography</label>
-                            <label><input type="checkbox" name="companyServices" value="Videography"> Videography</label>
-                            <label><input type="checkbox" name="companyServices" value="Event Staff"> Event Staff</label>
-                            <label><input type="checkbox" name="companyServices" value="Event Planners"> Event Planners</label>
-                            <label><input type="checkbox" name="companyServices" value="Favors & Gifts"> Favors &amp; Gifts</label>
-                            <label><input type="checkbox" name="companyServices" value="Decoration"> Decoration</label>
-                            <label><input type="checkbox" name="companyServices" value="Catering"> Catering</label>
-                            <label><input type="checkbox" name="companyServices" value="Music & DJ"> Music &amp; DJ</label>
-                            <label><input type="checkbox" name="companyServices" value="Video Editing"> Video Editing</label>
-                            <label><input type="checkbox" name="companyServices" value="Venues & Halls"> Venues &amp; Halls</label>
-                            <label><input type="checkbox" name="companyServices" value="Special Effects"> Special Effects</label>
+                            @foreach (var service in Model)
+                            {
+                                <label><input type="checkbox" name="companyServices" value="@service.Name">@if (service.Photo is not null) {<img src="@service.Photo" alt="" class="service-thumb">} @service.Name</label>
+                            }
                         </div>
                     </div>
                     <small class="company-service-hint" id="companyServiceHint">Choose one or more services.</small>
@@ -249,6 +194,10 @@
                     <textarea id="companyDescription" rows="4" placeholder="Tell clients about your company and what makes your services special."></textarea>
                     <small class="field-error" id="companyDescriptionError"></small>
                 </div>
+                </div>
+                <div class="wizard-page wizard-terms" id="companyPricingStep" hidden>
+                    <div class="form-stage-heading"><span class="stage-number">03</span><div><h3>Your prices</h3><p>Choose how you charge and write your prices.</p></div></div>
+                    <div data-service-prices></div>
                 </div>
                 <section hidden class="wizard-page company-portfolio" aria-labelledby="company-portfolio-title">
                     <div class="section-title"><div><h3 id="company-portfolio-title">Company Portfolio</h3><p>Add at least one photo of your company’s work. A video is optional.</p></div><span class="section-mark"><i class="fa fa-folder-open-o" aria-hidden="true"></i></span></div>
@@ -286,7 +235,7 @@
                     </div>
                 </section>
                 <div class="wizard-page wizard-terms" hidden>
-                    <div class="form-stage-heading"><span class="stage-number">05</span><div><h3>Service terms</h3><p>Set your deposit, policies and compensation conditions.</p></div></div>
+                    <div class="form-stage-heading"><span class="stage-number">05</span><div><h3>Service terms</h3><p>Set your policies and compensation conditions.</p></div></div>
                     <div data-service-terms></div>
                 </div>
                 <div class="wizard-actions">
@@ -300,7 +249,8 @@
         </div>
     </section>
 </main>
-<script src="../js/teamly-auth.js?v=grid1"></script></body>
+<script type="application/json" id="service-options">@Html.Raw(TEAMLY.Web.Services.ServiceOptions.Json)</script>
+<script src="/js/teamly-auth.js" asp-append-version="true"></script></body>
 </html>
 
 

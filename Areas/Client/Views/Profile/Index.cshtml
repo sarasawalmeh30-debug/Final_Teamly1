@@ -1,5 +1,16 @@
+@model ProfileViewModel
 @{
     Layout = null;
+    var editing = !ViewData.ModelState.IsValid;
+    var notice = TempData["Saved"] as string ?? (string.IsNullOrWhiteSpace(Model.SavedLocation) && !editing
+        ? "Location was not added during registration. Select Edit Profile to add it before sending provider requests." : null);
+    var name = (Model.SavedName ?? "").Trim();
+    static string Initials(string value)
+    {
+        var words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length switch { 0 => "?", 1 => Show.Initial(words[0]), _ => Show.Initials(words[0] + " " + words[^1]) };
+    }
+    string Error(string field) => ViewData.ModelState[field]?.Errors.FirstOrDefault()?.ErrorMessage ?? "";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -26,42 +37,42 @@
                 </div>
             </header>
 
-            <div class="profile-status" id="profileStatus" role="status" aria-live="polite" tabindex="-1" hidden></div>
+            <div class="profile-status" id="profileStatus" role="status" aria-live="polite" tabindex="-1" hidden="@(notice is null)">@notice</div>
 
-            <section class="client-profile-card" aria-labelledby="profileDetailsTitle">
+            <section class="client-profile-card @(editing ? "is-editing" : "")" aria-labelledby="profileDetailsTitle">
                 <div class="profile-card-heading">
-                    <div class="profile-avatar" id="profileAvatar" aria-hidden="true">?</div>
+                    <div class="profile-avatar" id="profileAvatar" aria-hidden="true">@Initials(name)</div>
                     <div class="profile-identity">
-                        <h2 id="profileCardName" dir="auto">Your profile</h2>
+                        <h2 id="profileCardName" dir="auto">@(name.Length > 0 ? name : "Your profile")</h2>
                         <p>Client account</p>
                     </div>
-                    <button class="primary-button" id="editProfileButton" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 16 17 3l4 4-13 13-5 1z M14 6l4 4"/></svg> Edit Profile</button>
+                    <button class="primary-button" id="editProfileButton" type="button" hidden="@editing"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 16 17 3l4 4-13 13-5 1z M14 6l4 4"/></svg> Edit Profile</button>
                 </div>
 
-                <form id="clientProfileForm" novalidate aria-labelledby="profileDetailsTitle">
+                <form id="clientProfileForm" asp-action="Index" method="post" novalidate aria-labelledby="profileDetailsTitle">
                     <h2 id="profileDetailsTitle">Personal information</h2>
                     <div class="profile-fields">
                         <div class="profile-field">
                             <label for="displayName"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0"/></svg> Full name</label>
-                            <span class="profile-value" dir="auto" id="displayNameValue"></span>
-                            <input id="displayName" name="displayName" type="text" maxlength="120" autocomplete="name" required hidden>
-                            <small class="field-error" id="displayNameError"></small>
+                            <span class="profile-value" dir="auto" id="displayNameValue" hidden="@editing">@(name.Length > 0 ? name : "Not provided")</span>
+                            <input id="displayName" name="DisplayName" value="@Model.DisplayName" type="text" maxlength="120" autocomplete="name" required hidden="@(!editing)" aria-invalid="@(Error("DisplayName").Length > 0 ? "true" : null)" aria-describedby="displayNameError">
+                            <small class="field-error" id="displayNameError">@Error("DisplayName")</small>
                         </div>
                         <div class="profile-field">
                             <span class="profile-label"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg> Email address</span>
-                            <span class="profile-value" dir="auto" id="emailAddressValue"></span>
+                            <span class="profile-value" dir="auto" id="emailAddressValue">@(Model.Email ?? "Not provided")</span>
                             <small>Email can’t be edited here.</small>
                         </div>
                         <div class="profile-field">
                             <label for="location"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg> Location</label>
-                            <span class="profile-value" dir="auto" id="locationValue"></span>
-                            <input id="location" name="location" type="text" maxlength="160" autocomplete="address-level2" placeholder="City, Country" required hidden aria-describedby="locationHelp locationError">
+                            <span class="profile-value" dir="auto" id="locationValue" hidden="@editing">@(string.IsNullOrWhiteSpace(Model.SavedLocation) ? "Not added" : Model.SavedLocation)</span>
+                            <input id="location" name="Location" value="@Model.Location" type="text" maxlength="160" autocomplete="address-level2" placeholder="City, Country" required hidden="@(!editing)" aria-invalid="@(Error("Location").Length > 0 ? "true" : null)" aria-describedby="locationHelp locationError">
                             <small id="locationHelp">Required for provider requests.</small>
-                            <small class="field-error" id="locationError"></small>
+                            <small class="field-error" id="locationError">@Error("Location")</small>
                         </div>
                     </div>
 
-                    <div class="profile-actions" id="profileActions" hidden>
+                    <div class="profile-actions" id="profileActions" hidden="@(!editing)">
                         <p class="edit-hint"><i class="fa fa-info-circle" aria-hidden="true"></i> Update your details, then save your changes.</p>
                         <button class="secondary-button" id="cancelProfileEdit" type="button">Cancel</button>
                         <button class="primary-button" id="saveProfile" type="submit"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg> Save Profile</button>
@@ -71,7 +82,8 @@
         </main>
     </div>
 
-    <script src="profile.js?v=profile-card3"></script>
-    <script src="../sidebar_client/sidbar.js?v=profile-text-values-20261121"></script>
+    <script src="/js/client-pages.js" asp-append-version="true"></script>
+    <script src="/account_profile/profile.js" asp-append-version="true"></script>
+    <script src="/sidebar_client/sidbar.js" asp-append-version="true"></script>
 </body>
 </html>

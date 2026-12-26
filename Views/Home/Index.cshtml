@@ -1,11 +1,12 @@
 @model string
 @{
     Layout = null;
-    var page = Model.Split("<!--home-stats-->");
+    // home.html marks where the figures and the service cards go.
+    var parts = System.Text.RegularExpressions.Regex.Split(Model, "<!--home-(stats|services)-->");
 }
-@Html.Raw(page[0])
-@if (page.Length > 1)
+@foreach (var part in parts)
 {
-    <partial name="_Stats" model="ViewBag.Stats" />
-    @Html.Raw(page[1])
+    if (part == "stats") { <partial name="_Stats" model="ViewBag.Stats" /> }
+    else if (part == "services") { <partial name="_Services" model="ViewBag.Services" /> }
+    else { @Html.Raw(part) }
 }

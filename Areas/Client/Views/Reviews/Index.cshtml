@@ -1,3 +1,4 @@
+@model ReviewsPageViewModel
 @{
     Layout = null;
 }
@@ -13,9 +14,10 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="../sidebar_client/sidbar.css">
     <link rel="stylesheet" href="/Tracking/client-records.css?v=reviews2">
-    <link rel="stylesheet" href="reviews.css?v=reviews-4">
+    <link rel="stylesheet" href="/reviews_client/reviews.css" asp-append-version="true">
     <script src="/js/teamly-client.js"></script>
-    <script src="reviews.js?v=reviews-4" defer></script>
+    <script src="/js/client-pages.js" defer asp-append-version="true"></script>
+    <script src="/reviews_client/reviews.js" defer asp-append-version="true"></script>
 </head>
 <body class="client-reviews-page">
     <div id="sidebar-container"></div>
@@ -28,26 +30,51 @@
             <span aria-hidden="true">Great events<br>start with great teams ♡</span>
         </header>
         <section class="reviews-panel" aria-labelledby="review-list-title">
-            <div class="reviews-panel-heading">
+            <form class="reviews-panel-heading" asp-action="Index" method="get">
                 <div class="review-tabs" role="group" aria-label="Filter reviews">
-                    <button type="button" aria-pressed="true" data-reviewed="all"><i class="fa fa-star" aria-hidden="true"></i> My Reviews</button>
-                    <button type="button" aria-pressed="false" data-reviewed="rated"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> Projects I Reviewed</button>
+                    <button type="submit" aria-pressed="@(Model.Rated ? "false" : "true")"><i class="fa fa-star" aria-hidden="true"></i> My Reviews</button>
+                    <button type="submit" name="rated" value="true" aria-pressed="@(Model.Rated ? "true" : "false")"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> Projects I Reviewed</button>
                 </div>
-                <select id="review-project" aria-label="Filter by project"><option value="">All Projects</option></select>
-            </div>
-            <p id="reviews-summary" role="status">Loading your projects…</p>
+                <select id="review-project" name="projectId" aria-label="Filter by project">
+                    <option value="">All Projects</option>
+                    @foreach (var project in Model.Projects)
+                    {
+                        <option value="@project.Id" selected="@(project.Id == Model.ProjectId)">@project.Name · #@project.Id</option>
+                    }
+                </select>
+            </form>
+            <p id="reviews-summary" role="status">@(Model.Rows.Count == 0 && Model.Total > 0 ? "No reviews submitted for this selection yet." : "")</p>
+            @if (Model.Rows.Count > 0)
+            {
             <div class="records-scroll" role="region" aria-label="Provider reviews" tabindex="0">
-                <table class="client-records review-table" aria-labelledby="review-list-title" hidden>
+                <table class="client-records review-table" aria-labelledby="review-list-title">
                     <thead><tr><th>Project</th><th>Provider</th><th>Event date</th><th>Project status</th><th>Your rating</th><th>Actions</th></tr></thead>
-                    <tbody id="review-list" aria-busy="true"></tbody>
+                    <tbody id="review-list">
+                    @foreach (var item in Model.Rows)
+                    {
+                        <tr>
+                            <td><div class="review-identity"><strong><bdi>@item.Project</bdi></strong><small>#@item.ProjectId</small></div></td>
+                            <td><div class="review-identity"><bdi>@item.Provider</bdi>@if (item.Service.Length > 0 && item.Service != item.Provider) {<small>@item.Service</small>}</div></td>
+                            <td><i class="fa fa-calendar-o" aria-hidden="true"></i> @(item.EventDate is { } day ? Show.Day(day) : "Date not set")</td>
+                            <td><span class="contract-state @(item.Completed ? "signed" : "waiting")"><i class="fa @(item.Completed ? "fa-check" : "fa-clock-o")" aria-hidden="true"></i> @(item.Completed ? "Completed" : "In progress")</span></td>
+                            <td>@if (item.Rating is { } stars) {<span class="review-result"><i class="fa fa-star" aria-hidden="true"></i> @stars / 5</span>} else {<text>Not rated</text>}</td>
+                            <td><button type="button" class="record-open" aria-haspopup="dialog" data-open-dialog="review-@item.Key">@(item.Completed && item.Rating is null ? "Write review" : "View Details")</button>
+                            <button type="button" class="review-more" aria-label="More actions for project #@item.ProjectId" popovertarget="review-links-@item.Key"><i class="fa fa-ellipsis-h"></i></button>
+                            <div class="review-links" popover id="review-links-@item.Key">
+                                <a asp-controller="Tracking" asp-action="Index" asp-route-projectId="@item.ProjectId">Request tracking</a>
+                                <a asp-controller="ContractTracking" asp-action="Index" asp-route-projectId="@item.ProjectId">Contracts &amp; signatures</a>
+                            </div></td>
+                        </tr>
+                    }
+                    </tbody>
                 </table>
             </div>
-            <dialog id="review-dialog" class="record-popup" aria-labelledby="review-title">
-                <header><h2 id="review-title" dir="auto"></h2><button type="button" class="record-close" aria-label="Close">&times;</button></header>
-                <div class="record-body"></div>
-                <div class="review-error" role="alert" hidden></div>
-            </dialog>
-            <div class="review-empty" id="review-empty" hidden>
+            @foreach (var item in Model.Rows)
+            {
+                <partial name="_Review" model="item" view-data='new ViewDataDictionary(ViewData) { ["Form"] = Model.Open == item.Key ? Model.Form : null }' />
+            }
+            }
+            <div class="review-empty" id="review-empty" hidden="@(Model.Total > 0)">
                 <span><i class="fa fa-commenting-o" aria-hidden="true"></i></span>
                 <h3>No provider reviews yet</h3>
                 <p>Once a provider accepts one of your projects, it will appear here. You can review them after marking the project complete.</p>

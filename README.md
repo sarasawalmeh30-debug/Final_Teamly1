@@ -233,8 +233,9 @@ New client accounts confirm their address with an emailed code, so email must be
 ```text
 Areas/
   Admin/  Client/  Company/  Provider/   Controllers and views for each role
+  */Models/                              View models that the controllers pass to their views
 Controllers/        Public pages, sign-in, bookings, payments, workspace assistant
-Contracts/          Request models for the API
+Contracts/          The task form that is sent to an employee by email
 Data/               TeamlyDbContext, entities and demo data
 Database/           Database notes and SQL script
 Document/           Project documentation, presentation and README images
@@ -247,11 +248,16 @@ wwwroot/            CSS, JavaScript, images and translations
 
 Useful starting points:
 
+- `Services/Accounts.cs`: sign-in, registration, email codes and password reset
 - `Services/Projects/ProjectWorkflowService.cs`: sending, answering, cancelling and expiring requests
+- `Services/Projects/ClientTeam.cs`: the providers a client or guest picks before sending, kept in the database
+- `Services/ProviderWorkspace.cs`: what the provider pages show, limited to the signed-in provider
+- `Services/CompanyTeam.cs`: employees, assignments, invitation emails and team approval
+- `Services/PortfolioFiles.cs`: checks and stores portfolio photos and videos
 - `Services/Fulfillment.cs`: booking stages, signatures, payments and returns
 - `Services/ProviderPlans.cs`: plan prices, limits and renewals
 - `Services/AssistantTools.cs`: what Sara can read and prepare for each role
-- `wwwroot/js/teamly-client.js`: shared API calls and dialogs
+- `wwwroot/js/teamly-client.js`: shared requests and dialogs
 - `wwwroot/js/language.js` and `wwwroot/js/ar.json`: translation and text direction
 
 The live pages are the Razor views. Old `.html` page addresses redirect to their MVC routes, listed in `Services/LegacyPages.cs`. Editing a matching HTML file under `wwwroot` does not change the live page, except `home_page/home.html`, which the home page uses. See [ARCHITECTURE.md](ARCHITECTURE.md) for more.

@@ -216,3 +216,6 @@ body.provider-onboarding .provider-sidebar-container { display: none; }
     font-weight: 700;
     letter-spacing: .005em;
 }
+
+/* The form around a plan button sits at the bottom of its card. */
+.plan-action { display: flex; margin: auto 0 0; }

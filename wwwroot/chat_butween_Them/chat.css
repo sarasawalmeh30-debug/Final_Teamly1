@@ -1668,3 +1668,13 @@ body .project-sidebar {
     .provider-chat-view .chat-header { flex-wrap:wrap; gap:8px; }
     .provider-chat-view .chat-header-actions { flex-wrap:wrap; }
 }
+
+/* Links and small forms that look like the buttons they replaced. */
+.zoom-form { display: contents; }
+a.conversation-item, a.unlock-button, a.project-payment-button { text-decoration: none; box-sizing: border-box; }
+.provider-chat-view .usage-container[hidden], .payment-prompt[hidden] { display: none; }
+@media (max-width: 560px) {
+    .chat-header .group-info { min-width: 0; }
+    .chat-header .group-avatar { display: none; }
+    .chat-header .project-panel-toggle { padding: 8px 10px; font-size: 12px; }
+}

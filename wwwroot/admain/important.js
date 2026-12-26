@@ -23,4 +23,14 @@
     });
     inbox.addEventListener("reports-updated",filter);
     filter();
+    // Stop a double click from sending the same message twice.
+    inbox.addEventListener("submit",event=>{
+        if (event.target.matches("[data-report-form]")) event.target.querySelector("button").disabled = true;
+    });
+    // Return to the same report after a message is sent, and open the one linked from a notification.
+    const open = new URLSearchParams(location.search).get("open");
+    if (/^\d+$/.test(open || "")) {
+        inbox.querySelector(`dialog[data-agreement="${open}"]`)?.showModal();
+        history.replaceState(null,"",location.pathname);
+    }
 })();

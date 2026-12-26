@@ -18,10 +18,9 @@ function initializeSidebar() {
         window.__teamlyClientNotificationBadgeStarted = true;
         const updateNotificationBadge = async () => {
             try {
-                const notifications = await window.TEAMLY.request("/api/notifications");
+                const { unread } = await window.TEAMLY.request("/Client/Notifications/Unread");
                 const badge = document.getElementById("client-notification-count");
                 if (!badge) return;
-                const unread = notifications.filter(item => !item.readAt).length;
                 badge.textContent = unread > 99 ? "99+" : String(unread);
                 badge.hidden = unread === 0;
                 badge.setAttribute("aria-label", `${unread} unread notifications`);

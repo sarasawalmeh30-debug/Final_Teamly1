@@ -1,0 +1,64 @@
+@model ProjectDetailsViewModel
+@{
+    var project = Model.Project;
+    var paid = Show.Number(AdminRecords.Paid(Model.Payments));
+}
+<div class="project-detail-content" data-title="@project.Name">
+    <div class="project-detail-top">
+        <div class="project-metric"><span>Requests</span><strong>@Model.Requests.Count</strong></div>
+        <div class="project-metric"><span>Transactions</span><strong>@Model.Payments.Count</strong></div>
+        <div class="project-metric"><span>Successful payments</span><strong>@paid JOD</strong></div>
+        <div class="project-metric"><span>Budget</span><strong>@(project.Budget > 0 ? Show.Number(project.Budget) + " JOD" : "Not set")</strong></div>
+    </div>
+    <section class="project-section"><h3>Project details</h3><dl class="project-facts">
+        <div><dt>Project ID</dt><dd>@project.Id</dd></div>
+        <div><dt>Name</dt><dd>@project.Name</dd></div>
+        <div><dt>Status</dt><dd><span class="state-pill" data-state="@project.Status">@project.Status</span></dd></div>
+        <div><dt>Created</dt><dd>@Show.Stamp(project.Created)</dd></div>
+        <div><dt>Budget</dt><dd>@(project.Budget > 0 ? Show.Number(project.Budget) + " JOD" : "Not set")</dd></div>
+        <div><dt>Services</dt><dd>@string.Join(", ", project.Services)</dd></div>
+        <div><dt>Client</dt><dd>@project.Client</dd></div>
+        <div><dt>Client email</dt><dd>@Show.Or(project.ClientEmail, "Not stored in current record")</dd></div>
+        <div><dt>Client account</dt><dd>@project.ClientId</dd></div>
+        <div><dt>Provider</dt><dd>@Show.Or(project.Provider)</dd></div>
+        <div><dt>Provider type</dt><dd>@Show.Or(Model.ProviderType)</dd></div>
+        <div><dt>Provider email</dt><dd>@Show.Or(Model.ProviderEmail, "Not stored in current record")</dd></div>
+    </dl></section>
+    <section class="project-section"><h3>Service requests</h3>
+        <div class="project-detail-table-wrap"><table class="project-detail-table"><thead><tr><th>Request</th><th>Provider</th><th>Service</th><th>Status</th><th>Date</th></tr></thead><tbody>
+            @foreach (var x in Model.Requests)
+            {
+                <tr><td>@x.Id</td><td>@x.Provider</td><td>@x.Service</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@Show.Stamp(x.Created)</td></tr>
+            }
+            @if (Model.Requests.Count == 0)
+            {
+                <tr><td colspan="5">No requests recorded for this project.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <section class="project-section"><h3>Payments</h3><p class="project-note">@($"Successful payments total {paid} JOD.")</p>
+        <div class="project-detail-table-wrap"><table class="project-detail-table"><thead><tr><th>Transaction</th><th>Payer</th><th>Amount</th><th>Status</th><th>Method</th><th>Date</th></tr></thead><tbody>
+            @foreach (var x in Model.Payments)
+            {
+                <tr><td>@x.Id</td><td>@x.Payer</td><td>@Show.Number(x.Amount) JOD</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@x.Method</td><td>@Show.Stamp(x.Created)</td></tr>
+            }
+            @if (Model.Payments.Count == 0)
+            {
+                <tr><td colspan="6">No payments recorded for this project.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <section class="project-section"><h3>Activity history</h3>
+        <div class="project-detail-table-wrap"><table class="project-detail-table"><thead><tr><th>Date and time</th><th>Activity</th><th>Details</th></tr></thead><tbody>
+            @foreach (var x in Model.Activity)
+            {
+                <tr><td>@Show.Stamp(x.At)</td><td>@x.Event</td><td>@x.Detail</td></tr>
+            }
+            @if (Model.Activity.Count == 0)
+            {
+                <tr><td colspan="3">No activity recorded.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <div class="project-detail-actions"><button type="button" class="project-action" data-modal-close>Close</button><form asp-action="Follow" asp-route-id="@project.Id" method="post" data-quiet="follow" data-off="Follow project" data-key="@project.Id"><button class="project-action @(Model.Followed ? "is-following" : "primary")" type="submit" aria-pressed="@(Model.Followed ? "true" : "false")"><i class="fa @(Model.Followed ? "fa-star" : "fa-star-o")" aria-hidden="true"></i><span>@(Model.Followed ? "Following" : "Follow project")</span></button></form></div>
+</div>

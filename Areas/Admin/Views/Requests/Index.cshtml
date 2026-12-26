@@ -1,3 +1,4 @@
+@model RequestsPageViewModel
 @{
     Layout = null;
 }
@@ -19,26 +20,42 @@
 <body>
 <div class="admin-layout requests-layout">
     <div id="admin-sidebar-container" class="admin-sidebar-container"></div>
-    <main class="requests-main">
+    <main data-admin-name="@ViewData["AdminName"]" class="requests-main">
         <a class="requests-back" href="/Admin/Dashboard/Index"><i class="fa fa-angle-left" aria-hidden="true"></i> Dashboard</a>
         <header class="requests-header">
     <base href="/admain/">
             <div><span class="requests-eyebrow">PROJECT ACTIVITY</span><h1>Service Requests</h1><p>Review service requests and see which clients and providers they connect.</p></div>
-            <label class="requests-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search requests</span><input id="requestSearch" type="search" placeholder="Search requests, clients, providers…"></label>
+            <label class="requests-search"><i class="fa fa-search" aria-hidden="true"></i><span class="sr-only">Search requests</span><input id="requestSearch" data-record-search type="search" placeholder="Search requests, clients, providers…"></label>
         </header>
-        <section class="request-stats" id="requestStats" aria-label="Request summary"></section>
-        <section class="requests-panel" aria-labelledby="requestsListHeading">
-            <div class="requests-panel-head"><div><h2 id="requestsListHeading">All requests</h2><p id="requestResultCount" aria-live="polite"></p></div>
-                <label class="request-filter"><span>Status</span><select id="requestStatus"><option value="all">All statuses</option><option value="new">New</option><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option><option value="expired">Expired</option></select></label>
-            </div>
-            <div class="requests-table-wrap"><table class="requests-table"><thead><tr><th>Request</th><th>Client</th><th>Provider</th><th>Service</th><th>Status</th><th>Date</th></tr></thead><tbody id="requestsBody"><tr><td colspan="6" class="requests-empty">Loading requests…</td></tr></tbody></table></div>
+        <section class="request-stats" aria-label="Request summary">
+            <div class="request-stat"><strong>@Model.Requests.Count</strong><span>Total requests</span></div>
+            @foreach (var status in new[] { "pending", "accepted", "rejected", "expired", "withdrawn" })
+            {
+                <div class="request-stat"><strong>@Model.Requests.Count(x => x.Status == status)</strong><span>@Show.Label(status)</span></div>
+            }
         </section>
-        <div class="requests-error" id="requestsError" role="alert" hidden></div>
+        <section class="requests-panel" aria-labelledby="requestsListHeading">
+            <div class="requests-panel-head"><div><h2 id="requestsListHeading">All requests</h2><p data-record-count="Matched {shown} of {total} requests" aria-live="polite"></p></div>
+                <label class="request-filter"><span>Status</span><select id="requestStatus" data-record-filter="status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option><option value="expired">Expired</option><option value="withdrawn">Withdrawn</option></select></label>
+            </div>
+            <div class="requests-table-wrap"><table class="requests-table"><thead><tr><th>Request</th><th>Client</th><th>Provider</th><th>Service</th><th>Status</th><th>Date</th></tr></thead><tbody data-records>
+            @foreach (var x in Model.Requests)
+            {
+                <tr data-search="@($"{x.Id} {x.Project} {x.Client} {x.Provider} {x.Service} {x.Status}".ToLowerInvariant())" data-status="@x.Status">
+                    <td><span class="request-id">@x.Id</span><span class="request-project">@x.Project</span></td>
+                    <td><div class="request-person"><span class="request-person-avatar">@Show.Or(Show.Initials(x.Client), "C")[..1]</span><span>@x.Client</span></div></td>
+                    <td><div class="request-person"><span class="request-person-avatar">@Show.Or(Show.Initials(x.Provider), "P")[..1]</span><span>@x.Provider</span></div></td>
+                    <td><span class="request-service"><i class="fa fa-tag" aria-hidden="true"></i>@x.Service</span></td>
+                    <td><span class="request-status @x.Status">@Show.Label(x.Status)</span></td><td><span class="request-date">@Show.Date(x.Created)</span></td>
+                </tr>
+            }
+                <tr data-empty hidden="@(Model.Requests.Count > 0)"><td colspan="6" class="requests-empty">No requests match these filters.</td></tr>
+            </tbody></table></div>
+        </section>
     </main>
 </div>
-<script src="Admin_data.js"></script>
 <script src="/admain/pagination.js" asp-append-version="true"></script>
 <script src="admin-sidebar.js?v=assistant-mascot-20261206"></script>
-<script src="requests.js"></script>
+<script src="/admain/admin-records.js" asp-append-version="true"></script>
 </body>
 </html>

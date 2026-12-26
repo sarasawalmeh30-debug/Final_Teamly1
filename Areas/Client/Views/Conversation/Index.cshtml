@@ -1,5 +1,10 @@
+@model ConversationPageViewModel
 @{
     Layout = null;
+    var chat = Model.Open;
+    var role = Model.Provider ? "provider" : null;
+    var canSend = chat is { CanSend: true };
+    var last = Model.Messages.LastOrDefault();
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -7,275 +12,227 @@
     <base href="/chat_butween_Them/">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>TEAMLY | Group Chat</title>
-
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="/chat_butween_Them/chat.css" asp-append-version="true">
-
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-<script src="/js/teamly-client.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    @if (Model.Provider)
+    {
+        <link rel="stylesheet" href="/Provider/provider_sidebar.css" asp-append-version="true">
+    }
+    else
+    {
+        <link rel="stylesheet" href="/sidebar_client/sidbar.css" asp-append-version="true">
+    }
+    <script src="/js/teamly-client.js"></script>
 </head>
-
-<body>
-
+<body class="@(Model.Provider ? "provider-chat-view" : null)">
 <div class="chat-layout">
+    @if (Model.Provider)
+    {
+        <div id="provider-sidebar-container" class="provider-sidebar-container"></div>
+    }
+    else
+    {
+        <div id="sidebar-container"></div>
+    }
 
-    <!-- LEFT SIDEBAR -->
-    <div id="sidebar-container"></div>
-
-
-    <!-- MAIN CHAT -->
     <main class="chat-main">
-
-        <!-- Chat Header -->
         <header class="chat-header">
-    <base href="/chat_butween_Them/">
-
             <div class="group-info">
-
-                <div class="group-avatar">
-                    <i class="fa fa-users"></i>
-                </div>
-
+                <div class="group-avatar"><i class="fa fa-users"></i></div>
                 <div>
-                    <h1 id="conversation-title">Project Chat</h1>
-                    <p id="conversation-subtitle">Conversations with your providers</p>
+                    <h1 id="conversation-title">@(chat?.Project ?? "Project Chat")</h1>
+                    <p id="conversation-subtitle">@(chat is null ? "Conversations with your providers" : "Project conversation")</p>
                 </div>
-
             </div>
-
             <div class="chat-header-actions">
-
-                <button class="header-action circle-action zoom-action"
-                        id="zoom-button"
-                        type="button"
-                        title="Start Zoom Meeting"
-                        aria-label="Start Zoom Meeting">
-
-                    <i class="fa fa-video-camera" aria-hidden="true"></i>
-
-                </button>
-
+                <button type="button" class="project-panel-toggle" popovertarget="chat-project-panel">Conversations</button>
+                @if (chat is not null)
+                {
+                    <form class="zoom-form" asp-action="Meeting" asp-route-id="@chat.Id" method="post">
+                        <button class="header-action circle-action zoom-action" id="zoom-button" type="submit" title="Start Zoom Meeting" aria-label="Start Zoom Meeting">
+                            <i class="fa fa-video-camera" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                }
             </div>
-
         </header>
 
-
-        <!-- Messages -->
-        <section class="messages-area" id="messages-area">
-
+        <section class="messages-area" id="messages-area" data-version="@($"{chat?.Id}-{last?.Id}-{chat?.Paid}")" data-can-send="@(canSend ? "true" : "false")">
+            @if (Model.JustPaid)
+            {
+                <p class="system-message">Demo payment saved. Project chat is now unlocked.</p>
+            }
+            @if (chat is null)
+            {
+                <div class="chat-empty-state">
+                    <i class="fa fa-comments-o" aria-hidden="true"></i>
+                    <h2>No project conversations yet</h2>
+                    @if (Model.Provider)
+                    {
+                        <p>When you accept a client request, its conversation will appear here.</p>
+                    }
+                    else
+                    {
+                        <p>After you send a provider request and it is accepted, the project chat will appear here.</p>
+                        <a href="/Client/Marketplace/Index">Explore providers</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="chat-date"><span>Conversation history</span></div>
+                <aside class="chat-guide-note" aria-label="What to discuss in this project chat">
+                    <div class="chat-guide-icon" aria-hidden="true"><i class="fa fa-comments-o"></i></div>
+                    <div class="chat-guide-copy">
+                        <h2>Make sure every project detail feels right</h2>
+                        <p>Use this chat to talk things through with your client and providers, and agree on:</p>
+                        <ul>
+                            <li>Design ideas, theme, colors, and references</li>
+                            <li>Event date, exact time, and schedule</li>
+                            <li>Services, deliverables, and any special requests</li>
+                            <li>Pricing, budget, and what is included</li>
+                            <li>Location, setup details, and the next steps</li>
+                        </ul>
+                        <p class="chat-guide-footnote">Share your ideas and confirm the details together so everyone is on the same page.</p>
+                    </div>
+                </aside>
+                @foreach (var message in Model.Messages)
+                {
+                    <div class="message @(message.Mine ? "sent" : "received")">
+                        @if (!message.Mine)
+                        {
+                            var initial = Show.Initial(message.Sender);
+                            <div class="message-avatar @(initial == "D" ? "decoration-avatar" : null)">@initial</div>
+                        }
+                        <div class="message-content">
+                            <span class="sender-name">@message.Sender</span>
+                            <div class="message-bubble">@message.Body@if (message.ImageUrl is not null) {<img class="message-image" src="@message.ImageUrl" alt="Attached image">}</div>
+                            <span class="message-time">@Show.Time(message.SentAt)</span>
+                        </div>
+                    </div>
+                }
+            }
         </section>
 
-
-        <!-- Message Limit -->
-        <div class="usage-container">
-
+        <div class="usage-container" id="chat-usage" hidden="@Model.Provider">
             <div class="usage-info">
-                <span id="usage-text">Your free messages</span>
-                <span id="usage-count">0 / 4</span>
+                <span id="usage-text">@(chat is null ? "4 free messages left" : chat.Paid ? "Project chat unlocked" : chat.FreeLeft > 0 ? $"{chat.FreeLeft} free messages left" : "Deposit required")</span>
+                <span id="usage-count">@(chat is { Paid: true } ? "Unlocked" : $"{Math.Min(chat?.ClientMessages ?? 0, ChatRow.FreeMessages)} / {ChatRow.FreeMessages}")</span>
             </div>
-
-            <div class="usage-track">
-                <div class="usage-progress" id="usage-progress"></div>
-            </div>
-
+            <div class="usage-track"><div class="usage-progress" id="usage-progress" style="width:@(chat?.UsedPercent ?? 0)%"></div></div>
         </div>
 
-
-        <!-- Composer -->
-        <form class="message-composer" id="message-form">
-
+        <form class="message-composer" id="message-form" asp-action="Send" asp-route-id="@chat?.Id" method="post" enctype="multipart/form-data">
             <div class="composer-pill">
-
-            <button type="button"
-                    class="attach-button"
-                    id="attach-button"
-                    title="Attach an image">
-
-                <i class="fa fa-plus"></i>
-
-            </button>
-
-            <input type="file"
-                   id="image-input"
-                   accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
-                   hidden>
-
-            <div class="message-input-wrapper">
-
-                <textarea
-                    id="message-input"
-                    placeholder="Write your message..."
-                    rows="1"
-                    maxlength="250"
-                    aria-label="Write your message"></textarea>
-
-                <span id="character-count">0 / 250</span>
-
+                <button type="button" class="attach-button" id="attach-button" title="Attach an image" disabled="@(!canSend)"><i class="fa fa-plus"></i></button>
+                <input type="file" id="image-input" name="image" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" hidden>
+                <div class="message-input-wrapper">
+                    <textarea id="message-input" name="body" placeholder="Write your message..." rows="1" maxlength="250" aria-label="Write your message" disabled="@(!canSend)">@Model.Draft</textarea>
+                    <span id="character-count">@(Model.Draft?.Length ?? 0) / 250</span>
+                </div>
+                <button type="submit" class="send-button" id="send-button" title="Send message" disabled="@(!canSend)"><i class="fa fa-paper-plane"></i></button>
             </div>
-
-            <button type="submit"
-                    class="send-button"
-                    id="send-button"
-                    title="Send message">
-
-                <i class="fa fa-paper-plane"></i>
-
-            </button>
-
-            </div>
-
         </form>
 
-
-        <!-- Payment Prompt -->
-        <div class="payment-prompt" id="payment-prompt" hidden>
-
-            <div class="payment-prompt-icon">
-                <i class="fa fa-lock"></i>
-            </div>
-
+        <div class="payment-prompt" id="payment-prompt" hidden="@(chat is null || canSend)">
+            <div class="payment-prompt-icon"><i class="fa fa-lock"></i></div>
             <div class="payment-prompt-text">
-
-                <strong>You've used all your free messages</strong>
-
-                <p>
-                    Upgrade your plan to continue chatting with your team.
-                </p>
-
+                @if (Model.Provider)
+                {
+                    <strong>Chat paused until payment</strong>
+                    <p>The client has used the four free messages. They need to pay the required deposits to continue messaging.</p>
+                }
+                else
+                {
+                    <strong>You've used all four free messages</strong>
+                    <p>Pay the required deposits to unlock project chat for you and your provider.</p>
+                }
             </div>
-
-            <button type="button"
-                    id="unlock-chat-button"
-                    class="unlock-button">
-
-                <i class="fa fa-credit-card"></i>
-                Review deposits
-
-            </button>
-
+            @if (!Model.Provider)
+            {
+                <a id="unlock-chat-button" class="unlock-button" href="/Client/Payment/Index?projectId=@chat?.ProjectId"><i class="fa fa-credit-card"></i> Review deposits</a>
+            }
         </div>
-
     </main>
 
-
-    <!-- RIGHT PROJECT DETAILS -->
-    <aside class="project-sidebar">
-
-        <section class="conversation-list" aria-labelledby="conversation-list-title" hidden>
+    <aside class="project-sidebar" id="chat-project-panel">
+        <button type="button" class="project-panel-close" popovertarget="chat-project-panel" popovertargetaction="hide">Back to chat</button>
+        <section class="conversation-list" id="chat-list" aria-labelledby="conversation-list-title">
             <div class="conversation-list-heading">
-                <h2 id="conversation-list-title">Conversations</h2>
-                <span>0</span>
+                <h2 id="conversation-list-title">@(Model.Provider ? "Project Group" : "Conversations")</h2>
+                <span>@Model.Chats.Count</span>
             </div>
-
-            <button type="button" class="conversation-item" data-conversation="template" hidden>
-                <span class="conversation-avatar team-conversation-avatar"><i class="fa fa-users" aria-hidden="true"></i></span>
-                <span class="conversation-copy"><strong>Project</strong><small>Project conversation</small></span>
-                <i class="fa fa-angle-right conversation-arrow" aria-hidden="true"></i>
-            </button>
+            @foreach (var row in Model.Chats)
+            {
+                <a class="conversation-item @(row == chat ? "active" : null)" aria-current="@(row == chat ? "true" : null)" asp-action="Index" asp-route-conversation="@row.Id" asp-route-role="@role">
+                    <span class="conversation-avatar team-conversation-avatar"><i class="fa fa-users" aria-hidden="true"></i></span>
+                    <span class="conversation-copy"><strong>@row.Project</strong><small>@(row.LastMessage switch { null => "No messages yet", "" => "Attached image", var text => text })</small></span>
+                    <i class="fa fa-angle-right conversation-arrow" aria-hidden="true"></i>
+                </a>
+            }
         </section>
 
-        <div class="project-details-card" id="project-details-card" hidden>
-
-            <div class="project-heading">
-                <h2 id="details-heading-title">Project Details</h2>
-
-                <span class="project-status">
-                    <i class="fa fa-check-circle"></i>
-                    <span id="details-status-text">Team Confirmed</span>
-                </span>
-            </div>
-
-
-            <div class="project-name-area">
-
-                <div class="project-icon">
-                    <i class="fa fa-heart" id="details-project-icon"></i>
+        @if (chat is not null)
+        {
+            <div class="project-details-card" id="project-details-card">
+                <div class="project-heading">
+                    <h2 id="details-heading-title">@(Model.Provider ? "Project Group" : "Project Details")</h2>
+                    @if (!Model.Provider)
+                    {
+                        <span class="project-status"><i class="fa fa-check-circle"></i> <span id="details-status-text">Provider accepted</span></span>
+                    }
                 </div>
-
-                <div>
-                    <h3 id="details-name">Project</h3>
-                    <p id="details-subtitle"></p>
-                </div>
-
-            </div>
-
-
-            <div class="project-detail-row">
-                <span><i class="fa fa-money"></i> <span id="details-budget-label">Budget</span></span>
-                <strong id="details-budget">—</strong>
-            </div>
-
-            <div class="project-detail-row">
-                <span><i class="fa fa-map-marker"></i> <span id="details-location-label">Location</span></span>
-                <strong id="details-location">—</strong>
-            </div>
-
-            <div class="project-detail-row">
-                <span><i class="fa fa-calendar"></i> <span id="details-date-label">Event Date</span></span>
-                <strong id="details-event-date">—</strong>
-            </div>
-
-
-            <!-- Team Members -->
-            <div class="team-section" id="details-team-section">
-
-                <h3 id="details-members-title">Team Members</h3>
-
-                <div id="details-team-list"></div>
-
-            </div>
-
-
-            <!-- Project State -->
-            <div class="project-state">
-
-                <h3>Project State</h3>
-
-                <div class="state-line">
-                    <span class="state-dot completed"></span>
-
+                <div class="project-name-area">
+                    <div class="project-icon"><i class="fa fa-users" id="details-project-icon"></i></div>
                     <div>
-                        <strong>Team Confirmed</strong>
-                        <p>All providers have accepted.</p>
+                        <h3 id="details-name">@chat.Project</h3>
+                        <p id="details-subtitle">Project #@chat.ProjectId</p>
+                    </div>
+                </div>
+                <div class="project-detail-row"><span><i class="fa fa-money"></i> <span>Budget</span></span><strong id="details-budget">@Show.Number(chat.Budget) JOD</strong></div>
+                <div class="project-detail-row"><span><i class="fa fa-map-marker"></i> <span>Location</span></span><strong id="details-location">@(string.IsNullOrWhiteSpace(chat.Location) ? "Not set" : chat.Location)</strong></div>
+                <div class="project-detail-row"><span><i class="fa fa-calendar"></i> <span>Event Date</span></span><strong id="details-event-date">@(chat.EventDate is { } day ? Show.Day(day) : "Not set")</strong></div>
+
+                <div class="team-section" id="details-team-section">
+                    <h3 id="details-members-title">Conversation Members</h3>
+                    <div id="details-team-list">
+                        @foreach (var name in chat.Members)
+                        {
+                            <div class="team-member">
+                                <div class="member-avatar">@Show.Initial(name)</div>
+                                <div class="member-info"><strong>@name</strong><span>Project member</span></div>
+                                <span class="owner-status">Member</span>
+                            </div>
+                        }
                     </div>
                 </div>
 
-                <div class="state-line">
-                    <span class="state-dot pending"></span>
-
-                    <div>
-                        <strong>Payment</strong>
-                        <p>Review your payment details.</p>
-                    </div>
+                <div class="project-state">
+                    <h3>Project State</h3>
+                    <div class="state-line"><span class="state-dot completed"></span><div><strong>Team Confirmed</strong><p>All providers have accepted.</p></div></div>
+                    <div class="state-line"><span class="state-dot pending"></span><div><strong>Payment</strong><p>Review your payment details.</p></div></div>
                 </div>
-
+                @if (!Model.Provider)
+                {
+                    <a class="project-payment-button" id="project-payment-button" href="/Client/Payment/Index?projectId=@chat.ProjectId">
+                        <i class="fa fa-credit-card"></i> View Payment <i class="fa fa-arrow-right"></i>
+                    </a>
+                }
             </div>
-
-
-            <!-- Payment Link -->
-            <button type="button"
-                    class="project-payment-button"
-                    id="project-payment-button">
-
-                <i class="fa fa-credit-card"></i>
-                View Payment
-
-                <i class="fa fa-arrow-right"></i>
-
-            </button>
-
-
-        </div>
-
+        }
     </aside>
-
 </div>
-
-
+@if (Model.Error is not null)
+{
+    <p id="send-error" hidden>@Model.Error</p>
+}
+@if (Model.Provider)
+{
+    <script src="/Provider/provider_sidebar.js" asp-append-version="true"></script>
+}
+<script src="/js/client-pages.js" asp-append-version="true"></script>
 <script src="/chat_butween_Them/chat.js" asp-append-version="true"></script>
-
 </body>
 </html>

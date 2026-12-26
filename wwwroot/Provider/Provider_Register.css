@@ -177,31 +177,9 @@
     background: #DCE8DA;
 }
 .brand-copy { width: min(100%, 520px); padding-top: clamp(24px, 4vh, 48px); }
-.brand-copy h1 { max-width: 530px; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(31px, 3vw, 43px); line-height: 1.12; letter-spacing: -1.1px; }
+.brand-copy h1 { max-width: 530px; font-size: clamp(31px, 3vw, 43px); line-height: 1.12; letter-spacing: -1.1px; }
 .brand-intro { max-width: 430px; margin-top: 12px; color: #596456; line-height: 1.55; }
 .service-card-field { width: min(100%, 500px); height: 450px; margin-top: 20px; perspective: 1100px; }
-.service-orbit-stage::after {
-    position: absolute; z-index: 0; right: 3%; bottom: -39px; left: 3%; height: 34px;
-    border: 1px solid rgba(255,255,255,.88); border-radius: 50%;
-    background:
-        radial-gradient(ellipse at 50% 28%, rgba(255,255,255,.96) 0 25%, transparent 67%),
-        linear-gradient(180deg, #f4f0df 0%, #c9c09e 38%, #f8f5e9 48%, #d2c9a9 100%);
-    box-shadow:
-        inset 0 2px 3px rgba(255,255,255,.95),
-        inset 0 -5px 8px rgba(111,98,62,.2),
-        0 6px 0 #b8ae8d,
-        0 9px 0 #f1ecd9,
-        0 14px 17px rgba(59,66,47,.24),
-        0 0 30px rgba(245,216,137,.36);
-    content: "";
-}
-.service-orbit-stage::before {
-    position: absolute; z-index: 0; right: 8%; bottom: -26px; left: 8%; height: 23px;
-    border: 1px solid rgba(245,239,216,.92); border-radius: 50%;
-    background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(204,195,160,.72));
-    box-shadow: inset 0 2px 3px rgba(255,255,255,.8), 0 3px 6px rgba(66,65,45,.18);
-    content: "";
-}
 .service-glass-card {
     z-index: 1; display: flex; width: 102px; height: 78px; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     padding: 9px 7px; overflow: hidden;
@@ -211,23 +189,6 @@
         linear-gradient(145deg, rgba(255,255,255,.34), rgba(225,233,211,.2));
     box-shadow: inset 0 1.5px 0 rgba(255,255,255,.98), inset 1px 0 0 rgba(255,255,255,.62), inset 0 -1px 0 rgba(255,255,255,.3), 0 9px 18px rgba(56,69,48,.13), 0 2px 5px rgba(255,255,255,.35);
     color: #3d513e; font-size: 10px; font-weight: 600; line-height: 1.15; text-align: center; text-shadow: 0 1px 1px rgba(255,255,255,.84); backdrop-filter: blur(18px) saturate(1.25); -webkit-backdrop-filter: blur(18px) saturate(1.25);
-}
-.service-glass-card::before {
-    position: absolute; z-index: 1; top: -45%; left: -38%; width: 34%; height: 190%;
-    border-radius: 50%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.52), transparent);
-    filter: blur(2px); content: ""; pointer-events: none;
-    animation: glass-card-sheen 8s ease-in-out infinite;
-}
-.service-glass-card::after {
-    position: absolute; inset: 1px; border: 1px solid rgba(255,255,255,.34); border-radius: inherit;
-    background: linear-gradient(150deg, rgba(255,255,255,.2), transparent 32% 68%, rgba(255,255,255,.13));
-    box-shadow: inset 0 0 0 1px rgba(193,211,184,.12), inset 0 0 16px rgba(255,255,255,.12);
-    content: ""; pointer-events: none;
-}
-@keyframes glass-card-sheen {
-    0%, 18% { transform: translateX(-15%) rotate(28deg); opacity: 0; }
-    28% { opacity: .76; }
-    52%, 100% { transform: translateX(410%) rotate(28deg); opacity: 0; }
 }
 .service-glass-card > .fa { flex: 0 0 auto; color: #3f6043; font-size: 21px; line-height: 1; }
 .service-glass-card > span, .service-glass-card > .fa { position: relative; z-index: 1; }
@@ -254,7 +215,7 @@
     .registration-type { margin-bottom: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .service-glass-card::before { animation: none; opacity: .18; transform: rotate(28deg); }
+    .service-icon-drop { animation: none; }
 }
 .pricing-help {
     display: block;
@@ -411,27 +372,6 @@
 .form-panel{min-height:100vh;min-height:100svh}
 .form-heading h2:focus{outline:none}
 .form-shell .registration-type{grid-auto-rows:1fr;background:none;border:0;padding:0;gap:18px;margin:26px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
-.registration-type .registration-type-button{
- display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;
- padding:clamp(18px,1.7vw,26px);border:1px solid #d6e6d4;border-radius:20px;
- background:linear-gradient(180deg,#f4f9f2,#fff 74%);color:#23472e;
- box-shadow:0 4px 12px #264f3007;transition:box-shadow .2s,border-color .2s,transform .2s
-}
-.registration-type-button .choice-art{width:128px;height:80px;margin:0 auto 6px;color:#315e3e}
-.registration-type-button strong{font:700 clamp(17px,1.28vw,20px)/1.3 "Segoe UI",sans-serif;letter-spacing:-.025em}
-.registration-type-button span{font:400 14px/1.55 "Segoe UI",sans-serif;color:#5e7063;max-width:32ch;padding-bottom:10px}
-.registration-type-button b{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:auto;padding:12px;background:#e7f2e4;border-radius:12px;color:#2b5635;font-size:13px;transition:color .2s,background .2s}
-.registration-type-button b i{font-size:12px}
-.registration-type .registration-type-button:is(:hover,:focus-visible){border-color:#78a47b;box-shadow:0 10px 25px #24492a16;transform:translateY(-3px)}
-.registration-type-button:is(:hover,:focus-visible) b{background:#356341;color:white}
-@media(prefers-reduced-motion:reduce){.registration-type .registration-type-button:is(:hover,:focus-visible){transform:none}}
-@media(max-width:950px) and (min-width:681px),(max-width:540px){
- .form-shell .registration-type{grid-template-columns:1fr;gap:12px}
- .registration-type .registration-type-button{display:grid;grid-template-columns:72px 1fr;align-items:center;text-align:left;gap:5px 12px;padding:16px}
- .registration-type-button .choice-art{width:100%;height:auto;grid-row:1/3;margin:0}
- .registration-type-button span{padding:0;max-width:none;font-size:13px}
- .registration-type-button b{grid-column:1/-1;margin-top:8px;padding:9px}
-}
 .registration-steps{display:flex;list-style:none;padding:0;margin:20px 0 26px;counter-reset:stage}
 .registration-steps li{flex:1;position:relative;text-align:center;color:#69756b;font-size:12px;font-weight:600;counter-increment:stage}
 .registration-steps li:before{content:counter(stage);display:grid;place-items:center;margin:0 auto 7px;width:32px;height:32px;box-sizing:border-box;border-radius:50%;background:#f4f7f3;border:1px solid #dbe7d8;position:relative;z-index:1}
@@ -549,8 +489,6 @@
  display:grid;grid-template-columns:1fr 1.24fr 1fr;grid-template-rows:repeat(4,minmax(0,1fr));
  gap:clamp(8px,3cqw,18px);place-items:center;transform-style:flat
 }
-#serviceOrbitStage::after{bottom:-30px;height:22px}
-#serviceOrbitStage::before{bottom:-24px;height:16px}
 #serviceOrbitStage [hidden]{display:none}
 .service-glass-card{
  position:relative;box-sizing:border-box;min-width:0;min-height:0;
@@ -589,3 +527,79 @@
  .brand-panel:has(#serviceOrbit){height:460px;position:relative}
 }
 @media(prefers-reduced-motion:reduce){.service-glass-card{animation:none}}
+
+/* One set of headings, and porcelain tiles with modelled icons on a marble stand. */
+.provider-register-page :is(h1,h2){font-family:var(--heading-font)!important;font-weight:700;letter-spacing:.005em}
+.provider-register-page .eyebrow,.provider-register-page .form-eyebrow{font:700 12px/1.4 "Segoe UI",sans-serif;letter-spacing:.16em;color:#4a7452}
+.brand-panel{background:radial-gradient(ellipse at 50% 58%,#eff7ec 0,transparent 58%),linear-gradient(170deg,#d3e3cf,#dfebdb 55%,#cbdec7)}
+.brand-panel:has(#serviceOrbit){padding-block:clamp(15px,3.4vh,40px) clamp(56px,10vh,100px)}
+.brand-copy{width:min(100%,590px)}
+.brand-copy h1{max-width:none;margin-top:8px;color:#244c31;font-size:clamp(36px,3.8vw,62px);line-height:1.02}
+#serviceOrbit{width:100%;height:clamp(260px,60vh,620px);margin:clamp(14px,2.6vh,28px) auto 0}
+#serviceOrbitStage{gap:clamp(8px,1.7vh,16px) clamp(8px,3cqw,18px)}
+#serviceOrbitStage::after{
+ content:"";position:absolute;z-index:0;top:calc(100% - 12px);left:50%;width:114%;aspect-ratio:1300/222;translate:-50% 0;
+ background:url(/Provider/icons/podium.webp) center/100% 100% no-repeat;filter:drop-shadow(0 16px 14px #1f422933)
+}
+.service-glass-card,.company-services-card{
+ border:1px solid #f6fbf4;background:linear-gradient(155deg,#fafdf8 8%,#ecf4e8 58%,#dbe8d6);
+ box-shadow:inset 0 1px 0 #fff,inset 0 -3px 5px #b9d0b4a6,0 1px 2px #1f422926,0 10px 20px #1f422924;
+ backdrop-filter:none;-webkit-backdrop-filter:none;color:#2a4a34;text-shadow:none
+}
+.service-glass-card{width:100%;height:100%;gap:clamp(3px,.7vh,8px);padding:8px 6px;border-radius:20px;font:600 clamp(10.5px,2.5cqw,14px)/1.22 "Segoe UI",sans-serif}
+.service-glass-card>img{flex:0 1 auto;min-height:0;width:auto;height:62%;object-fit:contain;filter:drop-shadow(0 5px 4px #1f42293b)}
+.service-glass-card.is-featured,.company-services-card{
+ width:100%;height:100%;border:2px solid #d9bd78;border-radius:26px;background:linear-gradient(155deg,#fbfdf9 8%,#edf5e9 60%,#d9e8d4);
+ box-shadow:inset 0 2px 0 #fff,inset 0 -5px 9px #b4cdafa6,0 0 0 5px #f5faf38c,0 20px 34px #1f422938
+}
+.service-glass-card.is-featured{gap:clamp(6px,1.4vh,14px);font:700 clamp(15px,3.7cqw,21px)/1.2 "Segoe UI",sans-serif}
+.service-glass-card.is-featured>img{height:64%;filter:drop-shadow(0 12px 8px #1f422945)}
+.company-services-card{display:flex;align-items:center;justify-content:center;grid-column:2;grid-row:2/span 2;padding:14px}
+.company-services-list{text-align:center}
+.company-services-list>span{font:600 clamp(11px,2.9cqw,15px)/1.35 "Segoe UI",sans-serif;padding:5px 0}
+
+/* The form side */
+.form-panel{background:radial-gradient(ellipse at 100% 0,#dcebd8b3,transparent 44%),#f1f6ef}
+.form-shell{border-color:#d3e3cf;border-radius:26px;background:#fafcf9;box-shadow:0 22px 60px #28482a1c}
+.form-heading h2{margin-top:8px;color:#244c31;font-size:clamp(33px,2.9vw,46px);line-height:1.1}
+.form-heading p{margin-top:8px;color:#566b5a;font:400 16px/1.55 "Segoe UI",sans-serif}
+.registration-type .registration-type-button{
+ display:flex;flex-direction:column;align-items:stretch;padding:0;overflow:hidden;text-align:start;
+ border:1px solid #cfe0ca;border-radius:20px;background:#f5faf3;color:#244c31;
+ box-shadow:0 6px 18px #264f3012;transition:box-shadow .25s,border-color .25s,transform .25s
+}
+.registration-type .registration-type-button{position:relative;background:linear-gradient(165deg,#eaf4e6,#f8fbf6 46%)}
+.registration-type-button::after{content:"";position:absolute;inset:7px;border:1px solid #c9a95f59;border-radius:14px;pointer-events:none;transition:border-color .25s}
+.registration-type-button .choice-text{display:flex;flex:1;flex-direction:column;gap:10px;padding:44px 28px 30px;text-align:center}
+.registration-type-button strong{font:700 clamp(18px,1.32vw,24px)/1.3 "Segoe UI",sans-serif;letter-spacing:-.015em}
+.registration-type-button .choice-text>span{color:#536a57;font:400 15px/1.65 "Segoe UI",sans-serif;max-width:none;padding:0}
+.registration-type-button b{display:flex;align-items:center;justify-content:center;gap:11px;margin-top:22px;padding:13px;border-radius:12px;background:#355e3b;color:#fff;font:600 15px/1.4 "Segoe UI",sans-serif;transition:background .2s}
+.registration-type-button b i{font-size:12px;transition:translate .2s}
+.registration-type .registration-type-button:is(:hover,:focus-visible){border-color:#6f9b73;box-shadow:0 16px 34px #24492a26;transform:translateY(-3px)}
+.registration-type-button:is(:hover,:focus-visible)::after{border-color:#c9a95f}
+.registration-type-button:is(:hover,:focus-visible) b i{translate:4px 0}
+html[dir=rtl] .registration-type-button:is(:hover,:focus-visible) b i{translate:-4px 0}
+.registration-type-button:is(:hover,:focus-visible) b{background:#244c31}
+.login-prompt{font:400 15px/1.5 "Segoe UI",sans-serif;color:#566b5a}
+.login-prompt a{color:#2c5c38}
+html[dir=rtl] .registration-type-button b i{scale:-1 1}
+html[lang=ar] :is(.eyebrow,.form-eyebrow){letter-spacing:0;font-size:14px}
+@media(max-height:640px) and (min-width:681px){
+ .brand-copy h1{font-size:clamp(28px,3vw,38px);margin-top:4px}
+}
+@media(max-height:445px) and (min-width:681px){.brand-panel{height:460px;position:relative}}
+@media(max-width:950px) and (min-width:681px),(max-width:540px){
+ .form-shell .registration-type{grid-template-columns:1fr;gap:14px}
+ .registration-type-button .choice-text{padding:30px 23px 24px}
+}
+@media(prefers-reduced-motion:reduce){
+ .registration-type .registration-type-button,.registration-type-button b{transition:none;transform:none!important}
+}
+.wizard-page .field>label{font:600 13.5px/1.5 "Segoe UI",sans-serif}
+.wizard-page .input-wrap :is(input,select),.wizard-page .company-service-trigger,.wizard-page textarea{font-size:14.5px}
+.wizard-page :is(.pricing-help,.location-hint,.company-service-hint,.field-error){font-size:12.5px}
+.company-service-menu label{font-size:14px}
+html[lang=ar] .provider-register-page .brand-copy h1{font-size:clamp(29px,2.9vw,46px)}
+html[lang=ar] .provider-register-page .form-heading h2{font-size:clamp(26px,2.3vw,36px)}
+html[dir=rtl] .registration-steps li+li:after{right:auto;left:50%}
+html[lang=ar] .wizard-terms .form-stage-heading p:after{content:" * مطلوب"}
