@@ -1,33 +1,49 @@
 @model ProjectPaymentsViewModel
 @{
     var states = new[] { "successful", "pending", "failed", "refunded" };
+    string Icon(PaymentRow x) => x.PaymentType == "TEAMLY fee" ? "fa-percent" : x.PaymentType == "Compensation" ? "fa-balance-scale" : x.Method == "Cash" ? "fa-money" : "fa-credit-card";
 }
-<div data-title="#@Model.ProjectId · @Model.Project">
-    <dl class="financial-facts">
-        <div><dt>Client</dt><dd>@Model.Client</dd></div>
-        <div><dt>Transactions</dt><dd>@Model.Items.Count</dd></div>
+<div class="project-payments" data-title="#@Model.ProjectId · @Model.Project">
+    <p class="payments-client"><i class="fa fa-user-o" aria-hidden="true"></i><strong><bdi>@Model.Client</bdi></strong><span><span>Transactions</span> · @Model.Items.Count</span></p>
+    <dl class="payments-totals">
         <div><dt>Paid including commission</dt><dd>@Show.Money(Model.Paid)</dd></div>
         <div><dt>TEAMLY commission</dt><dd>@Show.Money(Model.Fee)</dd></div>
     </dl>
-    <div id="paymentLines">
-    @foreach (var x in Model.Items)
+    @* One card for each booking, so every provider's payments stay together. *@
+    @foreach (var booking in Model.Items.GroupBy(x => x.BookingId))
     {
-        <article class="payment-line">
-            <header><strong>#@x.Id · @x.PaymentType</strong><span class="financial-status @(states.Contains(x.Status) ? x.Status : "unknown")">@Show.Label(x.Status)</span><b>@Show.Money(x.Amount)</b></header>
-            <p>@x.Method · @Show.Stamp(x.Created) Amman</p>
-            @if (x.BookingId is not null)
+        var references = booking.Where(x => !string.IsNullOrEmpty(x.Reference)).GroupBy(x => x.Reference).ToList();
+        <section class="booking-payments">
+            <header>
+                @if (booking.Key is not null)
+                {
+                    <strong><bdi>@booking.First().Provider</bdi></strong><span>Booking #@booking.Key</span>
+                }
+                else
+                {
+                    <strong>Project payments</strong>
+                }
+            </header>
+            <ul>
+            @foreach (var x in booking)
             {
-                <p>Booking #@x.BookingId · @x.Provider</p>
+                <li>
+                    <i class="fa @Icon(x)" aria-hidden="true"></i>
+                    <div class="payment-what"><strong>@x.PaymentType</strong><span class="financial-status @(states.Contains(x.Status) ? x.Status : "unknown")">@Show.Label(x.Status)</span>
+                        <small><bdi>#@x.Id</bdi> · <bdi>@x.Method</bdi> · <bdi>@Show.Stamp(x.Created)</bdi></small></div>
+                    <div class="payment-sum"><b>@Show.Money(x.Amount)</b>@if (x.BalanceAfter is decimal balance) {<small><span>Remaining</span> <bdi>@Show.Money(balance)</bdi></small>}</div>
+                </li>
             }
-            @if (x.BalanceAfter is decimal balance)
+            </ul>
+            @if (references.Count > 0)
             {
-                <p>Service balance after payment · @Show.Money(balance)</p>
+                <details><summary>Payment reference</summary>
+                @foreach (var reference in references)
+                {
+                    <p><span>@string.Join(", ", reference.Select(x => "#" + x.Id))</span> <code dir="ltr">@reference.Key</code></p>
+                }
+                </details>
             }
-            @if (!string.IsNullOrEmpty(x.Reference))
-            {
-                <p>Reference · @x.Reference</p>
-            }
-        </article>
+        </section>
     }
-    </div>
 </div>

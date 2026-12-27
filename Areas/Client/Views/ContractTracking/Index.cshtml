@@ -50,7 +50,8 @@
                 @if (row.Booking is Booking b)
                 {
                     var waiting = b.Stage.EndsWith(" agreement");
-                    var action = b.Stage switch {
+                    var finish = b.Actions("Client").Contains("Service finished") || b.CanSimulateFinish(Context);
+                    var action = finish ? "Service finished" : b.Stage switch {
                         "Awaiting client signature" => "Review & sign",
                         "Claim review" => "Review claim",
                         _ => "Details"
@@ -84,7 +85,7 @@
                         else { <span class="agreement-muted">@(latest == null ? "Not ready" : "Unsigned earlier version")</span> }
                     </td>
                     <td data-label="Actions">
-                        <a class="record-open" data-panel="@(b.Stage == "Claim review" ? "actions" : "agreements")" href="/Bookings/Details/@b.Id">@action</a>
+                        <a class="record-open" data-panel="@(finish || b.Stage == "Claim review" ? "actions" : "agreements")" href="/Bookings/Details/@b.Id">@action</a>
                         @if (row.Agreements.Count > 1) { <small>@row.Agreements.Count versions</small> }
                         @if (b.Due(row.Packages) > 0) { <small><a href="/Client/Payment/Index?projectId=@row.ProjectId#payment-@b.Id">View payment due</a></small> }
                     </td>

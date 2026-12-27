@@ -559,7 +559,7 @@ public sealed class AssistantTools(TeamlyDbContext db)
                 unreadContactMessages = await db.ContactMessages.CountAsync(m => m.Status == "New", ct)
             }));
             var paid = await Paid(db.Payments.AsNoTracking(), ct);
-            sections.Add(("payments", new { total = paid.Sum(p => p.Amount), thisMonth = paid.Where(p => p.At >= month).Sum(p => p.Amount), commission = paid.Where(p => p.Type == "TEAMLY fee").Sum(p => p.Amount), note = "test payments" }));
+            sections.Add(("payments", new { total = paid.Sum(p => p.Amount), thisMonth = paid.Where(p => p.At >= month).Sum(p => p.Amount), commission = paid.Where(p => p.Type == "TEAMLY fee").Sum(p => p.Amount) }));
             sections.Add(("providersWaitingForReview", (await db.Offers.AsNoTracking().Where(o => o.State == "Pending")
                 .Select(o => new { provider_id = o.ProviderId, name = o.Provider.DisplayBusinessName, o.Provider.ApprovalStatus, service = o.ServiceCategory.Name, o.Provider.Location, o.CreatedAt }).ToListAsync(ct))
                 .Select(o => new { o.provider_id, o.name, o.ApprovalStatus, o.service, o.Location, since = When(o.CreatedAt, false) }).Take(20)));
@@ -593,7 +593,7 @@ public sealed class AssistantTools(TeamlyDbContext db)
             sections.Add(("myRequests", await RequestRows(db.ProjectRequests.AsNoTracking().Where(r => r.ProviderProfileId == profile.Id).OrderBy(r => r.Status == RequestStatus.Pending ? 0 : 1).ThenByDescending(r => r.Id).Take(40), true, ct)));
             sections.Add(("blockedTimes", (await db.ProviderBusyTimes.AsNoTracking().Where(b => b.ProviderProfileId == profile.Id && b.StartUtc >= DateTime.UtcNow.AddDays(-1)).OrderBy(b => b.StartUtc).Take(20).ToListAsync(ct)).Select(b => new { block_id = b.Id, from = When(b.StartUtc, true), hours = b.DurationHours })));
             var paid = await Paid(db.Payments.AsNoTracking().Where(p => p.Booking != null && p.Booking.Request.ProviderProfileId == profile.Id && p.PaymentType != "TEAMLY fee"), ct);
-            sections.Add(("moneyReceived", new { total = paid.Sum(p => p.Amount), thisMonth = paid.Where(p => p.At >= ProviderPlans.MonthStart()).Sum(p => p.Amount), note = "test payments" }));
+            sections.Add(("moneyReceived", new { total = paid.Sum(p => p.Amount), thisMonth = paid.Where(p => p.At >= ProviderPlans.MonthStart()).Sum(p => p.Amount) }));
             sections.Add(("chats", await ChatRows(me.Id, ct)));
             if (me.Role == "Company")
                 sections.Add(("myTeam", await db.CompanyEmployees.AsNoTracking().Where(e => e.CompanyProviderProfileId == profile.Id && e.IsActive).Select(e => new { employee_id = e.Id, e.Name, e.Email, e.Position }).Take(40).ToListAsync(ct)));
@@ -687,7 +687,7 @@ public sealed class AssistantTools(TeamlyDbContext db)
                 var admin = name == "commission_by_month";
                 var rows = await Paid(admin ? db.Payments.AsNoTracking().Where(p => p.PaymentType == "TEAMLY fee")
                     : db.Payments.AsNoTracking().Where(p => p.Booking != null && p.Booking.Request.ProviderProfileId == profileId && p.PaymentType != "TEAMLY fee"), ct);
-                return new(name, "columns", admin ? me.Say("عمولة TEAMLY بآخر 6 أشهر (دفعات تجريبية)", "TEAMLY commission in the last 6 months (test payments)") : me.Say("المبالغ المستلمة بآخر 6 أشهر (دفعات تجريبية)", "Money received in the last 6 months (test payments)"), jod, ByMonth(rows.Select(r => (r.At, r.Amount))));
+                return new(name, "columns", admin ? me.Say("عمولة TEAMLY بآخر 6 أشهر", "TEAMLY commission in the last 6 months") : me.Say("المبالغ المستلمة بآخر 6 أشهر", "Money received in the last 6 months"), jod, ByMonth(rows.Select(r => (r.At, r.Amount))));
             }
             case "ratings":
             {
@@ -702,7 +702,7 @@ public sealed class AssistantTools(TeamlyDbContext db)
             case "payments_by_project":
             {
                 var rows = await Paid(db.Payments.AsNoTracking().Where(p => p.ClientUserId == me.Id), ct);
-                return new(name, "bars", me.Say("دفعاتك حسب المشروع (تجريبية)", "Your payments by project (test payments)"), jod, rows.GroupBy(r => r.Project).Select(g => new Point(g.Key, g.Sum(r => r.Amount))).OrderByDescending(p => p.Value).Take(8).ToList());
+                return new(name, "bars", me.Say("دفعاتك حسب المشروع", "Your payments by project"), jod, rows.GroupBy(r => r.Project).Select(g => new Point(g.Key, g.Sum(r => r.Amount))).OrderByDescending(p => p.Value).Take(8).ToList());
             }
             default:
             {

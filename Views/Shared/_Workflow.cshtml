@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="@(admin ? "/admain/admin-sidebar.css" : client ? "/sidebar_client/sidbar.css" : "/Provider/provider_sidebar.css")">
     <link rel="stylesheet" href="/js/fulfillment.css" id="flow-style" asp-append-version="true">
-    @if (ViewData["ClientTracking"] != null) { <link rel="stylesheet" href="/Tracking/client-records.css" asp-append-version="true"><link rel="stylesheet" href="/Tracking/workspace.css" asp-append-version="true"><link rel="stylesheet" href="/Tracking/steps.css" asp-append-version="true"> }
+    @if (ViewData["ClientTracking"] != null) { <link rel="stylesheet" href="/Tracking/client-records.css" asp-append-version="true"><link rel="stylesheet" href="/Tracking/workspace.css" asp-append-version="true"> }
     @if (tracking || ViewData["BookingDetails"] != null) { <link rel="stylesheet" href="/js/booking-details.css" asp-append-version="true"> }
     @if (tracking || ViewData["ContractCopy"] != null) { <link rel="stylesheet" href="/js/contract-copy.css" asp-append-version="true"> }
     @if (ViewData["ServiceTracking"] != null || ViewData["ImportantInbox"] is true) { <link rel="stylesheet" href="/Tracking/service-tracking.css" asp-append-version="true"> }

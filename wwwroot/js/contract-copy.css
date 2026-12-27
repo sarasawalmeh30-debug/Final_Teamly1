@@ -161,3 +161,14 @@
     .case-record section {break-inside:auto}
     .case-record li,.case-record img,.case-record .copy-grid>div {break-inside:avoid}
 }
+
+.contract-copy details>summary {cursor:pointer;color:#285134;font-weight:700}
+.contract-copy details>summary i {margin-inline:4px 6px;color:#5c8562}
+@media screen {
+    /* Terms line up on one side whatever language they were written in. */
+    html:not([dir=rtl]) .contract-copy .policy-list dd {text-align:left}
+    .booking-dialog .policy-list>div:last-child:nth-child(odd) {grid-column:1/-1}
+}
+@media print {
+    .contract-copy details>summary i {display:none}
+}

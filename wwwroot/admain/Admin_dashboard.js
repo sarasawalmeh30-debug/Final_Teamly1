@@ -189,7 +189,7 @@
             { l: "Refunds", n: money(F.refunds), act: "txStatus:refunded", v: "refunded" }, { l: "Failed transactions", n: F.failed, act: "txStatus:failed", v: "failed" },
             { l: "Pending transactions", n: F.pending, act: "txStatus:pending", v: "pending" }
         ], "txStatus");
-        $("#finNote").textContent = "Volume and commission count successful transactions only. Totals include completed sandbox transactions. Subscription revenue is in JOD and kept separate. Provider payouts are not tracked yet.";
+        $("#finNote").textContent = "Volume and commission count successful transactions only. Subscription revenue is in JOD and kept separate. Provider payouts are not tracked yet.";
         const rows = D.txC.filter(t => state.f.txStatus === "all" || t.status === state.f.txStatus).sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
         table("transactions", rows, [
             { h: "Transaction", f: r => esc(r.id) }, { h: "Payer", f: r => esc(r.payer) }, { h: "Project", f: r => esc(r.project) },

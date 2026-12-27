@@ -81,23 +81,6 @@
             icon.setAttribute("aria-hidden", "true");
             trip.querySelector("h2")?.prepend(icon);
         }
-        const invoice = el.querySelector(".invoice");
-        const lines = invoice.querySelector("dl");
-        const total = lines?.querySelector(".grand dd");
-        if (!total) return;
-        const breakdown = document.createElement("details");
-        breakdown.className = "payment-breakdown";
-        const summary = document.createElement("summary");
-        summary.textContent = "Price breakdown";
-        const quantity = invoice.querySelector("h2 + p");
-        const amount = document.createElement("strong");
-        amount.textContent = "Total incl. fee · " + total.textContent;
-        invoice.querySelector("h2").append(amount);
-        const records = invoice.querySelector("details");
-        breakdown.append(summary);
-        if (quantity) breakdown.append(quantity);
-        breakdown.append(lines);
-        invoice.insertBefore(breakdown, records);
     }
 
     function booking(el, panel) {

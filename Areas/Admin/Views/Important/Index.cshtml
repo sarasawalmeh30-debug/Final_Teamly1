@@ -37,6 +37,9 @@
             if(string.IsNullOrWhiteSpace(parties[0])) parties[0]="Not provided";
             if(string.IsNullOrWhiteSpace(parties[1])) parties[1]="Not provided";
         }
+        var who = row.Parties;
+        var client = who?.Client ?? (structured ? parties[0] : "—");
+        var provider = who?.Provider ?? (structured ? parties[1] : "—");
         var kind = n.Title.Split(" · ",2).Last();
         var status=row.Status;
         var tone=status switch {"New"=>"fresh","Resolved"=>"resolved",_=>"reviewing"};
@@ -44,8 +47,8 @@
         <tr data-status="@status">
             <td><div class="client-name"><span class="client-avatar"><i class="fa fa-file-text-o" aria-hidden="true"></i></span>
                 <span>@kind<small class="client-id"><bdi>@(structured?lines[0]:$"Report #{n.Id}")</bdi></small></span></div></td>
-            <td><bdi>@(structured?parties[0]:"—")</bdi></td>
-            <td><bdi>@(structured?parties[1]:"—")</bdi></td>
+            <td><bdi>@client</bdi></td>
+            <td><bdi>@provider</bdi>@if(who?.Person is {} owner){<small class="client-id"><bdi>@owner</bdi></small>}</td>
             <td>@date</td>
             <td><span class="client-status @tone">@status</span></td>
             <td>
@@ -58,12 +61,19 @@
                     <div class="client-detail-content">
                         <div class="detail-section">
                             <h3>@date Amman</h3>
-            @if(structured){
-                <dl class="detail-facts">
-                    <div><dt><i class="fa fa-folder-open-o"></i> Project</dt><dd dir="auto">@lines[0]</dd></div>
-                    <div><dt><i class="fa fa-user-o"></i> Client</dt><dd dir="auto">@parties[0]</dd></div>
-                    <div><dt><i class="fa fa-briefcase"></i> Provider</dt><dd dir="auto">@parties[1]</dd></div>
-                </dl>
+            @if(structured || who!=null){
+                @if(structured){<p class="report-project"><i class="fa fa-folder-open-o" aria-hidden="true"></i> <bdi>@lines[0]</bdi></p>}
+                <div class="report-parties">
+                    <div><small><i class="fa fa-user-o" aria-hidden="true"></i> <span>Client</span></small>
+                        <strong><bdi>@client</bdi></strong>
+                        @if(string.IsNullOrEmpty(who?.ClientEmail)){<span>Email not provided</span>}else{<a href="mailto:@who.ClientEmail"><bdi>@who.ClientEmail</bdi></a>}
+                    </div>
+                    <div><small><i class="fa fa-briefcase" aria-hidden="true"></i> <span>Provider</span></small>
+                        <strong><bdi>@provider</bdi></strong>
+                        @if(who?.Person is {} person){<span><bdi>@person</bdi></span>}
+                        @if(string.IsNullOrEmpty(who?.ProviderEmail)){<span>Email not provided</span>}else{<a href="mailto:@who.ProviderEmail"><bdi>@who.ProviderEmail</bdi></a>}
+                    </div>
+                </div>
             }
                         </div>
                         <div class="detail-section">

@@ -74,6 +74,24 @@ public sealed record RequestsPageViewModel(List<ProviderRequest> Rows, bool Comp
     public string? Error { get; init; }
     public string? ReasonError { get; init; }
     public string? Reason { get; init; }
+    /// <summary>The refused check-in, so its popup opens again with what was written.</summary>
+    public CheckInForm? CheckIn { get; init; }
+    public string? CheckInError { get; init; }
+    /// <summary>The projects this provider was accepted on.</summary>
+    public List<ProviderRequest> Projects => Rows.Where(x => x.Status == RequestStatus.Accepted).DistinctBy(x => x.ProjectId).ToList();
+}
+
+/// <summary>How a project is going, sent to the TEAMLY team.</summary>
+public sealed class CheckInForm
+{
+    public static readonly Dictionary<string, string> Moods = new()
+    {
+        ["going-well"] = "Everything is going well", ["concern"] = "I have a concern", ["help"] = "I need help"
+    };
+
+    [Required] public string Mood { get; set; } = "";
+    public int? ProjectId { get; set; }
+    [StringLength(1000, ErrorMessage = "Keep the message within 1000 characters.")] public string? Message { get; set; }
 }
 
 public sealed record RequestDialog(ProviderRequest Request, RequestsPageViewModel Page)
@@ -83,9 +101,12 @@ public sealed record RequestDialog(ProviderRequest Request, RequestsPageViewMode
 
 public sealed partial record ProviderNotice(int Id, string Kind, string Title, string Body, string? Link, DateTime CreatedAt, bool Read)
 {
+    /// <summary>Older payment notices are shown with the same wording as new ones.</summary>
+    public string Title { get; init; } = Title.Replace("· sandbox", "· paid");
+
     public string Icon => Kind switch
     {
-        "project-request" => "fa-inbox", "message" => "fa-comment-o", "demo-payment" => "fa-credit-card", "company-team-response" or "company-team-ready" => "fa-users", _ => "fa-bell-o"
+        "project-request" => "fa-inbox", "message" => "fa-comment-o", "demo-payment" => "fa-credit-card", "company-team-response" or "company-team-ready" => "fa-users", "support-reply" => "fa-envelope-o", _ => "fa-bell-o"
     };
 
     /// <summary>Where the notification leads, and the words on its button.</summary>
@@ -99,6 +120,7 @@ public sealed partial record ProviderNotice(int Id, string Kind, string Title, s
                 "message" => ("Open project chat", "/Client/Conversation/Index?role=provider" + Number(AboutNumber(), "&projectId=")),
                 "demo-payment" => ("View subscription", "/Provider/Subscription/Index"),
                 "company-team-response" or "company-team-ready" => ("Review team approvals", "/Company/Team/Index" + Number(RequestNumber(), "?requestId=")),
+                "support-reply" => ("Write to us again", "/Provider/Requests/Index#checkin"),
                 "seed-welcome" => ("View your profile", "/Provider/Profile/Index"),
                 _ => ("View requests", "/Provider/Requests/Index")
             };

@@ -4,11 +4,9 @@
     var plan = Model.Plan;
     var business = plan?.Name == "Business";
     var plans = Model.Onboarding ? "/Provider/Subscription/Index?onboarding=1" : "/Provider/Subscription/Index";
-    var about = (Model.Company, business) switch
-    {
-        (true, true) => "Maximum exposure and priority for your company team.", (true, false) => "More visibility and reach for your service team.",
-        (false, true) => "For providers who want maximum exposure and priority tools.", _ => "Designed for active providers who want more opportunities."
-    };
+    string[] gains = business
+        ? ["Accept unlimited requests", "Shown first in search results", "Featured badge on your card and profile", "Performance insights on your dashboard"]
+        : ["Accept 10 requests each month", "Shown above Free providers in search", "Highlighted card in search results", "Suggested before Free providers for replacements"];
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -21,10 +19,10 @@
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="provider_sidebar.css?v=company-team-layout-2">
-    <link rel="stylesheet" href="payment.css?v=20261013-1">
+    <link rel="stylesheet" href="/Provider/payment.css" asp-append-version="true">
     <script src="/Provider/provider_sidebar.js" defer asp-append-version="true"></script>
     <script src="/Provider/payment.js" defer asp-append-version="true"></script>
-<script src="/js/teamly-client.js"></script><link rel="stylesheet" href="/js/jopacc.css?v=1">
+<script src="/js/teamly-client.js"></script><link rel="stylesheet" href="/js/jopacc.css?v=2">
     <script src="/js/jopacc.js?v=1"></script><link rel="stylesheet" href="/Provider/workspace.css" asp-append-version="true">
 </head>
 <body class="@(Model.Onboarding ? "provider-onboarding" : "")">
@@ -36,60 +34,41 @@
                 <header class="checkout-heading provider-banner" data-scene="payment">
                     <span class="eyebrow">@(Model.Company ? "COMPANY MEMBERSHIP" : "PROVIDER MEMBERSHIP")</span>
                     <h1>@(Model.Company ? "Complete Your Company Subscription" : "Complete Your Subscription")</h1>
-                    <p id="checkout-subtitle">@(plan is null ? "Review your selected subscription." : $"Review your {plan.Name} subscription before testing CliQ in JOD.")</p>
+                    <p id="checkout-subtitle">Check your plan, then pay.</p>
                 </header>
 
                 <div class="checkout-feedback @(Model.Info ? "is-info" : "")" id="checkout-feedback" role="status" aria-live="polite" hidden="@(Model.Notice is null)">@Model.Notice</div>
                 <form id="payment-form" novalidate data-plan="@plan?.Key" data-title="@plan?.Name" data-amount="@plan?.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-subscription="@Model.SubscriptionId">
-                    <div class="checkout-layout">
-                        <div class="checkout-main-column">
-                            <section class="selected-plan-card" aria-labelledby="selected-plan-title">
-                                <div class="selected-plan-icon" aria-hidden="true"><i class="fa fa-star-o"></i></div>
-                                <div class="selected-plan-copy">
-                                    <span class="card-eyebrow">YOUR SELECTED PLAN</span>
-                                    <h2 id="selected-plan-title">@(plan?.Name ?? "—")</h2>
-                                    <p id="selected-plan-description">@(plan is null ? "" : about)</p>
-                                </div>
-                                <div class="selected-plan-price">
-                                    <strong id="selected-plan-price">@(plan?.PriceText ?? "—")</strong>
-                                    <span id="selected-plan-billing">Monthly</span>
-                                </div>
-                            </section>
-
-                            <div class="cliq-method">
-                            <i class="fa fa-university" aria-hidden="true"></i>
-                            <div><strong>CliQ via JoPACC</strong>
-                                <p>Sandbox · Review the amount in JOD and confirm a test payment. No funds are transferred.</p>
+                    <div class="membership-layout">
+                        <section class="membership-plan" aria-labelledby="selected-plan-title">
+                            <div class="membership-copy">
+                                <h2 id="selected-plan-title">What you get</h2>
+                                @if (plan is not null)
+                                {
+                                    <ul>
+                                        @foreach (var gain in gains) { <li><i class="fa fa-check" aria-hidden="true"></i> <span>@gain</span></li> }
+                                    </ul>
+                                }
                             </div>
-                        </div>
-                        </div>
+                            <div class="membership-card @(business ? "is-business" : "")">
+                                <img src="/img/logo2.png" alt="" width="54">
+                                <span>@(Model.Company ? "Company membership" : "Provider membership")</span>
+                                <strong>@(plan?.Name ?? "—")</strong>
+                                <small>One month</small>
+                            </div>
+                        </section>
 
-                        <aside class="checkout-side-column">
-                            <section class="summary-card" aria-labelledby="summary-title">
-                                <div class="summary-heading">
-                                    <div>
-                                        <span class="card-eyebrow">ORDER SUMMARY</span>
-                                        <h2 id="summary-title">Payment Summary</h2>
-                                    </div>
-                                    <span class="summary-icon" aria-hidden="true"><i class="fa fa-file-text-o"></i></span>
-                                </div>
-                                <dl class="summary-lines">
-                                    <div><dt>Plan</dt><dd id="summary-plan">@(plan?.Name ?? "—")</dd></div>
-                                    <div><dt>Billing</dt><dd id="summary-billing">Monthly</dd></div>
-                                </dl>
-                                <div class="summary-total"><span>Total</span><strong id="summary-total">@(plan?.PriceText ?? "—")</strong></div>
-                                <button class="pay-subscribe-button" type="submit" id="pay-subscribe-button" disabled="@(!Model.Ready)">Review CliQ payment</button>
-                                <a class="cancel-link" href="@plans">Cancel and return to plans</a>
-                            </section>
-
-                            <section class="payment-notice" aria-labelledby="notice-title">
-                                <span class="notice-icon" aria-hidden="true"><i class="fa fa-info-circle"></i></span>
-                                <div>
-                                    <h2 id="notice-title">Before you continue</h2>
-                                    <p id="subscription-activation-note">A successful test activates the plan for one month in this development workspace.</p>
-                                </div>
-                            </section>
-                        </aside>
+                        <section class="membership-pay" aria-labelledby="summary-title">
+                            <h2 id="summary-title">Payment Summary</h2>
+                            <dl>
+                                <div><dt>Plan</dt><dd id="summary-plan">@(plan?.Name ?? "—")</dd></div>
+                                <div><dt>Active for</dt><dd id="summary-billing">One month</dd></div>
+                                <div><dt>Pay with</dt><dd>CliQ</dd></div>
+                            </dl>
+                            <div class="membership-total"><span>Total</span><strong id="summary-total">@(plan?.PriceText ?? "—")</strong></div>
+                            <button class="pay-subscribe-button" type="submit" id="pay-subscribe-button" disabled="@(!Model.Ready)">Continue to payment</button>
+                            <a class="cancel-link" href="@plans">Cancel and return to plans</a>
+                        </section>
                     </div>
                 </form>
                 <footer class="checkout-footer">&copy; TEAMLY · Provider workspace</footer>

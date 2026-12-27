@@ -138,3 +138,29 @@ section.trip-wait { display: flex; align-items: center; gap: 10px; border-color:
 .provider-words { margin: 14px 0; padding: 13px 16px; border-radius: 14px; background: #edf5ea; }
 .provider-words small { display: block; margin-top: 8px; color: #55695a; }
 .provider-words p { margin: 3px 0 0; font-size: 16px; }
+
+/* Payment summary: three totals, the price, then what was paid */
+.agreement-page .invoice.flow-card {display:block}
+.pay-totals {display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.pay-totals>div {flex:1 1 auto;box-sizing:border-box;padding:12px 15px;border:1px solid #dbe7d9;border-radius:14px;background:#f6faf5}
+.pay-totals span {display:block;color:#55695a;font-size:13px}
+.pay-totals strong {display:block;margin-top:2px;color:#1f412d;font-size:19px;font-weight:700;white-space:nowrap}
+.pay-totals .is-settled {border-color:#c5dfc1;background:#e4f1e0}
+.pay-totals .is-left {border-color:#f0dcb4;background:#fff7e8}
+.pay-totals .is-left strong {color:#7a4c0e}
+.flow .invoice h3 {margin:20px 0 4px;color:#345e3a;font:700 15px/1.4 "Segoe UI",Tahoma,sans-serif;letter-spacing:0}
+.agreement-page .invoice .pay-lines div {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed #dbe7d8;font-size:15px}
+.agreement-page .invoice .pay-lines div:last-child {border-bottom:0}
+.invoice .pay-lines dt {color:#3f5a47;text-align:start}
+.invoice .pay-lines dd {flex:none;white-space:nowrap}
+.agreement-page .invoice .pay-lines .grand {margin-top:4px;padding:11px 14px;border:0;border-radius:11px;background:#eef6eb}
+.pay-records {margin:6px 0 0;padding:0;list-style:none;border:1px solid #dbe7d9;border-radius:14px;overflow:hidden}
+.pay-records li {display:flex;align-items:center;gap:12px;padding:11px 14px}
+.pay-records li+li {border-top:1px solid #e7eee6}
+.pay-records li>i {display:grid;flex:none;width:36px;height:36px;place-items:center;border-radius:11px;background:#eef6eb;color:#3c7047}
+.pay-records li>div:first-of-type {flex:1;min-width:0;text-align:start}
+.pay-records strong {color:#24432c;font-size:15px}
+.pay-records small {display:block;margin-top:2px;color:#5b6d60;font-size:13px}
+.pay-amount {flex:none;text-align:end}
+.pay-amount b {color:#1f412d;font-size:15px}
+.pay-amount .is-paid {color:#2d6f3d;font-weight:600}

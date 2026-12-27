@@ -552,3 +552,17 @@ dialog.request-detail {
     .reject-form {padding:12px}
     .reject-form button {padding:10px 12px;font-size:13px}
 }
+
+/* Project check-in */
+.feedback-message.is-sent {width:fit-content;padding:10px 16px;border:1px solid #cfe2cb;border-radius:12px;background:#eaf4e7;color:#24523a;font-size:14px;font-weight:700}
+dialog.checkin-dialog {width:min(520px,94vw);background:#fff}
+.checkin-form {border-top:0;padding:18px 24px 4px;background:transparent}
+.checkin-form select {
+    width:100%;box-sizing:border-box;margin-bottom:12px;padding:11px 13px;border:1px solid #cfded0;border-radius:12px;
+    background:#fbfdfa;color:#203c29;font:14px/1.4 "Segoe UI",Tahoma,sans-serif;
+}
+.checkin-form textarea {min-height:110px}
+.checkin-form > div {justify-content:space-between}
+.checkin-form a {color:#2f6040;font-weight:700;text-decoration:none}
+.checkin-form a:hover {text-decoration:underline}
+.checkin-form .accept-button {min-width:130px;padding:12px 26px}

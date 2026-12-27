@@ -914,6 +914,37 @@ namespace TEAMLY.Web.Migrations
                     b.ToTable("IssueReports");
                 });
 
+            modelBuilder.Entity("TEAMLY.Web.Models.Meeting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("StartedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId");
+
+                    b.HasIndex("StartedByUserId");
+
+                    b.ToTable("Meetings");
+                });
+
             modelBuilder.Entity("TEAMLY.Web.Models.Message", b =>
                 {
                     b.Property<int>("Id")
@@ -2158,6 +2189,25 @@ namespace TEAMLY.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("Agreement");
+                });
+
+            modelBuilder.Entity("TEAMLY.Web.Models.Meeting", b =>
+                {
+                    b.HasOne("TEAMLY.Web.Models.Conversation", "Conversation")
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TEAMLY.Web.Models.AppUser", "StartedBy")
+                        .WithMany()
+                        .HasForeignKey("StartedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("StartedBy");
                 });
 
             modelBuilder.Entity("TEAMLY.Web.Models.Message", b =>

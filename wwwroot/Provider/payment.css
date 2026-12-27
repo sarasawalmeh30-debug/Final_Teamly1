@@ -127,3 +127,38 @@ body.provider-onboarding .checkout-page { width: min(1160px, calc(100% - 64px));
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* One card for the plan and one for the payment, side by side and equally tall */
+.membership-layout { display: grid; grid-template-columns: minmax(290px, 350px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.membership-plan, .membership-pay { box-sizing: border-box; border: 1px solid #d5e4d1; border-radius: 22px; padding: clamp(20px, 2.4vw, 32px); box-shadow: var(--checkout-shadow); }
+.membership-pay { order: -1; display: flex; flex-direction: column; background: #fbfdfa; }
+.membership-plan { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .85fr); gap: clamp(20px, 3vw, 40px); align-items: center; background: linear-gradient(120deg, #e4f0e0, #f1f7ee 60%, #e3efde); }
+.membership-layout h2 { margin: 0; color: var(--checkout-dark); font-size: 25px; line-height: 1.25; }
+.membership-copy ul { display: grid; gap: 15px; margin: 20px 0 0; padding: 0; list-style: none; }
+.membership-copy li { display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 1.4; }
+.membership-copy li i { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: var(--checkout-green); color: #fff; font-size: 13px; }
+.membership-card { position: relative; display: flex; overflow: hidden; box-sizing: border-box; flex-direction: column; width: 100%; max-width: 370px; aspect-ratio: 1.58; justify-self: end; padding: 22px 24px; border-radius: 20px; background: linear-gradient(135deg, #21492f, #3d7049 55%, #1d4029); color: #f2f8ef; box-shadow: 0 18px 34px #1d402938, inset 0 0 0 1px #d9bd7880; }
+.membership-card::before { content: ""; position: absolute; inset: 0; background: url("/home_page/card-print.webp") center / 190px; opacity: .16; }
+.membership-card::after { content: ""; position: absolute; inset: 9px; border: 1px solid #d9bd7873; border-radius: 13px; }
+.membership-card > * { position: relative; z-index: 1; }
+.membership-card img { position: absolute; top: 22px; inset-inline-end: 24px; width: 54px; height: auto; filter: brightness(0) invert(1); opacity: .9; }
+.membership-card span { font-size: 13px; opacity: .92; }
+.membership-card strong { margin-top: auto; color: #f3dfa6; font: 700 clamp(29px, 9cqw, 38px)/1.15 Caveat, Georgia, serif; }
+.membership-card small { margin-top: 4px; font-size: 14px; }
+.membership-card.is-business { background: linear-gradient(135deg, #14301f, #2b5638 55%, #10281a); }
+.membership-pay dl { margin: 16px 0 0; }
+.membership-pay dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid #e3ece0; font-size: 15px; }
+.membership-pay dt { color: #5c6d60; }
+.membership-pay dd { margin: 0; font-weight: 700; }
+.membership-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 0; font-size: 16px; font-weight: 700; }
+.membership-total strong { color: var(--checkout-green); font-size: 30px; letter-spacing: -.02em; white-space: nowrap; }
+.membership-pay .pay-subscribe-button { min-height: 52px; margin-top: auto; border-radius: 14px; font-size: 16px; }
+.membership-pay .cancel-link { margin-top: 10px; color: #4d6552; font-size: 14px; }
+@container (max-width: 560px) {
+    .membership-copy { grid-column: 1 / -1; }
+    .membership-card { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
+}
+@media (max-width: 960px) {
+    .membership-layout { grid-template-columns: minmax(0, 1fr); }
+    .membership-pay { order: 0; }
+}

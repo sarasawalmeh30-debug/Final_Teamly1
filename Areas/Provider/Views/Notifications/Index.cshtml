@@ -56,7 +56,7 @@
                                     @foreach (var item in Model.Rows)
                                     {
                                         <tr class="@(item.Read ? "" : "unread")">
-                                            <td><div class="notice-copy"><i class="fa @item.Icon" aria-hidden="true"></i><strong dir="auto">@item.Title</strong><span dir="auto">@item.Body</span><time class="notice-time">@Show.Stamp(item.CreatedAt)</time></div></td>
+                                            <td><div class="notice-copy"><i class="fa @item.Icon" aria-hidden="true"></i><strong dir="auto">@item.Title</strong><span dir="auto" translate="@(item.Kind == "support-reply" ? "no" : null)">@item.Body</span><time class="notice-time">@Show.Stamp(item.CreatedAt)</time></div></td>
                                             <td><time class="notice-time">@Show.Stamp(item.CreatedAt)</time></td>
                                             <td><span class="notice-status @(item.Read ? "read" : "")">@(item.Read ? "Read" : "Unread")</span></td>
                                             <td><button type="button" class="notice-open" data-open-dialog="notice-@item.Id" aria-haspopup="dialog" aria-label="Details · @item.Title">Details →</button></td>
@@ -85,7 +85,7 @@
                                 <dialog class="notice-dialog" id="notice-@item.Id" aria-labelledby="notice-heading-@item.Id">
                                     <header><strong id="notice-heading-@item.Id">Notification details</strong><button type="button" aria-label="Close" autofocus data-close-dialog>×</button></header>
                                     <section><div class="notice-meta"><span class="notice-status @(item.Read ? "read" : "")">@(item.Read ? "Read" : "Unread")</span><time class="notice-time">@Show.Stamp(item.CreatedAt)</time>Amman</div>
-                                        <h3 dir="auto">@item.Title</h3><p dir="auto">@item.Body</p></section>
+                                        <h3 dir="auto">@item.Title</h3><p dir="auto" translate="@(item.Kind == "support-reply" ? "no" : null)">@item.Body</p></section>
                                     <footer><a href="@item.Action.Url">@item.Action.Label →</a></footer>
                                     @if (!item.Read)
                                     {

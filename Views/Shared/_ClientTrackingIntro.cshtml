@@ -18,7 +18,6 @@
     else if(!delivery && Model>0){<span class="agreement-count">@Model @(Model == 1 ? "booking" : "bookings")</span>}
     else if(Model>0){<span class="pill @(pending>0?"action-needed":"")">@(pending>0 ? (delivery ? $"{pending} ready for pickup" : $"{pending} need your review") : $"{Model} bookings")</span>}
 </header>
-@await Component.InvokeAsync("ClientSteps", new { current = delivery ? "delivery" : "contracts" })
 @if(Model==0){
     <section class="tracking-empty">
         <img src="@(delivery?"/Tracking/van.svg":"/Tracking/papers.svg")" alt="" asp-append-version="true">

@@ -25,7 +25,7 @@ public sealed class ProvidersController(TeamlyDbContext db, UserManager<AppUser>
     public async Task<IActionResult> Details(int id)
     {
         if ((await records.Providers(id)).SingleOrDefault() is not { } provider) return NotFound();
-        var description = await db.ProviderProfiles.Where(x => x.Id == id).Select(x => x.Description).SingleAsync();
+        var (description, userId) = await db.ProviderProfiles.Where(x => x.Id == id).Select(x => ValueTuple.Create(x.Description, x.UserId)).SingleAsync();
         var employees = (await db.CompanyEmployees.AsNoTracking().Where(x => x.CompanyProviderProfileId == id).OrderBy(x => x.Id).Select(x => new
         {
             x.Name, x.Email, x.Position, x.IsActive,
@@ -40,7 +40,11 @@ public sealed class ProvidersController(TeamlyDbContext db, UserManager<AppUser>
             await records.Projects(db.Projects.Where(x => x.Requests.Any(r => r.ProviderProfileId == id))),
             await records.Requests(db.ProjectRequests.Where(x => x.ProviderProfileId == id)),
             await records.Payments(db.Payments.Where(x => x.Project.Requests.Any(r => r.ProviderProfileId == id))),
-            await records.Subscriptions(id)));
+            await records.Subscriptions(id),
+            await db.Reviews.AsNoTracking().Where(x => x.ProviderProfileId == id).OrderByDescending(x => x.CreatedAt)
+                .Select(x => new ReviewRow(x.Id, x.Rating, x.Comment, x.CreatedAt, x.Project.Name, x.Reviewer.DisplayName, x.Reviewer.Email,
+                    x.Provider.DisplayBusinessName, x.Provider.ServiceCategory)).ToListAsync(),
+            await records.Meetings(userId)));
     }
 
     [HttpGet]

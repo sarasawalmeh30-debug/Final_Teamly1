@@ -4,11 +4,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const titleText = title.textContent.trim();
         const fragment = document.createDocumentFragment();
         let characterIndex = 0;
+        let word;
 
         title.setAttribute("aria-label", titleText);
         Array.from(titleText).forEach((character) => {
             if (/\s/.test(character)) {
                 fragment.append(document.createTextNode(character));
+                word = null;
                 return;
             }
 
@@ -17,50 +19,64 @@ document.addEventListener("DOMContentLoaded", () => {
             letter.setAttribute("aria-hidden", "true");
             letter.style.setProperty("--char-index", characterIndex++);
             letter.textContent = character;
-            fragment.append(letter);
+            if (!word) {
+                word = document.createElement("span");
+                word.className = "ai-title-word";
+                fragment.append(word);
+            }
+            word.append(letter);
         });
         title.replaceChildren(fragment);
     }
 
-    const orbitIcons = document.querySelectorAll(".ai-orbit-icon");
-    const detailPanel = document.querySelector(".ai-service-detail");
-    const activeDetail = detailPanel?.querySelector(".ai-detail-content");
+    const services = document.querySelectorAll(".ai-service");
+    const talk = document.querySelector(".ai-talk");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let activeIndex = 0;
     let autoCycle;
+    let answer;
 
-    const showService = (button) => {
-        orbitIcons.forEach((iconButton) => iconButton.setAttribute("aria-pressed", String(iconButton === button)));
+    const showService = (button, animate = true) => {
+        services.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+        activeIndex = Array.from(services).indexOf(button);
 
-        const detailIcon = activeDetail.querySelector(".ai-detail-icon i");
-        detailIcon.className = `fa ${button.dataset.icon}`;
-        activeDetail.querySelector("h3").textContent = button.dataset.title;
-        activeDetail.querySelector("p").textContent = button.dataset.description;
-        activeDetail.hidden = false;
-        detailPanel.hidden = false;
-        detailPanel.classList.remove("is-visible");
-        void detailPanel.offsetWidth;
-        detailPanel.classList.add("is-visible");
-        activeIndex = Array.from(orbitIcons).indexOf(button);
+        talk.querySelector(".ai-talk-topic i").className = `fa ${button.dataset.icon}`;
+        talk.querySelector(".ai-talk-topic h3").textContent = button.dataset.title;
+        talk.querySelector(".ai-bubble--you").textContent = button.dataset.question;
+        talk.querySelector(".ai-bubble--ai p").textContent = button.dataset.description;
+
+        window.clearTimeout(answer);
+        talk.classList.remove("is-typing", "is-new");
+        if (!animate || calm) return;
+
+        // Show the typing dots for a moment before the answer.
+        void talk.offsetWidth;
+        talk.classList.add("is-typing", "is-new");
+        answer = window.setTimeout(() => {
+            talk.classList.remove("is-typing");
+            }, 1000);
     };
 
     // A click restarts the wait, so the chosen service stays for a full turn before the next one.
     const startCycle = () => {
         window.clearInterval(autoCycle);
         autoCycle = window.setInterval(() => {
-            activeIndex = (activeIndex + 1) % orbitIcons.length;
-            showService(orbitIcons[activeIndex]);
+            if (document.hidden) return;
+            activeIndex = (activeIndex + 1) % services.length;
+            showService(services[activeIndex]);
         }, 8000);
     };
 
-    orbitIcons.forEach((button) => {
+    services.forEach((button) => {
         button.addEventListener("click", () => {
+            talk.querySelector(".ai-talk-body").setAttribute("aria-live", "polite");
             showService(button);
             startCycle();
         });
     });
 
-    if (orbitIcons.length && detailPanel && activeDetail) {
-        showService(orbitIcons[0]);
+    if (services.length && talk) {
+        showService(services[0], false);
         startCycle();
     }
 });

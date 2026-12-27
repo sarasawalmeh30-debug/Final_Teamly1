@@ -97,3 +97,37 @@ body.client-reviews-page { min-width: 320px; min-height: 100vh; margin: 0; backg
 .review-saved p { white-space:pre-wrap; font-size:15px; }
 .review-action { margin:16px 0 0 auto; font-size:14px; }
 .review-action:disabled { opacity:.6; cursor:wait; }
+
+/* Review popup */
+dialog.record-popup[id^="review-"] { width:min(92vw,590px); }
+.review-context { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:0 0 20px; padding:0; list-style:none; }
+.review-context li { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; background:#eef6eb; color:#35543e; font-size:14px; }
+.review-context i { color:#5c8562; }
+.record-popup .review-form { padding:0; border:0; background:none; box-shadow:none; text-align:center; }
+.record-popup .review-form h4 { margin:0 0 4px; color:#24482f; font:700 27px/1.3 var(--heading-font,Georgia,serif); text-align:center !important; }
+html[lang=ar] .record-popup .review-form h4 { font:700 21px/1.5 Tahoma,Arial,sans-serif; }
+.record-popup .review-form .review-score { text-align:center !important; }
+.review-score .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.review-stars { margin:0; padding:0; border:0; background:none; }
+.review-stars span { width:54px; height:54px; border-radius:14px; color:#b9c8b6; font-size:44px; transition:color .15s,transform .15s; }
+.review-stars label:has(:checked) span,.review-stars label:has(~ label :checked) span { color:#c8870f; }
+.review-stars:has(label:hover) label span { color:#b9c8b6; }
+.review-stars label:hover span,.review-stars label:has(~ label:hover) span { background:none; color:#dba02c !important; }
+.review-stars label:hover span { transform:scale(1.12); }
+.review-word { min-height:26px; margin:2px 0 18px; color:#66786a; font-size:15px; }
+.review-word span { display:none; }
+.review-score:not(:has(:checked)) .review-word span:first-child,
+.review-score:has([value="1"]:checked) .review-word span:nth-child(2),
+.review-score:has([value="2"]:checked) .review-word span:nth-child(3),
+.review-score:has([value="3"]:checked) .review-word span:nth-child(4),
+.review-score:has([value="4"]:checked) .review-word span:nth-child(5),
+.review-score:has([value="5"]:checked) .review-word span:nth-child(6) { display:inline; }
+.review-score:has(:checked) .review-word { color:#2f5b39; font-weight:700; }
+.review-writing { font-size:14px; }
+.review-writing textarea { min-height:112px; border-radius:14px; background:#fbfdfa; }
+.review-form-actions { margin-top:16px; }
+.review-submit { width:100%; padding:14px 20px; border-radius:13px; font-size:16px; }
+.review-saved { text-align:center; }
+.review-saved-stars { color:#c8870f; font-size:34px; letter-spacing:4px; line-height:1.2; }
+@media(max-width:480px) { .review-stars span { width:46px; height:48px; font-size:38px; } }
+@media(prefers-reduced-motion:reduce) { .review-stars span { transition:none; }.review-stars label:hover span { transform:none; } }

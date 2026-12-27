@@ -17,3 +17,35 @@
 #transactionModal .financial-facts dt { font-size:12px; }
 #transactionModal .financial-facts dd { font-size:14px; }
 #transactionModal .financial-modal-card { min-width:0; }
+
+/* Payments of one project */
+.project-payments { display: grid; gap: 14px; padding: 18px 22px; }
+.payments-client { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; color: #24432c; font-size: 16px; }
+.payments-client i { color: #5c8562; }
+.payments-client span { margin-inline-start: auto; color: #5b6d60; font-size: 14px; }
+.payments-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.payments-totals > div { padding: 13px 16px; border: 1px solid #dbe7d9; border-radius: 14px; background: #f6faf5; }
+.payments-totals > div:first-child { border-color: #cfe3cb; background: linear-gradient(120deg, #e4f0e0, #f4f9f2); }
+.payments-totals dt { color: #55695a; font-size: 13px; }
+.payments-totals dd { margin: 3px 0 0; color: #1f412d; font-size: 21px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.booking-payments { overflow: hidden; border: 1px solid #dbe7d9; border-radius: 16px; background: #fff; }
+.booking-payments > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 12px 16px; background: #eef6eb; color: #1f412d; font-size: 16px; }
+.booking-payments > header span { color: #55695a; font-size: 13px; }
+.booking-payments ul { margin: 0; padding: 0; list-style: none; }
+.booking-payments li { display: flex; align-items: center; gap: 13px; padding: 12px 16px; border-top: 1px solid #e7eee6; }
+.booking-payments li > i { display: grid; flex: none; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: #eef6eb; color: #3c7047; font-size: 15px; }
+.payment-what { flex: 1; min-width: 0; text-align: start; }
+.payment-what strong { margin-inline-end: 8px; color: #24432c; font-size: 15px; }
+.booking-payments small { display: block; margin-top: 4px; color: #5b6d60; font-size: 13px; line-height: 1.45; }
+.payment-sum { flex: none; text-align: end; }
+.payment-sum b { color: #1f412d; font-size: 16px; font-variant-numeric: tabular-nums; }
+.booking-payments details { padding: 10px 16px; border-top: 1px solid #e7eee6; color: #55695a; font-size: 13px; text-align: start; }
+.booking-payments summary { cursor: pointer; font-weight: 600; }
+.booking-payments details p { margin: 7px 0 0; overflow-wrap: anywhere; }
+.booking-payments code { font: 12.5px Consolas, monospace; }
+@media (max-width: 520px) {
+    .project-payments { padding: 14px; }
+    .payments-totals dd { font-size: 18px; }
+    .booking-payments li { gap: 10px; padding: 12px; }
+    .payment-sum { max-width: 42%; }
+}

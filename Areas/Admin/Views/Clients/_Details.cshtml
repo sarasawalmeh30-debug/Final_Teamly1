@@ -45,23 +45,41 @@
     </section>
     <section class="detail-section"><h3>Payments</h3>
         <p class="detail-not-tracked">Total paid counts successful transactions only. Pending, failed and refunded transactions are listed separately below.</p>
-        <div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>Transaction</th><th>Project</th><th>Type</th><th>Amount</th><th>Status</th><th>Method</th><th>Date</th></tr></thead><tbody>
-            @foreach (var x in Model.Payments)
+        <div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>Transaction</th><th>Type</th><th>Amount</th><th>Status</th><th>Method</th><th>Date</th></tr></thead>
+            @* One block for each project, the project with the newest payment first. *@
+            @foreach (var project in Model.Payments.GroupBy(x => x.ProjectId))
             {
-                <tr><td>@x.Id</td><td>@x.Project</td><td>@Show.Or(x.PaymentType)</td><td>@Show.Number(x.Amount) JOD</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@x.Method</td><td>@Show.Stamp(x.Created)</td></tr>
+            <tbody class="payment-project">
+                <tr class="payment-project-head"><th colspan="6" scope="rowgroup"><div><bdi>@project.First().Project</bdi><small>#@project.Key</small><span><span>Total paid</span> <strong>@Show.Number(AdminRecords.Paid(project.ToList())) JOD</strong></span></div></th></tr>
+            @foreach (var x in project)
+            {
+                <tr><td>@x.Id</td><td>@Show.Or(x.PaymentType)</td><td>@Show.Number(x.Amount) JOD</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@x.Method</td><td>@Show.Stamp(x.Created)</td></tr>
+            }
+            </tbody>
             }
             @if (Model.Payments.Count == 0)
             {
-                <tr><td colspan="7">No payment records for this client.</td></tr>
+                <tbody><tr><td colspan="6">No payment records for this client.</td></tr></tbody>
+            }
+            </table></div>
+    </section>
+    <section class="detail-section"><h3>Feedback and partners</h3><dl class="detail-facts">
+        <div><dt>Client feedback</dt><dd>@if (Model.Reviews.Count == 0) { <text>No reviews yet</text> }
+            @foreach (var x in Model.Reviews) { <div><bdi>@x.Provider</bdi> · @x.Rating/5 · <bdi>@x.Comment</bdi></div> }</dd></div>
+        <div><dt>Project partners</dt><dd>@Show.Or(Model.Team(), "No provider accepted yet")</dd></div>
+    </dl></section>
+    <section class="detail-section"><h3>Video meetings</h3>
+        <div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>Project</th><th>With</th><th>Started by</th><th>Date</th><th>Duration</th></tr></thead><tbody>
+            @foreach (var x in Model.Meetings)
+            {
+                <tr><td><bdi>@x.Project</bdi> #@x.ProjectId</td><td><bdi>@string.Join(", ", x.Members)</bdi></td><td><bdi>@x.StartedBy</bdi></td><td>@Show.Stamp(x.Started)</td><td>@x.Length</td></tr>
+            }
+            @if (Model.Meetings.Count == 0)
+            {
+                <tr><td colspan="5">No meetings yet. They open after the deposit is paid.</td></tr>
             }
             </tbody></table></div>
     </section>
-    <section class="detail-section"><h3>Feedback, meetings and other activity</h3><dl class="detail-facts">
-        <div><dt>Client feedback</dt><dd>@if (Model.Reviews.Count == 0) { <text>No reviews yet</text> }
-            @foreach (var x in Model.Reviews) { <div><bdi>@x.Provider</bdi> · @x.Rating/5 · <bdi>@x.Comment</bdi></div> }</dd></div>
-        <div><dt>Zoom meetings</dt><dd>Not tracked in current data</dd></div>
-        <div><dt>Project partners</dt><dd>@Show.Or(Model.Team(), "No provider accepted yet")</dd></div>
-    </dl></section>
     <section class="detail-section"><h3>Activity history</h3>
         <div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>Date and time</th><th>Activity</th><th>Details</th></tr></thead><tbody>
             @foreach (var x in Model.Activity)

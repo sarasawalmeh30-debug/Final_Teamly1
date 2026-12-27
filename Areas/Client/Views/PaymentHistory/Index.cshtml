@@ -5,7 +5,7 @@
     var amman = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
     var projects = Model.GroupBy(p => p.ProjectId).ToList();
     string Money(decimal amount, string currency) => amount.ToString("N2", CultureInfo.InvariantCulture) + " " + currency;
-    var totals = Model.Where(p => !p.Simulated).GroupBy(p => p.Currency).OrderBy(g => g.Key);
+    var totals = Model.GroupBy(p => p.Currency).OrderBy(g => g.Key);
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -66,10 +66,6 @@
                             @foreach (var sum in group.GroupBy(p => p.Currency))
                             {
                                 <strong>@Money(sum.Sum(p => p.Amount), sum.Key)</strong>
-                                @if (sum.Any(p => p.Simulated))
-                                {
-                                    <small class="simulated">Includes test payments · @Money(sum.Where(p => p.Simulated).Sum(p => p.Amount), sum.Key)</small>
-                                }
                             }
                         </td>
                         <td><button type="button" class="history-details" aria-haspopup="dialog" aria-controls="payments-@group.Key">Details</button></td>
@@ -92,7 +88,7 @@
                         var recipient = item.Kind == "TEAMLY fee" ? "TEAMLY" : string.Join(", ", item.Providers.Distinct());
                         <article>
                             <div class="line-heading"><strong>#@item.Id · @item.Kind</strong><strong>@Money(item.Amount, item.Currency)</strong></div>
-                            <p><span class="@(item.Simulated ? "simulated" : "paid")">@(item.Simulated ? "Test payment completed" : "Paid")</span> · @item.Method.Replace("sandbox", "", StringComparison.OrdinalIgnoreCase).Trim()</p>
+                            <p><span class="paid">Paid</span> · @item.Method.Replace("sandbox", "", StringComparison.OrdinalIgnoreCase).Trim()</p>
                             <p>@date.ToString("dd MMM yyyy · h:mm tt", CultureInfo.InvariantCulture) Amman</p>
                             @if (!string.IsNullOrWhiteSpace(recipient)) { <p>Recipient · <bdi>@recipient</bdi></p> }
                             @if (item.Balance is decimal balance) { <p>Service balance after payment · @Money(balance, item.Currency)</p> }

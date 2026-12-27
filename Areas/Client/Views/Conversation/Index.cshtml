@@ -50,9 +50,10 @@
                 <button type="button" class="project-panel-toggle" popovertarget="chat-project-panel">Conversations</button>
                 @if (chat is not null)
                 {
-                    <form class="zoom-form" asp-action="Meeting" asp-route-id="@chat.Id" method="post">
-                        <button class="header-action circle-action zoom-action" id="zoom-button" type="submit" title="Start Zoom Meeting" aria-label="Start Zoom Meeting">
+                    <form class="zoom-form" id="meeting-form" asp-action="Meeting" asp-route-id="@chat.Id" method="post" data-locked="@(chat.Paid ? null : TEAMLY.Web.Areas.Client.Controllers.MeetingController.Locked)">
+                        <button class="header-action circle-action zoom-action @(chat.Paid ? null : "is-locked")" id="zoom-button" type="submit" title="@(chat.Paid ? "Start Zoom Meeting" : "The meeting opens after the deposit")" aria-label="@(chat.Paid ? "Start Zoom Meeting" : "The meeting opens after the deposit")">
                             <i class="fa fa-video-camera" aria-hidden="true"></i>
+                            @if (!chat.Paid) {<i class="fa fa-lock zoom-lock" aria-hidden="true"></i>}
                         </button>
                     </form>
                 }
@@ -62,7 +63,7 @@
         <section class="messages-area" id="messages-area" data-version="@($"{chat?.Id}-{last?.Id}-{chat?.Paid}")" data-can-send="@(canSend ? "true" : "false")">
             @if (Model.JustPaid)
             {
-                <p class="system-message">Demo payment saved. Project chat is now unlocked.</p>
+                <p class="system-message">Payment saved. Project chat is now unlocked.</p>
             }
             @if (chat is null)
             {

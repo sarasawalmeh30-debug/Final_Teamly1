@@ -21,14 +21,6 @@ public sealed class ClientTracking(TeamlyDbContext db, ClientTeam team)
             }).ToListAsync())
             .Select(p => new TrackedProject(p.Id, p.Name, p.Requests.Select(r => new TrackedRequest(r.Id, r.DisplayBusinessName, r.Service, r.Status)).ToList())).ToList();
 
-        // Open on a request that is still going on. A refused one opens only when nothing else is left.
-        if (projectId is null && requestId is null)
-        {
-            var open = projects.SelectMany(p => p.Requests.Select(r => (Project: p.Id, Request: r)))
-                .Where(x => x.Request.Status is RequestStatus.Pending or RequestStatus.Accepted)
-                .OrderBy(x => x.Request.Status == RequestStatus.Pending ? 0 : 1).ThenByDescending(x => x.Request.Id).FirstOrDefault();
-            if (open.Request is not null) (projectId, requestId) = (open.Project, open.Request.Id);
-        }
         projectId ??= projects.FirstOrDefault()?.Id
             ?? await db.Projects.Where(p => p.ClientUserId == clientId).OrderByDescending(p => p.CreatedAt).Select(p => (int?)p.Id).FirstOrDefaultAsync();
         if (projectId is null) return new() { Message = "Create a project and send a provider request to view tracking." };

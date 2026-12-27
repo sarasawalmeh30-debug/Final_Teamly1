@@ -81,7 +81,7 @@ Clients pay nothing to join. Providers choose a monthly plan:
 
 <p align="center"><sub>Real screens with test data.</sub></p>
 
-Clients never have to guess where they are. The same four steps sit above requests, payment, contracts and delivery, with one line that says what to do next.
+Clients never have to guess. Every delivery says what happens now, and shows a button when it is their turn.
 
 Every page also works in Arabic, with the whole layout mirrored:
 
@@ -149,7 +149,7 @@ They report the problem instead of signing. The case goes to a TEAMLY admin, who
 | 🚪 [Areas](Areas/) and [Controllers](Controllers/) | Pages and requests for clients, providers, companies and admins |
 | ⚙️ [Services](Services/) | The rules: requests, bookings, signatures, plans, email and Sara |
 | 🗃️ [Data](Data/) and [Migrations](Migrations/) | 47 tables, created Code First |
-| 🪟 [Views](Views/) and [ViewComponents](ViewComponents/) | Public pages, booking pages and shared parts |
+| 🪟 [Views](Views/) | Public pages, booking pages and shared parts |
 | 🎨 [wwwroot](wwwroot/) | Styles, scripts, pictures and the Arabic translation |
 | 📚 [Document](Document/) | The documentation, the presentation and the drawings on this page |
 
@@ -161,7 +161,7 @@ Built with C# on .NET 10, ASP.NET Core Identity, Entity Framework Core, Razor, J
 
 - `Services/Fulfillment.cs`: every booking stage, signature, payment and return
 - `Services/Projects/ProjectWorkflowService.cs`: sending, answering and expiring requests
-- `ViewComponents/ClientStepsViewComponent.cs`: the four steps and the client's next step
+- `Areas/Client/Views/DeliveryTracking/Index.cshtml`: every delivery, and what happens now
 - `Services/ProviderPlans.cs`: plan prices and limits
 - `Services/AssistantTools.cs`: what Sara can read and prepare for each role
 - `Services/Accounts.cs`: sign-in, registration, email codes and password reset

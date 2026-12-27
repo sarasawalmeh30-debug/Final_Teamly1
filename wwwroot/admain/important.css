@@ -44,3 +44,14 @@
 #important-inbox .report-forms summary{cursor:pointer;font-weight:600;color:#2f5a38}
 #important-inbox .report-forms details form{margin-top:12px}
 #important-inbox .report-forms details p{font-size:13.5px;color:#5c7061}
+
+/* Who the report is about */
+#important-inbox .detail-section .report-project{margin:0 0 12px;color:#3f5a45}
+#important-inbox .report-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#important-inbox .report-parties>div{display:grid;gap:3px;align-content:start;min-width:0;padding:13px 15px;border:1px solid #dce9dc;border-radius:14px;background:#f6faf5;text-align:start;overflow-wrap:anywhere}
+#important-inbox .report-parties small{color:#5c7061;font-size:13px}
+#important-inbox .report-parties strong{color:#24432c;font-size:16px}
+#important-inbox .report-parties span{color:#4b6351;font-size:14px}
+#important-inbox .report-parties a{color:#2d6538;font-size:14px;text-decoration:none}
+#important-inbox .report-parties a:hover{text-decoration:underline}
+@media(max-width:560px){#important-inbox .report-parties{grid-template-columns:1fr}}

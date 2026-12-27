@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="admin-sidebar.css">
-    <link rel="stylesheet" href="financial.css?v=project-payments">
+    <link rel="stylesheet" href="financial.css?v=project-payments-2">
     <link rel="stylesheet" href="admin-kpi.css">
 <script src="/js/teamly-client.js"></script></head>
 <body>
@@ -36,7 +36,7 @@
             <article class="financial-stat"><span><i class="fa fa-clock-o" aria-hidden="true"></i>Pending payments</span><strong>@Show.Money(Total("pending"))</strong><small>@($"{Count("pending")} transaction{(Count("pending") == 1 ? "" : "s")}")</small></article>
             <article class="financial-stat"><span><i class="fa fa-undo" aria-hidden="true"></i>Refunded</span><strong>@Show.Money(Total("refunded"))</strong><small>@($"{Count("refunded")} transactions")</small></article>
         </section>
-        <section class="financial-chart-card" aria-labelledby="revenueTitle"><div class="financial-card-heading"><div><h2 id="revenueTitle">Successful payment volume</h2><p><span>@($"{Show.Money(volume)} over the last 6 months{(Model.Payments.Any(x => x.Sandbox) ? " · Includes sandbox transactions" : "")}")</span></p></div>
+        <section class="financial-chart-card" aria-labelledby="revenueTitle"><div class="financial-card-heading"><div><h2 id="revenueTitle">Successful payment volume</h2><p><span>@($"{Show.Money(volume)} over the last 6 months")</span></p></div>
             <span class="chart-currency">JOD</span></div><div id="revenueChart" class="revenue-chart">@await Html.PartialAsync("_RevenueChart", Model.Months)</div></section>
         <section class="financial-card" aria-labelledby="transactionsTitle">
             <div class="financial-card-heading table-heading"><div><h2 id="transactionsTitle">Project payments</h2><p>Paid totals include TEAMLY commission. Open Details to see all transactions.</p></div><div class="financial-controls">

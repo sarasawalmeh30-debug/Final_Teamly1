@@ -110,3 +110,29 @@ dialog.cliq-review:has(.demo-card:not([hidden])) { width: min(480px, 92vw); }
     & .cliq-confirm { margin-top: 10px; }
     & [role=status]:empty { display: none; }
 }
+/* The whole form shows at once: the last row sits between the corner flowers. */
+dialog.cliq-review:has(.demo-card:not([hidden])) {
+    --bow: 70px !important;
+    --rose: 64px !important;
+    padding-bottom: 14px !important;
+    max-height: 97dvh !important;
+    & .card-error { margin-top: 2px; line-height: 1.3; }
+    & > header { padding-block: 10px; }
+    & > section { padding: 4px 28px 0; background: transparent !important; }
+    & .cliq-name { margin: 2px 0; }
+    & .cliq-amount { margin: 2px 0 8px; }
+    & .cliq-cancel { width: auto; margin-top: 4px; padding: 9px 26px; }
+}
+@media (max-height: 660px) {
+    dialog.cliq-review:has(.demo-card:not([hidden])) {
+        --bow: 54px !important;
+        padding-bottom: 6px !important;
+        & .cliq-amount { margin-bottom: 4px; font-size: 24px; }
+        & .demo-card legend { margin-bottom: 4px; }
+        & .card-field { margin-bottom: 6px; }
+        & .card-field label { margin-bottom: 2px; }
+        & .card-field input { height: 38px; }
+        & .cliq-confirm { margin-top: 6px; padding: 11px; }
+        & .cliq-cancel { margin-top: 0; }
+    }
+}

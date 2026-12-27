@@ -41,8 +41,7 @@
             if (month) month.total += Number(item.amount || 0);
         });
         const total = months.reduce((sum, month) => sum + month.total, 0);
-        $("#volumeSummary").textContent = money(total) + " over the last 6 months" +
-            (selected.some(item => item.sandbox) ? " · Includes sandbox transactions" : "");
+        $("#volumeSummary").textContent = money(total) + " over the last 6 months";
         if (!total) {
             $("#revenueChart").innerHTML = '<p class="financial-empty">No successful payments in the last 6 months.</p>';
             return;

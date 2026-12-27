@@ -80,3 +80,22 @@
 .admin-company-staff li span { color:#68756b; text-align:right; }
 
 .admin-company-staff li{display:block}.admin-company-employee{display:grid;gap:5px;min-width:0}.admin-company-employee>strong{color:#26332a}.admin-company-employee>span,.admin-employee-work span,.admin-employee-no-work{color:#68756b;text-align:left;font-size:11px}.admin-employee-work{display:grid;gap:6px;margin:5px 0 0;padding:0;list-style:none}.admin-employee-work li{display:grid;gap:4px;padding:8px 10px;border:1px solid #e5ebe3;border-radius:8px;background:#fff}.admin-employee-work li strong{font-size:11px}
+
+/* Payments of one project stay together */
+.provider-detail-table .payment-project-head th { padding: 12px 14px; border-top: 1px solid #d3e3d0; background: #eaf4e7; color: #1f412d; text-align: start; white-space: normal; }
+.payment-project-head div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 15px; font-weight: 700; }
+.payment-project-head small { color: #5b7060; font-size: 12px; font-weight: 500; }
+.payment-project-head div > span { margin-inline-start: auto; color: #4b6351; font-size: 13px; font-weight: 500; }
+.payment-project-head strong { color: #245c36; font-size: 15px; }
+.payment-project-head bdi { color: #1f412d; }
+
+/* Reviews written by clients */
+.provider-review-average { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; color: #55695a; font-size: 14px; }
+.provider-review-average strong { color: #a86f08; font-size: 20px; }
+.provider-reviews { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.provider-reviews li { padding: 14px 16px; border: 1px solid #e1eae0; border-radius: 13px; background: #f9fcf8; text-align: start; }
+.provider-reviews li > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; color: #1f412d; font-size: 15px; }
+.provider-reviews small { display: block; margin-top: 2px; color: #5b7060; font-size: 13px; }
+.provider-reviews p { margin: 8px 0 0; color: #2f4034; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.provider-review-stars { color: #c8870f; font-size: 18px; letter-spacing: 2px; }
+.provider-review-stars i { color: #b9c8b6; font-style: normal; }

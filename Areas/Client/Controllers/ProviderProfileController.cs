@@ -77,6 +77,10 @@ public sealed class ProviderProfileController(TeamlyDbContext db, ClientTeam tea
         if (offer is not null && !ServiceOptions.TryRead(offer.Terms, form.Choices, out choices))
             return Conflict(new { error = "Check your service choices and try again." });
         var perItem = offer?.Terms.PerItem == true;
+        // When each hall has its own price, the total is not complete without one.
+        if (perItem && offer!.Terms.Price == 0 && offer.Terms.Options?.FirstOrDefault(x => x.Kind == ServiceOption.Choice && x.Choices?.Any(c => c.Price > 0) == true
+            && choices.All(c => c.Label != x.Label)) is { } missing)
+            return Conflict(new { error = missing.Label == "Hall" ? "Choose the hall you want." : "Choose one of the options with a price." });
         if (perItem && (offer!.Terms with { Extras = choices.Sum(x => x.Price) }).Due() <= 0)
             return Conflict(new { error = "Choose at least one item with a price." });
         List<RequestPhoto> photos = [];

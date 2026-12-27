@@ -212,6 +212,19 @@ public class ConversationParticipant
     public AppUser User { get; set; } = null!;
 }
 
+/// <summary>One video meeting of a project chat. It opens only after the deposits are paid.</summary>
+public class Meeting
+{
+    public int Id { get; set; }
+    public int ConversationId { get; set; }
+    public Conversation Conversation { get; set; } = null!;
+    [MaxLength(450)] public string StartedByUserId { get; set; } = "";
+    public AppUser StartedBy { get; set; } = null!;
+    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>When someone last left. Empty while the meeting is open.</summary>
+    public DateTime? EndedAt { get; set; }
+}
+
 public class Message
 {
     public int Id { get; set; }

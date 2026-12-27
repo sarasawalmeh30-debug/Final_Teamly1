@@ -25,8 +25,11 @@ public sealed class ImportantController(TeamlyDbContext db) : Controller
         var ids = notices.Select(AgreementId).ToList();
         var reports = await db.IssueReports.AsNoTracking().Include(r => r.Messages.OrderBy(m => m.Id))
             .Where(r => ids.Contains(r.AgreementId)).ToDictionaryAsync(r => r.AgreementId);
+        var parties = await db.Set<Agreement>().AsNoTracking().Where(a => ids.Contains(a.Id)).Select(a => new ReportParties(a.Id,
+            a.Booking.Request.Project.Client.DisplayName, a.Booking.Request.Project.Client.Email, a.Booking.Request.Provider.DisplayBusinessName,
+            a.Booking.Request.Provider.User.DisplayName, a.Booking.Request.Provider.Representative, a.Booking.Request.Provider.User.Email)).ToDictionaryAsync(x => x.AgreementId);
         var order = new[] { "New", "In review", "Resolved" };
-        return View(notices.Select(n => new ImportantReport(n, AgreementId(n), reports.GetValueOrDefault(AgreementId(n))))
+        return View(notices.Select(n => new ImportantReport(n, AgreementId(n), reports.GetValueOrDefault(AgreementId(n)), parties.GetValueOrDefault(AgreementId(n))))
             .OrderBy(r => Array.IndexOf(order, r.Status)).ThenByDescending(r => r.Notice.Id).ToList());
     }
 

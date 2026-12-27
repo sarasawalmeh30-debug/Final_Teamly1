@@ -3,6 +3,8 @@
     Layout = null;
     var plan = Model.Plan;
     var answer = TempData["Answer"] as string;
+    var checkedIn = TempData["CheckIn"] as string;
+    var draft = Model.CheckIn;
     (string Key, string Icon, string Label, string Title)[] tabs =
     [
         ("new", "fa-inbox", "New Requests", "New Project Requests"), ("previous", "fa-history", "Previous Requests", "Previous Requests"),
@@ -91,7 +93,7 @@
 
             </section>
 
-            <section class="checkin-section" aria-labelledby="checkin-title">
+            <section class="checkin-section" id="checkin" aria-labelledby="checkin-title">
                 <div class="checkin-heading">
                     <span class="checkin-icon"><i class="fa fa-heart" aria-hidden="true"></i></span>
                     <div>
@@ -101,23 +103,23 @@
                 </div>
                 <h3 class="checkin-question">How is everything going so far?</h3>
                 <div class="feedback-options" role="group" aria-label="Project feedback">
-                    <button class="feedback-option" type="button" data-feedback="going-well" aria-pressed="false">
+                    <button class="feedback-option" type="button" data-feedback="going-well" aria-haspopup="dialog">
                         <span class="feedback-emoji" aria-hidden="true">😊</span>
                         <strong>Everything is going well</strong>
                         <span class="feedback-option-description">My project is progressing smoothly.</span>
                     </button>
-                    <button class="feedback-option" type="button" data-feedback="concern" aria-pressed="false">
+                    <button class="feedback-option" type="button" data-feedback="concern" aria-haspopup="dialog">
                         <span class="feedback-emoji" aria-hidden="true">🤔</span>
                         <strong>I have a concern</strong>
                         <span class="feedback-option-description">Something needs my attention.</span>
                     </button>
-                    <button class="feedback-option" type="button" data-feedback="help" aria-pressed="false">
+                    <button class="feedback-option" type="button" data-feedback="help" aria-haspopup="dialog">
                         <span class="feedback-emoji" aria-hidden="true">🆘</span>
                         <strong>I need help</strong>
                         <span class="feedback-option-description">I'd like assistance with my project.</span>
                     </button>
                 </div>
-                <p class="feedback-message" id="feedback-message" role="status" aria-live="polite">Select one option.</p>
+                <p class="feedback-message @(checkedIn is null ? "" : "is-sent")" id="feedback-message" role="status">@(checkedIn ?? "Choose one and tell us more.")</p>
             </section>
         </main>
 
@@ -125,6 +127,31 @@
         {
             <partial name="_Request" model="new RequestDialog(row, Model)" />
         }
+        <dialog class="request-detail checkin-dialog" id="checkin-dialog" aria-labelledby="checkin-mood-title" data-open="@(draft is null ? "false" : "true")">
+            <header><strong id="checkin-mood-title">@(draft is null ? "Project Check-In" : CheckInForm.Moods[draft.Mood])</strong>
+                <button type="button" data-close data-close-dialog aria-label="Close">×</button></header>
+            <form class="reject-form checkin-form" asp-action="CheckIn" method="post">
+                <input type="hidden" name="Mood" value="@draft?.Mood">
+                @if (Model.Projects.Count > 0)
+                {
+                    <label for="checkin-project">Project</label>
+                    <select id="checkin-project" name="ProjectId">
+                        <option value="">Not about one project</option>
+                        @foreach (var x in Model.Projects)
+                        {
+                            <option value="@x.ProjectId" selected="@(draft is null ? x == Model.Projects[0] : x.ProjectId == draft.ProjectId)">@x.Project · #@x.ProjectId</option>
+                        }
+                    </select>
+                }
+                <label for="checkin-message">Your message</label>
+                <textarea id="checkin-message" name="Message" rows="4" maxlength="1000" dir="auto" placeholder="What happened, and what do you need?">@draft?.Message</textarea>
+                <p class="reject-error" role="alert">@Model.CheckInError</p>
+                <div>
+                    <a href="/Client/Help/Index">Help Center</a>
+                    <button type="submit" class="accept-button">Send</button>
+                </div>
+            </form>
+        </dialog>
         <footer class="page-footer">© TEAMLY · Provider workspace preview</footer>
     </div>
         </div>

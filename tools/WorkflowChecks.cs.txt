@@ -341,7 +341,7 @@ if(mode==FulfillmentType.ServiceOnly) {
     await Act("Client","Countersign");
 }
 Check(b.Stage=="Confirmed" && b.Due()==0 && b.Received==20 && b.Payments.Sum(p=>p.Amount)==35,"deposit, then signatures");
-if(mode==FulfillmentType.ServiceOnly){await Act("Provider","Start service");await Act("Provider","Finish service");}
+if(mode==FulfillmentType.ServiceOnly){await Act("Client","Service finished");}
 else{await Act("Provider","Start delivery");await Act("Provider","Arrived");Check(b.Outbound()=="Arrived","arrival");
 await Act("Provider","Delivered / installed",80);await Act("Client","Countersign");}
 if(mode==FulfillmentType.ServiceOnly) await Sign(80);Check(b.Stage=="Completed","mode");Console.WriteLine(mode+" passed");

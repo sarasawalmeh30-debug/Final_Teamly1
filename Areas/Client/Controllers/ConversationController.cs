@@ -21,7 +21,8 @@ public sealed class ConversationController(TeamlyDbContext db, IWebHostEnvironme
 
     /// <summary>The page also reloads itself in the background to show new messages.</summary>
     [HttpGet, Authorize(Roles = Members)]
-    public Task<IActionResult> Index(string? conversation, int? projectId, string? payment) => Page(conversation, projectId, payment == "success");
+    public Task<IActionResult> Index(string? conversation, int? projectId, string? payment) =>
+        Page(conversation, projectId, payment == "success", null, TempData["MeetingError"] as string);
 
     private async Task<IActionResult> Page(string? conversation, int? projectId, bool justPaid = false, string? draft = null, string? error = null)
     {
@@ -104,12 +105,13 @@ public sealed class ConversationController(TeamlyDbContext db, IWebHostEnvironme
         : !ImageTypes.TryGetValue(Path.GetExtension(image.FileName), out var type) || !type.Equals(image.ContentType, StringComparison.OrdinalIgnoreCase)
             ? "Choose a JPG, PNG, WebP, or GIF image." : null;
 
-    /// <summary>Opens the project's meeting room. Everyone in the chat gets the same room.</summary>
+    /// <summary>Opens the project's meeting room after the deposits are paid. Everyone in the chat gets the same room.</summary>
     [HttpPost, Authorize(Roles = Members), ValidateAntiForgeryToken]
     public async Task<IActionResult> Meeting(int id)
     {
         var chat = await db.Conversations.SingleOrDefaultAsync(x => x.Id == id && x.Participants.Any(p => p.UserId == UserId));
         if (chat is null) return NotFound();
+        if (!await db.UnlockedProjects.AnyAsync(x => x.Id == chat.ProjectId)) return await Page(id.ToString(), null, false, null, MeetingController.Locked);
         if (string.IsNullOrWhiteSpace(chat.RoomName))
         {
             chat.RoomName = $"teamly-{Guid.NewGuid():N}";

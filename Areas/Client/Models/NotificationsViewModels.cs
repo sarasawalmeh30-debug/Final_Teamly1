@@ -5,9 +5,12 @@ namespace TEAMLY.Web.Areas.Client.Models;
 
 public sealed partial record NotificationItem(int Id, string Kind, string Title, string Body, string? Link, DateTime CreatedAt, bool Read)
 {
+    /// <summary>Older payment notices are shown with the same wording as new ones.</summary>
+    public string Title { get; init; } = Title.Replace("· sandbox", "· paid");
+
     public string Icon => Kind switch
     {
-        "request-response" => "fa-check-circle", "request-expired" => "fa-clock-o", "message" => "fa-comment-o", "demo-payment" => "fa-credit-card", _ => "fa-bell-o"
+        "request-response" => "fa-check-circle", "request-expired" => "fa-clock-o", "message" => "fa-comment-o", "demo-payment" => "fa-credit-card", "support-reply" => "fa-envelope-o", _ => "fa-bell-o"
     };
 
     /// <summary>Where the notification leads, and the words on its button.</summary>
@@ -23,6 +26,7 @@ public sealed partial record NotificationItem(int Id, string Kind, string Title,
                 "request-expired" => ("Choose another provider", market),
                 "request-response" when Title.Contains("accepted", StringComparison.OrdinalIgnoreCase) => ("Open project chat", Chat(ProjectNumber().Match(Body))),
                 "message" => ("Open messages", Chat(AboutNumber().Match(Body))),
+                "support-reply" => ("Write to us again", "/Client/Help/Index"),
                 "demo-payment" => ("View payment", "/Client/Payment/Index"),
                 _ => ("View project tracking", tracking)
             };

@@ -1,0 +1,56 @@
+@using TEAMLY.Web.Services
+@model AgreementText
+<link rel="stylesheet" href="/js/signed-text.css" asp-append-version="true">
+<div class="signed-text">
+    <div class="signed-head">
+        <strong><bdi>@Model.Project</bdi></strong>
+        <p><bdi>@Model.Service</bdi> · <span>@Model.Mode</span></p>
+        <ul>
+            <li><i class="fa fa-user-o" aria-hidden="true"></i><span><bdi>@Model.Provider</bdi> / <bdi>@Model.Client</bdi></span></li>
+            <li><i class="fa fa-clock-o" aria-hidden="true"></i><span>@Model.When</span></li>
+            <li><i class="fa fa-map-marker" aria-hidden="true"></i><bdi>@Model.Location</bdi></li>
+            @if(Model.Notes!=""){<li><i class="fa fa-sticky-note-o" aria-hidden="true"></i><bdi class="signed-lines">@Model.Notes</bdi></li>}
+        </ul>
+    </div>
+    @if(Model.Choices.Count>0){
+        <div class="signed-part"><h3>Client choices</h3>
+            <ul class="signed-choices">
+                @foreach(var c in Model.Choices){
+                    <li><span><bdi>@c.Label</bdi></span>@if(c.Value!=null){<strong><bdi class="signed-lines">@c.Value</bdi></strong>}@if(c.Price!=null){<small><bdi>@c.Price</bdi></small>}</li>
+                }
+            </ul>
+        </div>
+    }
+    @if(Model.Pieces.Count>0){
+        <div class="signed-part"><h3>Items &amp; quantities</h3>
+            <ul class="signed-pieces">
+                @foreach(var p in Model.Pieces){<li><bdi>@p.Name</bdi>@if(p.Quantity!=""){<strong dir="ltr">× @p.Quantity</strong>}</li>}
+            </ul>
+        </div>
+    }
+    @if(Model.Inspection.Count>0){
+        <div class="signed-part"><h3>Return inspection</h3>
+            @foreach(var line in Model.Inspection){
+                if(AgreementText.ReadCheck(line) is {} check){
+                    <div class="signed-check"><strong><bdi>@check.Item</bdi></strong>
+                        <ul><li><span>Delivered</span> <b>@check.Delivered</b></li><li><span>Returned</span> <b>@check.Returned</b></li><li><span>Damaged</span> <b>@check.Damaged</b></li><li><span>Missing</span> <b>@check.Missing</b></li></ul>
+                        @if(check.Note!=""){<p><bdi>@check.Note</bdi></p>}
+                    </div>
+                }
+                else {<p class="signed-fee">@line</p>}
+            }
+        </div>
+    }
+    <div class="signed-part"><h3>Payment</h3>
+        <dl class="signed-money">
+            <div><dt>Price</dt><dd>@Model.Price</dd>@foreach(var part in Model.PriceNote.Split(" + ")){
+                <dd class="signed-how">@if(part.StartsWith("base price ")){<span>Base price</span> <bdi>@part[11..]</bdi>}else if(part.StartsWith("options ")){<span>Chosen options</span> <bdi>@part[8..]</bdi>}else{@part}</dd>
+            }</div>
+            <div><dt>Recorded</dt><dd>@Model.Recorded</dd></div>
+            <div><dt>Cash on signature</dt><dd>@Model.Cash</dd></div>
+            <div class="signed-left"><dt>Remaining</dt><dd>@Model.Remaining</dd></div>
+            <div class="@(Model.Claimed?"signed-claim":null)"><dt>Compensation</dt><dd>@Model.Compensation</dd>@if(Model.Claimed){<dd class="signed-how">@(Model.ClaimPaid?"Paid":"Not paid")</dd>}</div>
+        </dl>
+    </div>
+    @if(Model.Note!="" && ViewData["NoteShown"] is not true){<div class="signed-part"><h3>Message from the provider</h3><p class="signed-note"><bdi class="signed-lines">@Model.Note</bdi></p></div>}
+</div>

@@ -42,7 +42,7 @@
         });
     });
 
-    for (const dialog of document.querySelectorAll(".request-detail")) {
+    for (const dialog of document.querySelectorAll(".request-detail:not(.checkin-dialog)")) {
         const form = dialog.querySelector(".reject-form");
         // The address can point at one request. Closing it shows the plain list again on refresh.
         dialog.addEventListener("close", () => {
@@ -75,12 +75,26 @@
         });
     }
 
+    // Each choice opens the same popup, and the server sends it to the TEAMLY team.
+    const checkin = document.getElementById("checkin-dialog");
+    const form = checkin.querySelector("form");
+    const note = form.elements.Message;
+    const problem = form.querySelector(".reject-error");
     document.querySelectorAll(".feedback-option").forEach(button => button.addEventListener("click", () => {
-        if (button.dataset.feedback === "help") { window.location.href = "/Client/Help/Index"; return; }
-        document.querySelectorAll(".feedback-option").forEach(option => {
-            option.classList.toggle("is-selected", option === button);
-            option.setAttribute("aria-pressed", String(option === button));
-        });
-        document.getElementById("feedback-message").textContent = "Feedback is not connected to a project yet.";
+        form.elements.Mood.value = button.dataset.feedback;
+        checkin.querySelector("header strong").textContent = button.querySelector("strong").textContent;
+        note.placeholder = button.dataset.feedback === "going-well" ? "Anything you'd like to add? (optional)" : "What happened, and what do you need?";
+        problem.textContent = "";
+        note.removeAttribute("aria-invalid");
+        checkin.showModal();
+        note.focus();
     }));
+    note.addEventListener("input", () => { problem.textContent = ""; note.removeAttribute("aria-invalid"); });
+    form.addEventListener("submit", event => {
+        if (form.elements.Mood.value === "going-well" || note.value.trim()) return;
+        event.preventDefault();
+        problem.textContent = "Write what happened so we can help.";
+        note.setAttribute("aria-invalid", "true");
+        note.focus();
+    });
 })();

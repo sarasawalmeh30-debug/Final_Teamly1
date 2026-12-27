@@ -553,7 +553,8 @@ function selectCalendarDate(day) {
 
 function getBookedTimes(date) {
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-    return provider.bookedTimesByDay[key] || [];
+    // Only the hours offered below. A booking that runs overnight also covers hours nobody can pick.
+    return (provider.bookedTimesByDay[key] || []).filter(time => availabilityTimeSlots.includes(time));
 }
 
 function isFullyBooked(date, bookedTimes = getBookedTimes(date)) {
@@ -573,7 +574,7 @@ function renderTimeAvailability(date) {
     availabilityNote.textContent = fullDay
         ? "This day is fully booked. Please choose another date."
         : bookedTimes.length
-            ? `Booked hours for this day: ${bookedTimes.join(", ")}.`
+            ? "The crossed-out times are already booked."
             : "";
 
     if (fullDay) detailAvailability.textContent = "Fully booked";
@@ -749,7 +750,7 @@ function renderCalendar() {
             button.classList.add("available");
             if (hasBookedTimes) button.classList.add("partially-booked");
             button.title = hasBookedTimes
-                ? `Partially booked: ${bookedTimes.join(", ")}. Select to see times.`
+                ? "Some times are booked. Select to see the rest."
                 : "Select this available date.";
             button.addEventListener("click", () => selectCalendarDate(day));
         }

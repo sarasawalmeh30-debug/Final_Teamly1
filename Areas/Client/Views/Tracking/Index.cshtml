@@ -27,7 +27,6 @@
 
     <!-- Tracking CSS -->
     <link rel="stylesheet" href="/Tracking/tracking.css" asp-append-version="true">
-    <link rel="stylesheet" href="/Tracking/steps.css" asp-append-version="true">
     <link rel="stylesheet" href="../sidebar_client/sidbar.css">
 <script src="/js/teamly-client.js" asp-append-version="true"></script></head>
 
@@ -51,7 +50,29 @@
 
         </header>
 
-        @await Component.InvokeAsync("ClientSteps", new { current = "requests" })
+        <div class="tracking-provider-picker">
+            <details id="requestPicker">
+                <summary aria-label="Choose a provider to track">
+                    <span class="picker-copy">
+                        <small>Tracking provider</small>
+                        <strong id="pickerName">@(provider is null ? "Choose a provider" : $"{provider.Name} · #{Model.ProjectId}")</strong>
+                    </span>
+                    <span id="pickerStatus" data-state="@provider?.Status" hidden="@(provider is null)">@provider?.Status</span>
+                </summary>
+                <nav id="requestOptions" aria-label="Requests by project">
+                    @foreach (var group in Model.Projects)
+                    {
+                        <h4>#@group.Id · @group.Name</h4>
+                        @foreach (var request in group.Requests)
+                        {
+                            <a asp-action="Index" asp-route-projectId="@group.Id" asp-route-requestId="@request.Id" aria-current="@(request.Id == provider?.Id ? "page" : null)"><span class="picker-copy"><strong>@request.Provider</strong><small>@request.Service</small></span><span class="picker-pill" data-state="@request.Status">@request.Status</span></a>
+                        }
+                    }
+                    @if (Model.Projects.Count == 0) { <text>No requests yet.</text> }
+                </nav>
+            </details>
+        </div>
+
 
         <div class="tracking-grid">
 
@@ -79,7 +100,7 @@
                     </div>
 
 
-                    <!-- Location, Budget, Date -->
+                    <!-- Location, Budget, Team -->
                     <div class="project-info-grid">
 
                         <div class="info-box">
@@ -101,21 +122,21 @@
                         </div>
 
                         <div class="info-box">
-                            <i class="fa fa-clock-o"></i>
+                            <i class="fa fa-users"></i>
 
                             <div>
-                                <span>Date</span>
-                                <strong id="detailDate">@when</strong>
+                                <span>Selected Team</span>
+                                <strong id="projectTeamCount">@Model.Team @(Model.Team == 1 ? "Provider" : "Providers")</strong>
                             </div>
                         </div>
 
                     </div>
 
 
-                    <!-- Request progress -->
+                    <!-- Team Process -->
                     <div class="team-process">
 
-                        <h3>Request progress</h3>
+                        <h3>Team Process</h3>
 
                         <div class="process-line @(provider?.Status == RequestStatus.Accepted ? "is-confirmed" : "")" id="processLine">
 
@@ -165,7 +186,17 @@
                 <!-- Selected Provider -->
                 <div class="tracking-card">
 
-                    <h2 class="provider-title">Provider</h2>
+                    <div class="card-heading">
+
+                        <div>
+                            <h3>Selected Provider</h3>
+                            <p>Provider request information</p>
+                        </div>
+
+                        <span class="status-badge @TrackingViewModel.Badge(provider?.Status)" id="providerStatus">@(provider is null ? "No Request" : provider.Status == RequestStatus.Pending ? "Pending Request" : provider.Status.ToString())</span>
+
+                    </div>
+
 
                     <div class="provider-information">
 
@@ -311,8 +342,6 @@
 
                         </div>
 
-                        <div class="connect-actions">
-                        <a asp-controller="ContractTracking" asp-action="Index" asp-route-projectId="@Model.ProjectId" class="open-contract-btn">View contract</a>
                         <a asp-controller="Conversation" asp-action="Index" asp-route-conversation="@Model.ConversationId" asp-route-projectId="@Model.ProjectId"
                            class="open-chat-btn"
                            id="openChatBtn">
@@ -321,7 +350,6 @@
                             <i class="fa fa-arrow-right"></i>
 
                         </a>
-                        </div>
 
                     </div>
 
@@ -333,26 +361,101 @@
 
             <!-- RIGHT SIDE -->
             <aside class="tracking-right">
-                <div class="tracking-card request-list">
-                    <h2>Your requests</h2>
-                    <p>Choose a request to see its details.</p>
-                    <nav id="requestOptions" aria-label="Requests by project">
-                        @* Projects with a request that is still going on come first. *@
-                        @foreach (var group in Model.Projects.OrderBy(p => p.Requests.Any(r => r.Status is RequestStatus.Pending or RequestStatus.Accepted) ? 0 : 1))
-                        {
-                            <p class="request-project"><bdi>@group.Name</bdi> <small>#@group.Id</small></p>
-                            @foreach (var request in group.Requests)
-                            {
-                                <a asp-action="Index" asp-route-projectId="@group.Id" asp-route-requestId="@request.Id" aria-current="@(request.Id == provider?.Id ? "page" : null)">
-                                    <span class="provider-avatar" aria-hidden="true">@Show.Initials(request.Provider)</span>
-                                    <span class="request-copy"><strong><bdi>@request.Provider</bdi></strong><small>@request.Service</small></span>
-                                    <span class="request-state" data-state="@request.Status">@request.Status</span>
-                                </a>
-                            }
-                        }
-                        @if (Model.Projects.Count == 0) { <p>No requests yet.</p> }
-                    </nav>
+
+                <!-- Selected Team -->
+                <div class="tracking-card">
+
+                    <div class="right-card-heading">
+
+                        <div>
+                            <h3>Selected Team</h3>
+                            <p>Your requested providers</p>
+                        </div>
+
+                        <i class="fa fa-users heading-icon"></i>
+
+                    </div>
+
+
+                    <div class="team-statistics">
+
+                        <div>
+                            <span>Providers Selected</span>
+                            <strong id="selectedCount">@Model.Team of @Model.Team</strong>
+                        </div>
+
+                        <div class="progress-bar">
+                            <div id="teamProgress" style="width:@(Model.Team > 0 ? "100%" : "0%")"></div>
+                        </div>
+
+                    </div>
+
+
+                    <div class="team-provider">
+
+                        <div class="provider-avatar small-avatar"
+                             id="sideProviderAvatar">@initials</div>
+
+                        <div class="side-provider-details">
+
+                            <h4 id="sideProviderName">@name</h4>
+
+                            <p id="sideProviderService">@service</p>
+
+                            <div class="side-rating">
+                                <i class="fa fa-star"></i>
+                                <span id="sideProviderRating">@rating</span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="side-status-row">
+
+                        <span>Request Status</span>
+
+                        <span class="status-badge @TrackingViewModel.Badge(provider?.Status)" id="sideProviderStatus">@(provider?.Status.ToString() ?? "No Request")</span>
+
+                    </div>
+
                 </div>
+
+
+
+                <!-- Project Details -->
+                <div class="tracking-card project-details-card">
+
+                    <div class="right-card-heading">
+
+                        <div>
+                            <h3>Project Details</h3>
+                            <p>Your project information</p>
+                        </div>
+
+                        <i class="fa fa-file-text-o heading-icon"></i>
+
+                    </div>
+
+
+                    <div class="detail-item">
+                        <span>Services Needed</span>
+                        <strong id="detailServices">@(provider?.Service ?? (Model.Service.Length > 0 ? Model.Service : "Not selected"))</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Project Date</span>
+                        <strong id="detailDate">@when</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Location</span>
+                        <strong id="detailLocation">@Model.Location</strong>
+                    </div>
+
+                </div>
+
             </aside>
 
         </div>

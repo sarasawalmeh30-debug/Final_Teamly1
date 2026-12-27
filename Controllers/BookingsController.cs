@@ -171,7 +171,10 @@ public class BookingsController(TeamlyDbContext db) : Controller
             var b=await Visible.Include(b=>b.Request.Project.Client).Include(b=>b.Request.Provider).Include(b=>b.Agreements).SingleAsync(b=>b.Id==id);
             var testPickup = Actor == "Client" && s.ActionName == "Request pickup"
                 && Request.Form["SimulateEnd"] == "true" && await db.TestPickupIds(HttpContext,Uid).ContainsAsync(id);
-            await Fulfillment.Advance(db,b,s,Uid,Actor,photos,signature,testPickup);
+            if(s.ActionName=="Sign agreement" && b.Stage=="Completion agreement")
+                Check(!string.IsNullOrWhiteSpace(Request.Form["Amount"]), "Enter the amount received, or 0 if none.");
+            var testFinish = Actor == "Client" && s.ActionName == "Service finished" && Request.Form["SimulateEnd"] == "true" && b.CanSimulateFinish(HttpContext);
+            await Fulfillment.Advance(db,b,s,Uid,Actor,photos,signature,testPickup,testFinish);
             await db.SaveChangesAsync();
             await tx.CommitAsync();
         }

@@ -21,10 +21,16 @@ public class Step
 
 public static class Fulfillment
 {
+    private static bool Local(HttpContext context) => context.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment()
+        && context.Connection.RemoteIpAddress is { } ip && System.Net.IPAddress.IsLoopback(ip);
+
+    /// <summary>On the developer's own computer, a service can be finished before its date to try the last steps.</summary>
+    public static bool CanSimulateFinish(this Booking b, HttpContext context) => b.Stage == "Confirmed" && b.Mode == FulfillmentType.ServiceOnly
+        && b.DepositPaid && DateTime.UtcNow < b.Starts && Local(context);
+
     public static IQueryable<int> TestPickupIds(this TeamlyDbContext db, HttpContext context, string clientId)
     {
-        var local = context.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment()
-            && context.Connection.RemoteIpAddress is { } ip && System.Net.IPAddress.IsLoopback(ip);
+        var local = Local(context);
         return db.Bookings.Where(b => local && b.Request.Project.ClientUserId == clientId
             && b.Request.Status == RequestStatus.Accepted && b.Mode == FulfillmentType.DeliveryAndReturn
             && b.Stage == "In use" && b.Ends > DateTime.UtcNow && b.DepositPaid
@@ -43,6 +49,10 @@ public static class Fulfillment
         ? b.Agreements.Where(a=>a.ClientId==null && a.Objection==null).MaxBy(a=>a.Version) : null;
 
     // Track the outbound trip independently of later payment and return stages.
+    /// <summary>The payment method as pages show it. The stored value keeps the name of the JoPACC environment.</summary>
+    public static string ShownMethod(this string method) =>
+        method.Replace("sandbox", "", StringComparison.OrdinalIgnoreCase).Trim(' ', '·');
+
     public static string Outbound(this Booking b)
     {
         if(b.Agreements.Any(a=>a.Kind=="Delivery agreement" && a.ConfirmedAt!=null)) return "Completed";
@@ -60,12 +70,13 @@ public static class Fulfillment
         ("Provider","Booking agreement") when !b.DepositPaid && b.Due()>0 => [],
         ("Provider","Booking agreement" or "Delivery agreement" or "Completion agreement" or "Return agreement" or "Compensation agreement") => ["Sign agreement"],
         ("Client","Awaiting client signature") => ["Countersign","Object"],
-        ("Provider","Confirmed") when b.Mode==FulfillmentType.ServiceOnly => ["Start service"],
+        // A service without delivery has three last steps: the client says it is finished, the provider writes the amount and signs, the client signs.
+        ("Client","Confirmed") when b.Mode==FulfillmentType.ServiceOnly && DateTime.UtcNow >= b.Starts => ["Service finished"],
+        ("Client","In progress") => ["Service finished"],
         // A booking is confirmed only after both signatures, so the trip cannot start before them.
         ("Provider","Confirmed" or "Preparing") when b.DepositPaid && b.Mode!=FulfillmentType.ServiceOnly => ["Start delivery"],
         ("Provider","On the way" or "Collecting") => ["Arrived"],
         ("Provider","On site") => ["Delivered / installed"],
-        ("Provider","In progress") => ["Finish service"],
         ("Client","In use") when DateTime.UtcNow >= b.Ends => ["Request pickup"],
         ("Provider","Pickup requested") => ["Schedule pickup"],
         ("Provider","Pickup scheduled") => ["Start pickup"],
@@ -154,14 +165,14 @@ public static class Fulfillment
             if(kind=="Balance") AfterBalance(b);
             else b.Stage=closed ? "Completed" : "Compensation agreement";
         }
-        await Log(db,b,b.Request.Project.ClientUserId,"Client",kind+" · sandbox",$"{amount} JOD",[]);
+        await Log(db,b,b.Request.Project.ClientUserId,"Client",kind+" · paid",$"{amount} JOD",[]);
     }
 
-    public static async Task Advance(TeamlyDbContext db, Booking b, Step s, string user, string actor, List<BookingProof> photos, byte[]? signature, bool testPickup = false)
+    public static async Task Advance(TeamlyDbContext db, Booking b, Step s, string user, string actor, List<BookingProof> photos, byte[]? signature, bool testPickup = false, bool testFinish = false)
     {
         var earlyPickup = testPickup && actor == "Client" && b.Stage == "In use" && b.Rental()
             && s.ActionName == "Request pickup" && DateTime.UtcNow < b.Ends;
-        Check(b.Version==s.Version && (earlyPickup || b.Actions(actor).Contains(s.ActionName)),"This action is no longer available.");
+        Check(b.Version==s.Version && (earlyPickup || testFinish || b.Actions(actor).Contains(s.ActionName)),"This action is no longer available.");
         var note = s.Note?.Trim() ?? "";
         Check(note.Length<=2000 && s.Amount>=0 && decimal.Round(s.Amount,2)==s.Amount,"Check the amount and note.");
         if(s.ActionName is "Object" or "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence" or "Close as unpaid")
@@ -204,8 +215,9 @@ public static class Fulfillment
                 // Signing a return that lists damage accepts its compensation.
                 else b.Stage=a.Kind=="Return agreement" && b.Claim>0 && !b.ClaimPaid ? "Compensation due" : "Completed";
                 break;
-            case "Start service": Check(DateTime.UtcNow>=b.Starts,"Wait until the service starts."); b.Stage="In progress"; break;
-            case "Finish service": Check(photos.Count>0 || note.Length>0,"Attach proof or describe the work."); b.Stage="Completion agreement"; break;
+            case "Service finished":
+                if (testFinish) note = ("Service end simulated. " + note).TrimEnd();
+                b.Stage="Completion agreement"; break;
             case "Start delivery": b.Stage="On the way"; break;
             case "Arrived": b.Stage=b.Stage=="Collecting"?"Inspecting":"On site"; break;
             case "Delivered / installed":
@@ -219,7 +231,7 @@ public static class Fulfillment
                 b.Stage="Delivery agreement";
                 Sign(); break;
             case "Request pickup":
-                if (earlyPickup) note = ("Sandbox · Rental end simulated. " + note).TrimEnd();
+                if (earlyPickup) note = ("Rental end simulated. " + note).TrimEnd();
                 b.Stage="Pickup requested"; break;
             case "Schedule pickup":
                 b.PickupAt=s.Pickup?.AddHours(-3);

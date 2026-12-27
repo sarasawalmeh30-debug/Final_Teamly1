@@ -24,7 +24,7 @@ public sealed class NotificationsController(TeamlyDbContext db, UserManager<AppU
         var unread = (await Unread.Select(x => x.Id).ToListAsync()).ToHashSet();
         var rows = await db.Notifications.AsNoTracking().OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
             .Select(x => new { x.Id, x.Kind, x.Title, Actor = x.User.DisplayName, x.Body, x.CreatedAt, x.Link }).ToListAsync();
-        return View(rows.Select(x => new NotificationRow(x.Id, Kinds.Contains(x.Kind) ? x.Kind : "activity", Show.Or(x.Title, "TEAMLY activity"),
+        return View(rows.Select(x => new NotificationRow(x.Id, Kinds.Contains(x.Kind) ? x.Kind : "activity", Show.Or(x.Title.Replace("· sandbox", "· paid"), "TEAMLY activity"),
             Show.Or(x.Actor, "TEAMLY user"), Show.Or(x.Body, "Activity recorded."), x.CreatedAt,
             x.Link ?? (x.Kind == "registration" ? "/Admin/Approvals/Index" : null), !unread.Contains(x.Id))).ToList());
     }

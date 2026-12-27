@@ -65,7 +65,7 @@
                 @if(b.ClaimDue!=null){<div><dt>@(b.Stage=="Compensation due"?"Pay by":b.AwaitingAnswer()?"Reply by":"Send evidence by")</dt><dd>@Stamp(b.ClaimDue.Value)</dd></div>}
             </dl>
             @foreach(var p in b.Payments.Where(p=>p.PaymentType=="Compensation")){
-                <p><span>@p.Method · @(p.Status=="SimulatedCompleted"?"Test payment completed":p.Status)</span> <strong>@Money(p.Amount)</strong></p>
+                <p><span>@p.Method.ShownMethod() · @(p.Status=="SimulatedCompleted"?"Paid":p.Status)</span> <strong>@Money(p.Amount)</strong></p>
             }
             @if(decision!=null){
                 <h3>TEAMLY decision</h3>

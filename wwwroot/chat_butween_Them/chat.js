@@ -30,7 +30,7 @@
             if (!fresh || fresh.dataset.version === current.dataset.version) return;
             const top = current.scrollTop;
             const atEnd = current.scrollHeight - current.clientHeight - top < 32;
-            for (const id of ["messages-area", "chat-usage", "payment-prompt", "chat-list"])
+            for (const id of ["messages-area", "chat-usage", "payment-prompt", "chat-list", "meeting-form"])
                 document.getElementById(id).replaceWith(document.adoptNode(page.getElementById(id)));
             const blocked = area().dataset.canSend !== "true";
             [input, attach, send].forEach(control => { control.disabled = blocked; });
@@ -78,6 +78,14 @@
             await refresh(true).catch(() => {});
             window.TEAMLY.showNotice(error.message);
         }
+    });
+
+    // The meeting stays closed until the deposits are paid. The server checks it too.
+    document.addEventListener("submit", event => {
+        const reason = event.target.id === "meeting-form" && event.target.dataset.locked;
+        if (!reason) return;
+        event.preventDefault();
+        window.TEAMLY.showNotice(reason);
     });
 
     const refused = document.getElementById("send-error");

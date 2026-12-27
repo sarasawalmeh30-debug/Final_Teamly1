@@ -13,7 +13,8 @@
 <script src="/js/teamly-client.js"></script></head>
 <body>
     <div class="zoom-icon-rain" id="zoom-icon-rain" aria-hidden="true"></div>
-    <main class="meeting-page">
+    <form id="leave-form" asp-action="Leave" method="post" hidden><input type="hidden" name="id" value="@ViewData["Meeting"]"></form>
+    <main class="meeting-page" data-room="@ViewData["Room"]">
         <header class="meeting-header">
             <a class="brand" href="/" aria-label="TEAMLY home">
                 <img src="../img/logo3.png" alt="TEAMLY">
@@ -54,6 +55,6 @@
     </main>
 
     <script src="https://meet.jit.si/external_api.js"></script>
-    <script src="zoom.js?v=mvc-meeting-back-20261203"></script>
+    <script src="zoom.js?v=saved-meetings-20261227"></script>
 </body>
 </html>

@@ -38,6 +38,7 @@ public class TeamlyDbContext(DbContextOptions<TeamlyDbContext> options)
     public DbSet<RequestStatusHistory> RequestStatusHistory => Set<RequestStatusHistory>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ConversationParticipant> ConversationParticipants => Set<ConversationParticipant>();
+    public DbSet<Meeting> Meetings => Set<Meeting>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
     public DbSet<ContactReply> ContactReplies => Set<ContactReply>();
@@ -126,6 +127,8 @@ public class TeamlyDbContext(DbContextOptions<TeamlyDbContext> options)
         b.Entity<ConversationParticipant>().HasKey(x => new { x.ConversationId, x.UserId });
         b.Entity<ConversationParticipant>().HasOne(x => x.User).WithMany()
             .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Meeting>().HasOne(x => x.Conversation).WithMany().HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Meeting>().HasOne(x => x.StartedBy).WithMany().HasForeignKey(x => x.StartedByUserId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Message>().HasOne(x => x.Sender).WithMany().HasForeignKey(x => x.SenderUserId)
             .OnDelete(DeleteBehavior.Restrict);
         b.Entity<RequestStatusHistory>().HasOne(x => x.ChangedBy).WithMany()

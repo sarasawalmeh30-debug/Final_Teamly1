@@ -17,7 +17,6 @@
     <link rel="stylesheet" href="/payment_client/payment.css" asp-append-version="true">
     <link rel="stylesheet" href="/sidebar_client/sidbar.css">
     <link rel="stylesheet" href="/js/jopacc.css">
-    <link rel="stylesheet" href="/Tracking/steps.css" asp-append-version="true">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <script src="/js/teamly-client.js"></script>
     <script src="/js/jopacc.js"></script>
@@ -34,7 +33,6 @@
             <h1>Payment</h1>
             <p>Your first payment covers the provider deposit and TEAMLY’s 15% fee. Pay the remaining balance at delivery or completion.</p>
         </header>
-        @await Component.InvokeAsync("ClientSteps", new { current = "payment" })
         <section class="group-selector">
             <div class="section-title"><div class="section-number"><i class="fa fa-folder-open-o"></i></div><h2>Project</h2></div>
             @if(project == null){
@@ -58,7 +56,7 @@
         @if(project!=null){
             <section class="payment-section">
                 <div class="section-title"><div class="section-number"><i class="fa fa-credit-card"></i></div><div><h2>Payment details</h2>
-                    <p>JoPACC · CliQ sandbox. Test payments do not transfer money.</p></div></div>
+                    <p>JoPACC · CliQ</p></div></div>
                 @foreach(var r in team){
                     var b = r.Booking;
                     <section class="payment-summary checkout-provider" id="payment-@b?.Id">
@@ -134,7 +132,6 @@
                 <div class="summary-row"><span>TEAMLY fee due</span><strong>@team.Sum(r=>r.Booking is {DepositPaid:false} b ? b.Terms.Commission(r.PackageCount) : 0m).ToString("0.00") JOD</strong></div>
             }
             <div class="selected-item-total"><span>Total due now</span><strong>@due.ToString("0.00") JOD</strong></div>
-            <p class="sandbox-info"><i class="fa fa-info-circle"></i> Test mode · No money is transferred.</p>
             <a href="/Client/PaymentHistory/Index" class="return-chat-link"><i class="fa fa-history"></i> Payment history</a>
             @if(project!=null){<a href="/Client/Conversation/Index?projectId=@project.Id" class="return-chat-link">Return to chat →</a>}
         </div>

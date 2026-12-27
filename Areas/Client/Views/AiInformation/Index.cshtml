@@ -26,115 +26,86 @@
         Back<i class="fa fa-arrow-right" aria-hidden="true"></i>
     </a>
     <!-- Introduction -->
-    <section class="ai-intro">
-
-        <a href="/" class="ai-main-logo" aria-label="Go to TEAMLY home">
-            <img src="../img/logo3.png" alt="TEAMLY" width="1400" height="950">
-        </a>
-
-        <h1>Meet Your TEAMLY AI</h1>
-
-        <p class="ai-subtitle">
-            Your AI assistant for project planning and event services.
+    <section class="ai-section ai-hero">
+        <div class="ai-intro">
+            <h1>Meet Your TEAMLY AI</h1>
+            <p class="ai-subtitle">
+                Your AI assistant for project planning and event services.
+            </p>
+            <a href="/Client/AiChat/Index" class="start-ai-button">
+                Start Planning with AI
+                <i class="fa fa-arrow-right" aria-hidden="true"></i>
+            </a>
+            @if(User.Identity?.IsAuthenticated != true){
+        <p class="login-hint">
+            Log in or create an account to start planning your project.
         </p>
+        }
+        </div>
 
-        <p class="ai-description">
-            TEAMLY AI is your smart assistant, designed to help you
-            turn your ideas into organized projects.
-        </p>
-
+        <div class="ai-player" aria-hidden="true" translate="no">
+            <img src="/ai_information/record-player.webp" alt="" width="1400" height="1100">
+            <div class="record-tilt">
+                <div class="record-label"><i class="fa fa-magic"></i><b>TEAMLY</b><small>AI STUDIO</small></div>
+            </div>
+            <img class="record-spindle" src="/ai_information/record-spindle.webp" alt="" width="1400" height="1100">
+        </div>
     </section>
 
     <!-- Services -->
-    <section class="ai-services">
-
+    <section class="ai-section ai-services">
         <h2>What Can TEAMLY AI Help You With?</h2>
 
-        <div class="ai-orbit-experience">
-            <div class="ai-orbit-stage" aria-label="Choose a service to learn how TEAMLY AI can help">
-                <div class="ai-orbit-ring ai-orbit-ring--outer" aria-hidden="true"></div>
-                <div class="ai-orbit-ring ai-orbit-ring--inner" aria-hidden="true"></div>
-                <div class="ai-record" aria-hidden="true">
-                    <span class="record-groove record-groove--one"></span>
-                    <span class="record-groove record-groove--two"></span>
-                    <span class="record-groove record-groove--three"></span>
-                    <span class="record-label"><i class="fa fa-magic"></i><b>TEAMLY</b><small>AI STUDIO</small></span>
-                </div>
-
-                <button class="ai-orbit-icon" type="button" style="--x:50%;--y:2%" data-title="Wedding" data-icon="fa-heart" data-description="Plan your wedding and discover the services and providers that bring your celebration together." aria-label="Wedding" aria-pressed="false"><i class="fa fa-heart" aria-hidden="true"></i></button>
-                <button class="ai-orbit-icon" type="button" style="--x:83%;--y:15%" data-title="Events &amp; Celebrations" data-icon="fa-calendar" data-description="Shape a celebration with the right schedule, event services, and team for your occasion." aria-label="Events and Celebrations" aria-pressed="false"><i class="fa fa-calendar" aria-hidden="true"></i></button>
-                <button class="ai-orbit-icon" type="button" style="--x:98%;--y:50%" data-title="Photography" data-icon="fa-camera" data-description="Find photography services and compare providers who can capture the moments that matter." aria-label="Photography" aria-pressed="false"><i class="fa fa-camera" aria-hidden="true"></i></button>
-                <button class="ai-orbit-icon" type="button" style="--x:83%;--y:85%" data-title="Videography" data-icon="fa-video-camera" data-description="Explore videography options and organize the people and details needed for your video project." aria-label="Videography" aria-pressed="false"><i class="fa fa-video-camera" aria-hidden="true"></i></button>
-                <button class="ai-orbit-icon" type="button" style="--x:50%;--y:98%" data-title="Decoration" data-icon="fa-paint-brush" data-description="Turn your style and ideas into a decoration plan with suitable services and providers." aria-label="Decoration" aria-pressed="false"><i class="fa fa-paint-brush" aria-hidden="true"></i></button>
-                <button class="ai-orbit-icon" type="button" style="--x:17%;--y:85%" data-title="Halls &amp; Venues" data-icon="fa-map-marker" data-description="Plan your venue needs and explore halls and spaces that fit your event requirements." aria-label="Halls and Venues" aria-pressed="false"><i class="fa fa-map-marker" aria-hidden="true"></i></button>
-                <button class="ai-orbit-icon" type="button" style="--x:2%;--y:50%" data-title="DJ &amp; Music" data-icon="fa-music" data-description="Add the right atmosphere by planning DJ and music services for your event." aria-label="DJ and Music" aria-pressed="false"><i class="fa fa-music" aria-hidden="true"></i></button>
-                <button class="ai-orbit-icon" type="button" style="--x:17%;--y:15%" data-title="Catering" data-icon="fa-cutlery" data-description="Organize catering for your event and find providers that suit your menu and guest needs." aria-label="Catering" aria-pressed="false"><i class="fa fa-cutlery" aria-hidden="true"></i></button>
-            </div>
-
-            <div class="ai-service-detail" aria-live="polite" aria-atomic="true" hidden>
-                <div class="ai-detail-content" hidden>
-                    <span class="ai-detail-icon"><i class="fa" aria-hidden="true"></i></span>
-                    <div><h3></h3><p></p></div>
-                </div>
-                <span class="ai-detail-kicker">YOUR IDEA, ORGANIZED</span>
-            </div>
+        <div class="ai-service-list">
+            <button class="ai-service" type="button" data-title="Wedding" data-question="I'm planning a wedding. Where do I start?" data-icon="fa-heart" data-description="Plan your wedding and discover the services and providers that bring your celebration together." aria-pressed="false"><i class="fa fa-heart" aria-hidden="true"></i><span>Wedding</span></button>
+            <button class="ai-service" type="button" data-title="Events &amp; Celebrations" data-question="I want to host a celebration for my family." data-icon="fa-calendar" data-description="Shape a celebration with the right schedule, event services, and team for your occasion." aria-pressed="false"><i class="fa fa-calendar" aria-hidden="true"></i><span>Events &amp; Celebrations</span></button>
+            <button class="ai-service" type="button" data-title="Photography" data-question="I need a photographer for my event." data-icon="fa-camera" data-description="Find photography services and compare providers who can capture the moments that matter." aria-pressed="false"><i class="fa fa-camera" aria-hidden="true"></i><span>Photography</span></button>
+            <button class="ai-service" type="button" data-title="Videography" data-question="Can you help me plan my event video?" data-icon="fa-video-camera" data-description="Explore videography options and organize the people and details needed for your video project." aria-pressed="false"><i class="fa fa-video-camera" aria-hidden="true"></i><span>Videography</span></button>
+            <button class="ai-service" type="button" data-title="Decoration" data-question="I have a style in mind for the decoration." data-icon="fa-paint-brush" data-description="Turn your style and ideas into a decoration plan with suitable services and providers." aria-pressed="false"><i class="fa fa-paint-brush" aria-hidden="true"></i><span>Decoration</span></button>
+            <button class="ai-service" type="button" data-title="Halls &amp; Venues" data-question="Which hall fits my guests?" data-icon="fa-map-marker" data-description="Plan your venue needs and explore halls and spaces that fit your event requirements." aria-pressed="false"><i class="fa fa-map-marker" aria-hidden="true"></i><span>Halls &amp; Venues</span></button>
+            <button class="ai-service" type="button" data-title="DJ &amp; Music" data-question="I need music for my event." data-icon="fa-music" data-description="Add the right atmosphere by planning DJ and music services for your event." aria-pressed="false"><i class="fa fa-music" aria-hidden="true"></i><span>DJ &amp; Music</span></button>
+            <button class="ai-service" type="button" data-title="Catering" data-question="I need food for my guests." data-icon="fa-cutlery" data-description="Organize catering for your event and find providers that suit your menu and guest needs." aria-pressed="false"><i class="fa fa-cutlery" aria-hidden="true"></i><span>Catering</span></button>
         </div>
 
+        <div class="ai-talk">
+            <div class="ai-talk-head">
+                <span class="ai-talk-face"><img src="/img/logo3.png" alt=""></span>
+                <div><strong>TEAMLY AI</strong><small>Your idea, organized</small></div>
+                <span class="ai-talk-topic"><i class="fa fa-heart" aria-hidden="true"></i><h3>Wedding</h3></span>
+            </div>
+            <div class="ai-talk-body" aria-live="off">
+                <p class="ai-bubble ai-bubble--you">I'm planning a wedding. Where do I start?</p>
+                <div class="ai-bubble ai-bubble--ai">
+                    <span class="ai-typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <p>Plan your wedding and discover the services and providers that bring your celebration together.</p>
+                </div>
+            </div>
+            <a class="ai-talk-write" href="/Client/AiChat/Index">
+                <span>Tell TEAMLY AI about your project</span>
+                <i class="fa fa-paper-plane" aria-hidden="true"></i>
+            </a>
+        </div>
     </section>
 
     <!-- AI Features -->
-    <section class="ai-features">
+    <section class="ai-section ai-features">
 
-        <div class="features-heading">
-            <div class="features-icon">
-                <i class="fa fa-lightbulb-o" aria-hidden="true"></i>
-            </div>
-
-            <h2>How TEAMLY AI Helps You</h2>
-        </div>
-
-        <p class="features-description">
-            TEAMLY AI can help you:
-        </p>
+        <h2>How TEAMLY AI Helps You</h2>
 
         <ul class="features-list">
-
-            <li>
-                <i class="fa fa-check-circle" aria-hidden="true"></i>
-                Plan your project
-            </li>
-
-            <li>
-                <i class="fa fa-check-circle" aria-hidden="true"></i>
-                Find the services you need
-            </li>
-
-            <li>
-                <i class="fa fa-check-circle" aria-hidden="true"></i>
-                Match with suitable providers
-            </li>
-
-            <li>
-                <i class="fa fa-check-circle" aria-hidden="true"></i>
-                Compare available options
-            </li>
-
-            <li>
-                <i class="fa fa-check-circle" aria-hidden="true"></i>
-                Organize your team
-            </li>
-
-            <li>
-                <i class="fa fa-check-circle" aria-hidden="true"></i>
-                Plan your budget
-            </li>
-
+            <li><i class="fa fa-tasks" aria-hidden="true"></i><span>Plan your project</span></li>
+            <li><i class="fa fa-search" aria-hidden="true"></i><span>Find the services you need</span></li>
+            <li><i class="fa fa-handshake-o" aria-hidden="true"></i><span>Match with suitable providers</span></li>
+            <li><i class="fa fa-balance-scale" aria-hidden="true"></i><span>Compare available options</span></li>
+            <li><i class="fa fa-users" aria-hidden="true"></i><span>Organize your team</span></li>
+            <li><i class="fa fa-calculator" aria-hidden="true"></i><span>Plan your budget</span></li>
         </ul>
 
     </section>
 
     <!-- AI Scope Notice -->
-    <section class="ai-notice">
+    <section class="ai-section ai-scope">
+        <div class="ai-notice">
 
         <i class="fa fa-info-circle notice-icon" aria-hidden="true"></i>
 
@@ -145,29 +116,15 @@
             available through TEAMLY. Questions outside TEAMLY's
             service scope will not be answered.
         </p>
-
+        </div>
     </section>
-
-    <!-- Start Planning -->
-    <div class="ai-action">
-        <a href="/Client/AiChat/Index" class="start-ai-button">
-            Start Planning with AI
-            <i class="fa fa-arrow-right" aria-hidden="true"></i>
-        </a>
-
-        <p class="login-hint">
-            Log in or create an account to start planning your project.
-        </p>
-    </div>
-
-   
 
 </main>
 
     <div id="footer-container"></div>
     <script src="/navbar/nav.js" asp-append-version="true"></script>
     <script src="/footer/footer.js" asp-append-version="true"></script>
-<script src="ai.js"></script>
+<script src="/ai_information/ai.js" asp-append-version="true"></script>
 
 </body>
 </html>

@@ -7,6 +7,44 @@
     ViewData["ActionCount"] = Model.Count(b=>b.Actions("Client").Contains("Request pickup"));
     var photos = (ILookup<int,int>)ViewBag.Photos;
 }
+@functions {
+    // What happens now on a booking, and the page where the client acts. No link means that there is nothing to do.
+    static (string Text, string When, string Button, string Link) Now(Booking b)
+    {
+        string At(DateTime time, string format) => time.AddHours(3).ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+        var pay = $"/Client/Payment/Index?projectId={b.Request.ProjectId}#payment-{b.Id}";
+        var sign = $"/Bookings/Details/{b.Id}#signature-form";
+        var open = $"/Bookings/Details/{b.Id}";
+        return b.Stage switch
+        {
+            "Booking agreement" when !b.DepositPaid && b.Due() > 0 => ("Pay the deposit so the provider can sign.", null, "Pay deposit", pay),
+            "Booking agreement" => ("Waiting for the provider to sign.", null, null, null),
+            "Deposit due" => ("Pay the deposit to confirm the booking.", null, "Pay deposit", pay),
+            "Awaiting client signature" => b.PendingSignature()?.Kind switch {
+                "Booking agreement" => ("The provider signed. Read the agreement and sign.", null, "Read & sign", sign),
+                "Delivery agreement" => ("Setup is done. Check the items and sign.", null, "Check & sign", sign),
+                "Return agreement" => ("The items were collected. Check the list and sign.", null, "Check & sign", sign),
+                _ => ("The provider signed. It is your turn.", null, "Read & sign", sign) },
+            "Confirmed" or "Preparing" => ("Everything is signed. The provider comes on", At(b.Starts, "dd MMM, h:mm tt"), null, null),
+            "On the way" => ("The provider is on the way to you.", null, null, null),
+            "On site" => ("The provider arrived and is setting up. You sign after that.", null, null, null),
+            "Balance due" => ("Pay the rest of the price.", null, "Pay now", pay),
+            "In use" when b.Actions("Client").Contains("Request pickup") => ("Your rental ended. Ask the provider to collect the items.", null, "Request pickup", "#"),
+            "In use" => ("The items are with you until", At(b.Ends, "dd MMM, h:mm tt"), null, null),
+            "Pickup requested" => ("Waiting for the provider to choose a pickup time.", null, null, null),
+            "Pickup scheduled" when b.PickupAt is DateTime pickup => ("The provider collects the items on", At(pickup, "dd MMM, h:mm tt"), null, null),
+            "Pickup scheduled" => ("The pickup time is set.", null, null, null),
+            "Collecting" => ("The provider is on the way to collect the items.", null, null, null),
+            "Inspecting" => ("The provider is counting the items. You sign after that.", null, null, null),
+            "Claim review" => ("The provider asked for compensation.", null, "Review", open),
+            "Evidence requested" => ("TEAMLY asked for more evidence.", null, "Open booking", open),
+            "Compensation due" => ("Pay the agreed compensation.", null, "Pay now", pay),
+            "Disputed" => ("TEAMLY is reviewing the problem.", null, null, null),
+            "Completed" => ("All done.", null, null, null),
+            _ => ("Waiting for the provider to sign.", null, null, null)
+        };
+    }
+}
 <link rel="stylesheet" href="/Tracking/delivery.css" asp-append-version="true">
 @if (Model.Count == 0) {
 <partial name="~/Views/Shared/_ClientTrackingIntro.cshtml" model="Model.Count" />
@@ -22,11 +60,10 @@
     </div>
     @if(ViewData["Filtered"] is true){<a href="/Client/DeliveryTracking/Index">All projects &rarr;</a>}
 </header>
-@await Component.InvokeAsync("ClientSteps", new { current = "delivery" })
 <p class="dispatch-none" hidden>No bookings match this filter.</p>
 <div class="records-scroll" role="region" aria-label="Delivery tracking" tabindex="0">
 <table class="client-records delivery-list" aria-label="Delivery tracking by booking">
-    <thead><tr><th scope="col"><i aria-hidden="true" class="fa fa-folder-open-o"></i>Project</th><th scope="col"><i aria-hidden="true" class="fa fa-user-o"></i>Provider</th><th scope="col"><i aria-hidden="true" class="fa fa-calendar-o"></i>Service date</th><th scope="col"><i aria-hidden="true" class="fa fa-truck"></i>Delivery status</th><th scope="col"><i aria-hidden="true" class="fa fa-undo"></i>Return trip</th><th scope="col"><i aria-hidden="true" class="fa fa-cog"></i>Actions</th></tr></thead>
+    <thead><tr><th scope="col"><i aria-hidden="true" class="fa fa-folder-open-o"></i>Booking</th><th scope="col"><i aria-hidden="true" class="fa fa-calendar-o"></i>Service date</th><th scope="col"><i aria-hidden="true" class="fa fa-truck"></i>Delivery status</th><th scope="col"><i aria-hidden="true" class="fa fa-undo"></i>Return trip</th><th scope="col"><i aria-hidden="true" class="fa fa-map-signs"></i>What happens now</th><th scope="col"><span class="trip-hidden">Details</span></th></tr></thead>
     <tbody>
 @foreach(var b in Model.OrderBy(x => x.Stage switch {
     "On the way" or "Collecting" => 0,
@@ -50,6 +87,11 @@
     var returnStatus = !b.Rental() ? "Not required" : outbound != "Completed" ? "After delivery" : pickup ? "Ready for pickup" : b.Stage switch {
         "Collecting" => "On the way", "Inspecting" => "Inspection", "In use" => "Rental in use", _ => b.Stage
     };
+    var now = Now(b);
+    string[] trip = ["Deposit","Both sign","On the way","Setup","You sign"];
+    var at = outbound == "Completed" ? 5 : outbound.StartsWith("Awaiting") ? 4 : outbound switch {
+        "Arrived" => 3, "On the way" => 2,
+        _ => !b.DepositPaid ? 0 : b.Stage is "Booking agreement" or "Awaiting client signature" ? 1 : 2 };
     var finished = b.Stage == "Completed";
     var returning = outbound == "Completed" && b.Rental();
     var phase = finished ? 4 : returning ? 3 : outbound == "On the way" ? 1 : outbound == "Pending" ? 0 : 2;
@@ -57,15 +99,17 @@
         data-stage="@b.Stage" data-end="@b.Ends.AddHours(3).ToString("dd MMM yyyy")"
         data-pickup-date="@b.PickupAt?.AddHours(3).ToString("dd MMM yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture)"
         id="delivery-@b.Id" data-booking="@b.Id" data-version="@b.Version" data-pickup="@(b.Stage=="In use" && b.Ends>DateTime.UtcNow ? b.Ends.ToString("s")+"Z" : "")">
-        <td data-label="Project"><strong><bdi>@r.Project.Name</bdi></strong><small><i class="fa fa-tag" aria-hidden="true"></i> Booking #@b.Id</small></td>
-        <td data-label="Provider"><bdi>@r.Provider.DisplayBusinessName</bdi><small>@b.Terms.Service</small></td>
+        <td data-label="Booking"><strong><bdi>@r.Project.Name</bdi></strong><small><bdi>@r.Provider.DisplayBusinessName</bdi> · <span>@b.Terms.Service</span></small><small>Booking #@b.Id</small></td>
         <td data-label="Service date"><i class="fa fa-calendar-o" aria-hidden="true"></i><time>@b.Starts.AddHours(3).ToString("dd MMM yyyy")</time><small><i class="fa fa-clock-o" aria-hidden="true"></i> @b.Starts.AddHours(3).ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture) Amman</small></td>
         <td data-label="Delivery"><span class="contract-state @(outbound == "Completed" ? "signed" : "waiting")">@outbound</span></td>
         <td data-label="Return trip"><span class="@(finished && b.Rental() ? "contract-state signed" : "dispatch-return")">@returnStatus</span></td>
-        <td data-label="Actions">
-        <button type="button" class="record-open" aria-controls="trip-@b.Id" aria-haspopup="dialog">Details &nbsp;&rarr;</button>
-        @if(pickup){<small>Request pickup</small>}
-        else if(b.PendingSignature()!=null){<small>Review &amp; sign</small>}
+        <td data-label="What happens now" class="trip-now">
+            <p><span>@now.Text</span>@if(now.When!=null){<text> </text><time>@now.When</time>}</p>
+            @if(now.Link=="#"){<button type="button" class="record-open" aria-controls="trip-@b.Id" aria-haspopup="dialog">@now.Button</button>}
+            else if(now.Link!=null){<a class="record-open" href="@now.Link">@now.Button</a>}
+        </td>
+        <td data-label="Details">
+        <button type="button" class="record-open trip-more" aria-controls="trip-@b.Id" aria-haspopup="dialog">Details</button>
         <dialog class="record-popup" id="trip-@b.Id" aria-labelledby="trip-title-@b.Id">
         <header>
             <span class="trip-icon"><i class="fa fa-cube" aria-hidden="true"></i></span>
@@ -84,6 +128,18 @@
             <div><dt><i class="fa fa-map-marker" aria-hidden="true"></i>Location</dt><dd><bdi>@b.Location</bdi></dd></div>
             <div><dt><i class="fa fa-calendar-o" aria-hidden="true"></i>Service time · Amman</dt><dd>@start.ToString("dd MMM yyyy",culture)<br>@start.ToString("h:mm tt",culture) – @end.ToString(start.Date==end.Date?"h:mm tt":"dd MMM yyyy h:mm tt",culture)</dd></div>
         </dl>
+        <section class="trip-next">
+            <small>What happens now</small>
+            <p><span>@now.Text</span>@if(now.When!=null){<text> </text><time>@now.When</time>}</p>
+        </section>
+        <section class="return-trip trip-out">
+            <div class="return-head"><strong><i class="fa fa-truck" aria-hidden="true"></i> Delivery to you</strong></div>
+            <ol class="trip-progress" aria-label="Delivery to you">
+                @for(var i=0;i<trip.Length;i++){
+                    <li class="@(i<at?"passed":i==at?"now":"")" aria-current="@(i==at?"step":null)"><span>@(i<at?"✓":(i+1).ToString())</span>@trip[i]</li>
+                }
+            </ol>
+        </section>
         <partial name="_ReturnTrip" model="b" />
         @if(receipt!=null){
             <section class="trip-cash">
@@ -127,7 +183,7 @@
             await PickupForm(false);
         } else if(((HashSet<int>)ViewBag.TestPickupIds).Contains(b.Id)){
             <details class="test-pickup">
-                <summary><span>Simulate rental end</span><small>Sandbox</small></summary>
+                <summary><span>Simulate rental end</span></summary>
                 <p><strong>Rental ended in test mode.</strong> The agreed dates stay unchanged. Requesting pickup updates this booking and notifies your provider.</p>
                 @{ await PickupForm(true); }
             </details>

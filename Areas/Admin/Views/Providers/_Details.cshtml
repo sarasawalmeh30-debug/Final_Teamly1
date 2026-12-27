@@ -89,16 +89,23 @@
             </tbody></table></div>
     </section>
     <section class="provider-section"><h3>Payments</h3><p class="provider-note">@($"Successful transactions total {paid} JOD. Other statuses remain listed in the table.")</p>
-        <div class="provider-detail-table-wrap"><table class="provider-detail-table"><thead><tr><th>Transaction</th><th>Project</th><th>Payer</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>
-            @foreach (var x in Model.Payments)
+        <div class="provider-detail-table-wrap"><table class="provider-detail-table"><thead><tr><th>Transaction</th><th>Type</th><th>Amount</th><th>Status</th><th>Method</th><th>Date</th></tr></thead>
+            @* One block for each project, the project with the newest payment first. *@
+            @foreach (var project in Model.Payments.GroupBy(x => x.ProjectId))
             {
-                <tr><td>@x.Id</td><td>@x.Project</td><td>@x.Payer</td><td>@Show.Number(x.Amount) JOD</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@Show.Stamp(x.Created)</td></tr>
+            <tbody class="payment-project">
+                <tr class="payment-project-head"><th colspan="6" scope="rowgroup"><div><bdi>@project.First().Project</bdi><small>#@project.Key</small><small>· <bdi>@project.First().Payer</bdi></small><span><span>Total paid</span> <strong>@Show.Number(AdminRecords.Paid(project.ToList())) JOD</strong></span></div></th></tr>
+            @foreach (var x in project)
+            {
+                <tr><td>@x.Id</td><td>@Show.Or(x.PaymentType)</td><td>@Show.Number(x.Amount) JOD</td><td><span class="state-pill" data-state="@x.Status">@x.Status</span></td><td>@x.Method</td><td>@Show.Stamp(x.Created)</td></tr>
+            }
+            </tbody>
             }
             @if (Model.Payments.Count == 0)
             {
-                <tr><td colspan="6">No transactions linked to this provider's projects.</td></tr>
+                <tbody><tr><td colspan="6">No transactions linked to this provider's projects.</td></tr></tbody>
             }
-            </tbody></table></div>
+            </table></div>
     </section>
     <section class="provider-section"><h3>Subscriptions</h3>
         <div class="provider-detail-table-wrap"><table class="provider-detail-table"><thead><tr><th>Plan</th><th>Price</th><th>Status</th><th>Started</th><th>Renews</th></tr></thead><tbody>
@@ -112,6 +119,37 @@
             }
             </tbody></table></div>
     </section>
-    <section class="provider-section"><h3>Feedback and meetings</h3><p class="provider-note">Feedback and Zoom meeting records are not included in the current project data.</p></section>
+    <section class="provider-section"><h3>Video meetings</h3>
+        <div class="provider-detail-table-wrap"><table class="provider-detail-table"><thead><tr><th>Project</th><th>With</th><th>Started by</th><th>Date</th><th>Duration</th></tr></thead><tbody>
+            @foreach (var x in Model.Meetings)
+            {
+                <tr><td><bdi>@x.Project</bdi> #@x.ProjectId</td><td><bdi>@string.Join(", ", x.Members)</bdi></td><td><bdi>@x.StartedBy</bdi></td><td>@Show.Stamp(x.Started)</td><td>@x.Length</td></tr>
+            }
+            @if (Model.Meetings.Count == 0)
+            {
+                <tr><td colspan="5">No meetings yet. They open after the deposit is paid.</td></tr>
+            }
+            </tbody></table></div>
+    </section>
+    <section class="provider-section"><h3>Client reviews</h3>
+        @if (Model.Reviews.Count == 0)
+        {
+            <p class="provider-note">No reviews yet. Clients can review this provider after the project is completed.</p>
+        }
+        else
+        {
+            <p class="provider-review-average"><strong>★ @Model.Reviews.Average(x => x.Rating).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</strong> <span>Average rating</span></p>
+            <ul class="provider-reviews">
+            @foreach (var x in Model.Reviews)
+            {
+                <li>
+                    <div><strong><bdi>@x.Client</bdi></strong><span class="provider-review-stars" role="img" aria-label="@x.Rating out of 5 stars">@(new string('★', x.Rating))<i>@(new string('★', 5 - x.Rating))</i></span></div>
+                    <small><bdi>@x.Project</bdi> · <span>@Show.Date(x.CreatedAt)</span></small>
+                    <p dir="auto" data-user-content>@x.Comment</p>
+                </li>
+            }
+            </ul>
+        }
+    </section>
     <div class="provider-detail-actions"><button type="button" class="provider-action" data-modal-close>Close</button><button type="button" class="provider-action primary" data-modal-url="@Url.Action("Edit", new { id = provider.Id })">Edit provider</button></div>
 </div>

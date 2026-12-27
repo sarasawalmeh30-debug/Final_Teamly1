@@ -24,7 +24,7 @@ const demoCard = (() => {
             if (!number) return "Enter the card number.";
             if (number.length < 16) return "The card number must have 16 digits.";
             if (!passesLuhn(number)) return "This card number is not valid. Check the digits.";
-            return testNumbers.includes(number) ? "" : "Do not enter a real card. Use the test card 4242 4242 4242 4242.";
+            return testNumbers.includes(number) ? "" : "This card is not accepted here. Use 4242 4242 4242 4242.";
         },
         expiry: value => {
             if (!value) return "Enter the expiration date.";
@@ -40,14 +40,14 @@ const demoCard = (() => {
             <p class="card-error" id="card-${key}-error" aria-live="polite"></p></div>`;
     const html = `
         <fieldset class="demo-card">
-            <legend>Card details <small>Demo only</small></legend>
+            <legend>Card details</legend>
             ${field("name", "Cardholder name", 'type="text" maxlength="60" placeholder="Name on card" dir="auto"')}
             ${field("number", "Card number", 'type="text" inputmode="numeric" placeholder="4242 4242 4242 4242" dir="ltr"')}
             <div class="card-row">
                 ${field("expiry", "Expiration date", 'type="text" inputmode="numeric" placeholder="MM/YY" dir="ltr"')}
                 ${field("cvv", "CVV", 'type="password" inputmode="numeric" placeholder="123" dir="ltr"')}
             </div>
-            <p class="card-help">Use a test card only. These details are not sent or saved.</p>
+            <p class="card-help">Your card details are not saved.</p>
         </fieldset>`;
 
     function attach(box, submit) {
@@ -98,7 +98,7 @@ window.reviewCliqPayment = function ({ title, amount, endpoint, subscriptionId, 
     dialog.className = "cliq-review";
     dialog.setAttribute("aria-labelledby", "cliq-title");
     dialog.innerHTML = `
-        <header><span><i class="fa fa-bank" aria-hidden="true"></i> JoPACC · CliQ</span><small>Sandbox</small></header>
+        <header><span><i class="fa fa-bank" aria-hidden="true"></i> JoPACC · CliQ</span></header>
         <section>
             <h2 id="cliq-title">Review payment</h2>
             <p class="cliq-name" dir="auto"></p>

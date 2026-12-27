@@ -3,16 +3,17 @@
     const status = document.getElementById("meeting-status");
     const shareButton = document.getElementById("share-meeting");
     const pageParams = new URLSearchParams(window.location.search);
-    const roomParam = pageParams.get("room");
     const returnToChat = new URL("/Client/Conversation/Index", window.location.origin);
     if (pageParams.get("role") === "provider") returnToChat.searchParams.set("role", "provider");
     const projectId = pageParams.get("projectId");
     if (projectId && /^\d+$/.test(projectId)) returnToChat.searchParams.set("projectId", projectId);
     document.getElementById("back-link").href = returnToChat.href;
-    const safeRoom = /^[a-zA-Z0-9_-]{6,80}$/;
-    const roomName = roomParam && safeRoom.test(roomParam)
-        ? roomParam
-        : `teamly-${createRoomId()}`;
+    // The server opens the page only for a room of this account's paid project.
+    const roomName = document.querySelector(".meeting-page").dataset.room;
+    const leaveForm = document.getElementById("leave-form");
+    window.addEventListener("pagehide", () => navigator.sendBeacon(leaveForm.action, new FormData(leaveForm)));
+    // Coming back with the browser's Back button joins again.
+    window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); });
 
     const iconRain = document.getElementById("zoom-icon-rain");
     if (iconRain && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -29,19 +30,6 @@
             icon.style.setProperty("--rain-drift", `${Math.round(Math.random() * 120 - 60)}px`);
             iconRain.appendChild(icon);
         }
-    }
-
-    if (!roomParam || roomName !== roomParam) {
-        const url = new URL(window.location.href);
-        url.searchParams.set("room", roomName);
-        window.history.replaceState({}, "", url);
-    }
-
-    function createRoomId() {
-        if (window.crypto && typeof window.crypto.randomUUID === "function") {
-            return window.crypto.randomUUID().replaceAll("-", "");
-        }
-        return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
     }
 
     function setStatus(message, state) {

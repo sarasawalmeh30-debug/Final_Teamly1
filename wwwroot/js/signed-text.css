@@ -1,0 +1,47 @@
+/* The signed text, laid out in parts */
+.signed-text {margin-top:12px;border:1px solid #d9e7d6;border-radius:16px;overflow:hidden;background:#fbfdfa;text-align:start}
+.signed-text ul {list-style:none;margin:0;padding:0}
+.flow .signed-text li {border:0;padding:0}
+.flow .signed-text li:before {content:none}
+.signed-text p {margin:0}
+.flow .signed-text dl,.flow .signed-text dd {margin:0}
+.flow .signed-text :is(dt,small) {display:block;color:#58705d;font-size:13px}
+.signed-lines {white-space:pre-line}
+.signed-head {padding:18px;background:linear-gradient(115deg,#e4f0e0,#f5faf3)}
+.signed-head>strong {display:block;font-size:19px;color:#173d29}
+.signed-head>p {margin:2px 0 12px;color:#456150}
+.signed-head ul {display:flex;flex-wrap:wrap;gap:8px 22px}
+.flow .signed-head li {display:flex;align-items:baseline;gap:8px;color:#2f4a38;font-size:14px}
+.signed-head li i {color:#5c8562;width:14px;text-align:center}
+.signed-part {padding:16px 18px;border-top:1px solid #e3ede1}
+.flow .signed-part h3 {margin:0 0 10px;color:#345e3a;font:700 14px/1.4 "Segoe UI",Tahoma,sans-serif}
+.signed-choices {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:0 26px}
+.flow .signed-choices li {display:flex;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px dashed #dbe7d8}
+.signed-choices span {flex:1;min-width:0;color:#4b6351}
+.signed-choices strong {color:#1f412d}
+.flow .signed-choices small {display:inline;color:#2f6a3c;font-weight:700;white-space:nowrap}
+.signed-pieces,.signed-check ul {display:flex;flex-wrap:wrap;gap:8px}
+.flow .signed-pieces li {display:flex;gap:9px;padding:6px 13px;border:1px solid #d3e3d0;border-radius:999px;background:#fff}
+.signed-pieces strong {color:#2f6a3c}
+.signed-check+.signed-check {margin-top:14px}
+.signed-check ul {margin:7px 0}
+.flow .signed-check li {padding:4px 11px;border-radius:9px;background:#edf5ea;font-size:13px}
+.flow .signed-text .signed-fee {margin-top:6px;color:#8a5a14}
+.signed-money {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:10px}
+.signed-money div {padding:11px 13px;border:1px solid #e1ebdf;border-radius:12px;background:#fff}
+.flow .signed-money dd {color:#1f412d;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.flow .signed-money .signed-how {margin-top:3px;color:#5b7060;font-size:12px;font-weight:400}
+.flow .signed-money .signed-left {background:#e6f2e3;border-color:#d0e4cc}
+.flow .signed-money .signed-claim {background:#fff6dd;border-color:#f0e0b0}
+.signed-note {padding:12px 14px;border-radius:12px;background:#f0f6ee;border:1px solid #dfebdc}
+@media print {
+    .signed-text {border-radius:0;border:0;background:none}
+    .signed-head,.signed-part {padding:6px 0;background:none}
+    .signed-head>strong {font-size:12pt}
+    .signed-head ul {gap:2px 16px}
+    .flow .signed-text :is(li,p,dt,dd,small,span) {font-size:9.5pt!important}
+    .flow .signed-choices li {padding:2px 0}
+    .flow .signed-part h3 {margin-bottom:3px;font-size:10pt}
+    .signed-money div {padding:4px 8px}
+    .signed-money div,.signed-check {break-inside:avoid}
+}

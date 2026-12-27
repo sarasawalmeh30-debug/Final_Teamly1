@@ -89,10 +89,12 @@ window.setupTerms = function (form, host, company, saved = []) {
             const fixed = unit.value === "true";
             const byItem = box.perItem();
             prices.classList.toggle("by-item", byItem);
-            box.optionsTitle(byItem);
             // A base fee saved earlier stays editable. New by-item terms do not need one.
-            price.parentElement.hidden = byItem && !data.Price;
-            if (price.parentElement.hidden) price.value = "";
+            const hide = byItem && !(data.PerItem && data.Price);
+            if (hide && price.value) { price.dataset.kept = price.value; price.value = ""; }
+            else if (!hide && price.parentElement.hidden && !price.value) price.value = price.dataset.kept || "";
+            price.parentElement.hidden = hide;
+            box.optionsTitle(byItem, !hide);
             priceName.textContent = byItem ? "Base price (optional)" : box.unit() === "hour" ? "Price per hour" : "Service price";
             price.required = !byItem;
             price.min = byItem ? 0 : 0.01;
@@ -166,7 +168,11 @@ window.setupTerms = function (form, host, company, saved = []) {
         }
         const title = el("h4");
         section.append(title);
-        section.setTitle = byItem => title.textContent = byItem ? "What do you offer, and for how much?" : "Extras (optional)";
+        section.setTitle = (byItem, base) => {
+            title.textContent = byItem ? "What do you offer, and for how much?" : "Extras (optional)";
+            // A hall has its own full price, unless a price by the hour or a base price is paid too.
+            for (const unit of section.querySelectorAll(".option-pick .option-price > span")) unit.textContent = byItem && !base ? "JOD" : "JOD extra";
+        };
         section.setTitle(true);
         const row = (option, own, on, unit) => {
             const line = el("div", "offer-option");
@@ -258,6 +264,7 @@ window.setupTerms = function (form, host, company, saved = []) {
         section.append(list);
 
         const lines = () => [...list.children].filter(x => x.on?.());
+        section.hasPick = () => pickEditors.some(x => x.on());
         section.hasPrice = () => [...lines(), ...pickEditors.filter(x => x.on()).flatMap(x => x.lines())].some(x => x.price() > 0);
         section.read = () => {
             const active = [...pickEditors.filter(x => x.on()).flatMap(x => x.lines()), ...lines()];
@@ -305,11 +312,12 @@ window.setupTerms = function (form, host, company, saved = []) {
         const modes = pricing.querySelectorAll("input");
         const group = "pricing-mode-" + Math.random().toString(36).slice(2);
         const start = data.Price == null ? (itemServices.includes(service) ? "item" : "package")
-            : data.PerItem ? "item" : data.Unit || (keepsUnit ? "current" : legacyUnit === "hour1" ? "hour" : "package");
+            : data.PerItem ? (!data.Price && data.Options?.some(x => x.Kind === "choice") ? "package" : "item") : data.Unit || (keepsUnit ? "current" : legacyUnit === "hour1" ? "hour" : "package");
         modes.forEach(mode => { mode.name = group; mode.checked = mode.value === start; });
         const mode = () => pricing.querySelector("input:checked").value;
-        box.perItem = () => mode() === "item";
-        box.unit = () => ["package", "hour"].includes(mode()) ? mode() : null;
+        // With several halls, each hall has its own price, so one price for the whole service is not asked.
+        box.perItem = () => mode() === "item" || mode() === "package" && options.hasPick();
+        box.unit = () => !box.perItem() && ["package", "hour"].includes(mode()) ? mode() : null;
         const prices = box.prices = document.createElement("div");
         prices.className = "price-body";
         const money = box.money = document.createElement("div");
@@ -323,7 +331,10 @@ window.setupTerms = function (form, host, company, saved = []) {
         fields.querySelector("[data-field=Override]").value = data.Override ?? "";
         for (const [key,label] of Object.entries({Description:"What the price covers",Cancellation:"Cancellation policy",Refund:"Deposit refunds",Delivery:"Delivery terms",Returns:"Return & pickup",Care:"Care and responsibility",Late:"Late fees",Notes:"Additional notes"}))
             input(fields,key,label,data[key],"textarea",["Description","Cancellation","Refund"].includes(key));
-        const options = optionsEditor(service, data.Options, () => box.dispatchEvent(new Event("input")));
+        // Terms saved as one price plus an addition for each hall keep the same totals.
+        const halls = start === "package" && !data.PerItem && data.Price && data.Options?.map(x => x.Kind !== "choice" ? x
+            : { ...x, Choices: x.Choices.map(c => ({ ...c, Price: Math.round((data.Price + c.Price) * 100) / 100 })) });
+        const options = optionsEditor(service, halls || data.Options, () => box.dispatchEvent(new Event("input")));
         if (service === "Venues & Halls") {
             box.capacity = document.createElement("div");
             box.capacity.className = "flow-grid capacity-grid";

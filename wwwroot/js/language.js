@@ -68,6 +68,8 @@
             [/^(Business name|Service category|Service location|Starting price|Portfolio|Description) (complete|missing)$/i, (_,x,s) => `${say(x)}: ${s.toLowerCase() === "complete" ? "مكتمل" : "ناقص"}`],
             [/^Respond by (.+)$/i, (_,x) => `الرد قبل ${say(x)}`],
             [/^Please respond by (.+?)\.$/i, (_,x) => `يرجى الرد قبل ${say(x)}.`],
+            [/^A video meeting started for (.+)\. Join from the project chat\.$/i, "بدأ اجتماع فيديو لمشروع $1. انضم من محادثة المشروع."],
+            [/^(\d+) min$/i, "$1 دقيقة"],
             [/^New message about (.+)\.$/i, "رسالة جديدة بخصوص $1."],
             [/^Your request for (.+) was (accepted|declined)\. Project #(\d+)\.$/i, (_,x,s,p) => `${s.toLowerCase() === "accepted" ? "تم قبول" : "تم رفض"} طلبك لمشروع ${x}. المشروع #${p}.`],
             [/^Your request for (.+) was declined\. Project #(\d+)\.\s+Reason: ([\s\S]+)$/i, (_,x,p,why) => `تم رفض طلبك لمشروع ${x}. المشروع #${p}.\nالسبب: ${why}`],

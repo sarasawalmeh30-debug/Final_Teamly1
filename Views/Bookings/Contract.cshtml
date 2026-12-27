@@ -9,6 +9,7 @@
     var t=b.Terms;
     var choices=new TEAMLY.Web.Areas.Provider.Models.ClientChoices(ServiceOptions.Parse(b.Choices),(List<int>)ViewBag.StylePhotos);
     var images=(ILookup<int,int>)ViewBag.Photos;
+    var signed=AgreementText.Read(Model.Details);
     var active=b.PendingSignature()?.Id==Model.Id;
     var status=Model.ClientSignature!=null?"Signed":Model.Objection!=null?"Problem reported":active?"Awaiting client signature":"Unsigned earlier version";
     var reported=Model.ClientSignature==null && Model.Objection!=null;
@@ -54,7 +55,12 @@
             @foreach(var rule in t.Rules){
                 <p><strong><bdi>@rule.Item</bdi> · <bdi>@rule.Damage</bdi></strong> · <bdi>@rule.Description</bdi> · @Money(rule.Fee) per unit (max @rule.Quantity)</p>
             }
-            <details open="@(Model.Kind!="Booking agreement")"><summary>Original agreement text</summary><p class="lines">@Model.Details</p></details>
+            <details open="@(Model.Kind!="Booking agreement")"><summary><i class="fa fa-file-text-o" aria-hidden="true"></i> Original agreement text</summary>
+            @if(signed==null){<p class="lines">@Model.Details</p>}
+            else {
+                <partial name="~/Views/Shared/_SignedText.cshtml" model="signed" />
+            }
+            </details>
         </section>
         </div>
         <div class="document-side">

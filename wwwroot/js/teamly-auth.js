@@ -100,7 +100,7 @@
         const termsEditor = form.querySelector("[data-service-terms]") || document.createElement("div");
         if (!termsEditor.parentNode) form.querySelector('[type="submit"]').before(termsEditor);
         const script = document.createElement("script");
-        script.src = "/js/terms.js?v=registration-9";
+        script.src = "/js/terms.js?v=registration-10";
         script.onload = () => window.setupTerms(form, termsEditor, companyMode);
         document.head.append(script);
         form.addEventListener("submit", async event => {

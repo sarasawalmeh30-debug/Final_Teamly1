@@ -29,7 +29,7 @@ public sealed class MessagesController(TeamlyDbContext db, TeamlyEmailSender ema
 {
     public async Task<IActionResult> Index(CancellationToken token) => View(await Inbox(token));
 
-    /// <summary>Emails the reply, then saves it. A reply that was not sent is not saved.</summary>
+    /// <summary>Emails the reply, then saves it and shows it in the sender's notifications. A reply that was not sent is not saved.</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Reply(ContactReplyForm form, CancellationToken token)
     {
@@ -46,6 +46,14 @@ public sealed class MessagesController(TeamlyDbContext db, TeamlyEmailSender ema
                     ContactMessageId = contact.Id, Body = body, AdminUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!
                 });
                 contact.Status = "Replied";
+                // The owner of that email address also finds the reply in the notifications on the site.
+                var address = contact.Email.Trim().ToUpperInvariant();
+                if (await db.Users.Where(x => x.NormalizedEmail == address).Select(x => x.Id).FirstOrDefaultAsync(CancellationToken.None) is { } owner)
+                    db.Notifications.Add(new Notification
+                    {
+                        UserId = owner, Kind = "support-reply", Title = $"Reply from TEAMLY · {contact.Subject}",
+                        Body = body.Length > 1000 ? body[..999] + "…" : body
+                    });
                 await db.SaveChangesAsync(CancellationToken.None);
                 TempData["ContactReplied"] = contact.Email;
                 return RedirectToAction(nameof(Index));

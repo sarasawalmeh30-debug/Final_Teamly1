@@ -71,12 +71,15 @@ public sealed class AdminRecords(TeamlyDbContext db)
         }).ToListAsync()).Select(x =>
         {
             var status = x.Status.Trim().ToLowerInvariant();
-            // Sandbox payments count as successful, but the method always says so.
             var sandbox = status == "simulatedcompleted";
-            var method = sandbox && !x.Method.Contains("sandbox", StringComparison.OrdinalIgnoreCase) ? x.Method + " · Sandbox" : x.Method;
             return new PaymentRow(x.Id, x.Payer, x.Project, x.ProjectId, x.PaymentType, x.BookingId, x.BalanceAfter, x.ProviderReference, x.Provider,
-                x.Amount, x.PaymentType == "TEAMLY fee" ? x.Amount : 0m, method, sandbox || status == "paid" ? "successful" : status, sandbox, x.CreatedAt);
+                x.Amount, x.PaymentType == "TEAMLY fee" ? x.Amount : 0m, x.Method.ShownMethod(), sandbox || status == "paid" ? "successful" : status, sandbox, x.CreatedAt);
         }).ToList();
+
+    public async Task<List<MeetingRow>> Meetings(string userId) => await db.Meetings.AsNoTracking()
+        .Where(x => x.Conversation.Participants.Any(p => p.UserId == userId)).OrderByDescending(x => x.StartedAt)
+        .Select(x => new MeetingRow(x.Id, x.Conversation.Project.Name, x.Conversation.ProjectId, x.StartedBy.DisplayName, x.StartedAt, x.EndedAt,
+            x.Conversation.Participants.Where(p => p.UserId != userId).Select(p => p.User.DisplayName).ToList())).ToListAsync();
 
     public async Task<List<SubscriptionRow>> Subscriptions(int? providerId = null) => (await db.Subscriptions.AsNoTracking()
         .Where(x => providerId == null || x.ProviderProfileId == providerId).OrderByDescending(x => x.StartedAt)

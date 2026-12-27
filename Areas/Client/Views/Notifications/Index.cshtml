@@ -52,7 +52,7 @@
                 @foreach (var item in Model.Rows)
                 {
                     <tr class="@(item.Read ? null : "unread")">
-                        <td data-label="Notification"><i class="fa @item.Icon" aria-hidden="true"></i><bdi>@item.Title</bdi><small dir="auto">@item.Body</small></td>
+                        <td data-label="Notification"><i class="fa @item.Icon" aria-hidden="true"></i><bdi>@item.Title</bdi><small dir="auto" translate="@(item.Kind == "support-reply" ? "no" : null)">@item.Body</small></td>
                         <td data-label="Date (Amman)">@Show.Stamp(item.CreatedAt)</td>
                         <td data-label="Status"><span class="contract-state @(item.Read ? "signed" : "waiting")">@(item.Read ? "Read" : "Unread")</span></td>
                         <td data-label="Actions"><button type="button" class="record-open" aria-haspopup="dialog" data-open-dialog="notice-@item.Id">Details</button></td>
@@ -82,7 +82,7 @@
                 <header><span class="notice-symbol fa @item.Icon" aria-hidden="true"></span><div><small>Notification details</small><h2 id="notice-title-@item.Id" dir="auto">@item.Title</h2></div><button class="record-close" type="button" aria-label="Close" data-close-dialog>&times;</button></header>
                 <div class="record-body">
                     <div class="notice-meta"><i class="fa fa-calendar-o" aria-hidden="true"></i><time>@Show.Stamp(item.CreatedAt) Amman</time><span class="contract-state @(item.Read ? "signed" : "waiting")">@(item.Read ? "Read" : "Unread")</span></div>
-                    <p dir="auto">@item.Body</p>
+                    <p dir="auto" translate="@(item.Kind == "support-reply" ? "no" : null)">@item.Body</p>
                     <div class="notice-actions">
                         @if (item.Read)
                         {

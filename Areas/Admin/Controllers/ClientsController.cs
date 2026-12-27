@@ -41,7 +41,7 @@ public sealed class ClientsController(TeamlyDbContext db, UserManager<AppUser> u
             .Concat(reviews.Select(x => new ActivityRow(x.CreatedAt, "Review submitted", $"{x.Project} · {x.Rating}/5")))
             .Prepend(new ActivityRow(client.Created, "Client registered", client.Name));
         return PartialView("_Details", new ClientDetailsViewModel(client, projects, requests, payments,
-            AdminRecords.Activity(first, requests, payments, x => $"{x.Project} · {x.Provider}"), reviews));
+            AdminRecords.Activity(first, requests, payments, x => $"{x.Project} · {x.Provider}"), reviews, await records.Meetings(id)));
     }
 
     [HttpGet]

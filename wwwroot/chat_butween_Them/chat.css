@@ -1678,3 +1678,8 @@ a.conversation-item, a.unlock-button, a.project-payment-button { text-decoration
     .chat-header .group-avatar { display: none; }
     .chat-header .project-panel-toggle { padding: 8px 10px; font-size: 12px; }
 }
+
+/* The meeting is closed until the deposits are paid */
+.header-action.zoom-action.is-locked { position: relative; border-style: dashed; }
+.header-action.zoom-action.is-locked .fa-video-camera { opacity: .5; }
+.header-action.zoom-action .zoom-lock { position: absolute; right: -3px; bottom: -3px; width: 19px; height: 19px; background: #355e3b; color: #fff; font-size: 11px; line-height: 19px; box-shadow: 0 0 0 2px #fff; border-radius: 50%; display: grid; place-items: center; }

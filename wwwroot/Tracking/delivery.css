@@ -96,3 +96,27 @@ body:has(.dispatch-head){background:linear-gradient(155deg,#f3f6f2,#fafafa 65%);
  .delivery-list .trip-progress li{display:flex;align-items:center;gap:12px}
  .delivery-list .trip-progress li:not(:first-child):before{width:2px;height:42px;top:-26px;inset-inline:15px auto}
 }
+
+/* What happens now, in the table and at the top of the details */
+.flow .records-scroll .delivery-list tr>:last-child:is(th,td){padding-inline-end:clamp(14px,2vw,28px)}
+.trip-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.flow .delivery-list td.trip-now{min-width:215px;max-width:330px}
+.flow .delivery-list .trip-now p{margin:0;font-size:15px;line-height:1.45;font-weight:600;color:#1d4530}
+.delivery-list .trip-now .record-open{margin-top:9px}
+.delivery-list .trip-now time,.delivery-list .trip-next time{white-space:nowrap}
+.flow .delivery-list button.trip-more{background:#f1f7ef;color:#235a35;border:1px solid #cfe0cc}
+.flow .delivery-list button.trip-more:hover{background:#e0eedc}
+.delivery-list .trip-next{padding:15px 18px;border-radius:15px;background:#e4f0e0;border:1px solid #c8dec3}
+.delivery-list .trip-next small{color:#4a6a51;font-weight:600;margin:0}
+.delivery-list .trip-next p{margin:3px 0 0;font-size:17px;font-weight:650;color:#17432b}
+@media(max-width:640px){
+ .flow .records-scroll .delivery-list{min-width:0;display:block}
+ .flow .delivery-list thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .flow .delivery-list tbody{display:block}
+ .flow .records-scroll .delivery-list tbody tr:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:10px 14px;padding:16px 14px}
+ .flow .records-scroll .delivery-list tbody tr+tr{border-top:1px solid #dfe9de}
+ .flow .records-scroll .delivery-list tbody tr>td{display:block;padding:0;border:0;max-width:none;min-width:0;text-align:start}
+ .flow .records-scroll .delivery-list tbody tr>td:is(:first-child,.trip-now,:last-child){grid-column:1/-1}
+ .flow .records-scroll .delivery-list tbody tr>td.trip-now{padding:12px 14px;border-radius:13px;background:#edf5ea}
+ .flow .records-scroll .delivery-list tbody tr>td:nth-child(4){display:none}
+}

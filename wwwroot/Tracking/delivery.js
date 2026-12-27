@@ -2,8 +2,8 @@
     const table = document.querySelector(".delivery-list");
     table.addEventListener("click", event => {
         const trigger = event.target.closest(".record-open");
-        if (trigger) {
-            const dialog = trigger.closest("td").querySelector("dialog.record-popup");
+        if (trigger?.tagName === "BUTTON") {
+            const dialog = trigger.closest("tr").querySelector("dialog.record-popup");
             if (dialog && !dialog.open) dialog.showModal();
         }
         event.target.closest(".record-close")?.closest("dialog")?.close();

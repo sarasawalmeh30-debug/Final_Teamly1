@@ -72,3 +72,11 @@
 @media (max-width: 900px) { .clients-main { min-height: 100vh; padding-top: 76px; } }
 @media (max-width: 700px) { .clients-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .clients-card-head { align-items: flex-start; flex-direction: column; } .clients-controls { width: 100%; } .client-search { flex: 1; } .client-search input { width: 100%; } .detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .clients-header { align-items: flex-start; } .clients-admin { font-size: 0; } .clients-controls { align-items: stretch; flex-direction: column; } .clients-controls select { min-height: 38px; } .client-modal { padding: 8px; } .client-modal-card { max-height: 94vh; border-radius: 14px; } .client-modal-head, .client-detail-content, .client-edit-form { padding-inline: 13px; } .client-detail-top { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Payments of one project stay together */
+.detail-table .payment-project-head th { padding: 12px 14px; border-top: 1px solid #d3e3d0; background: #eaf4e7; color: #1f412d; text-align: start; white-space: normal; }
+.payment-project-head div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 15px; font-weight: 700; }
+.payment-project-head small { color: #5b7060; font-size: 12px; font-weight: 500; }
+.payment-project-head div > span { margin-inline-start: auto; color: #4b6351; font-size: 13px; font-weight: 500; }
+.payment-project-head strong { color: #245c36; font-size: 15px; }
+.payment-project-head bdi { color: #1f412d; }
