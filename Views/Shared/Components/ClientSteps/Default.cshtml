@@ -1,0 +1,39 @@
+@model TEAMLY.Web.ViewComponents.ClientStepsModel
+@{
+    var steps = new[] {
+        ("requests", "Requests", "See who accepted", "/Client/Tracking/Index"),
+        ("payment", "Payment", "Pay your deposit", "/Client/Payment/Index"),
+        ("contracts", "Contracts", "Sign your agreements", "/Client/ContractTracking/Index"),
+        ("delivery", "Delivery", "Follow the trip", "/Client/DeliveryTracking/Index")
+    };
+    var next = Model.Tasks.FirstOrDefault();
+}
+<section class="client-steps" aria-label="Your booking steps">
+    <nav aria-label="Booking steps">
+        <ol>
+            @for (var i = 0; i < steps.Length; i++)
+            {
+                var (key, name, hint, link) = steps[i];
+                var count = Model.Count(key);
+                <li><a href="@link" aria-current="@(key == Model.Current ? "page" : null)">
+                    <span class="step-number" aria-hidden="true">@(i + 1)</span>
+                    <span class="step-name"><strong>@name</strong><small>@hint</small></span>
+                    @if (count > 0) { <span class="step-count" title="Needs you">@count</span> }
+                </a></li>
+            }
+        </ol>
+    </nav>
+    @if (next is not null)
+    {
+        <div class="next-step">
+            <p><b>Your next step</b><span><span>@next.Text</span> <bdi>@next.Provider</bdi></span><small><bdi>@next.Project</bdi></small></p>
+            <a href="@next.Link">@next.Button</a>
+        </div>
+    }
+    else
+    {
+        <div class="next-step is-clear">
+            <p><b>Your next step</b><span>@(Model.Waiting > 0 ? "Nothing for now. Your provider will reply soon." : "Nothing needs you right now.")</span></p>
+        </div>
+    }
+</section>

@@ -62,7 +62,7 @@
             <h2><i class="fa fa-balance-scale" aria-hidden="true"></i> Compensation</h2>
             <dl class="copy-prices">
                 <div class="price-total"><dt>@state</dt><dd>@Money(b.Claim)</dd></div>
-                @if(b.ClaimDue!=null){<div><dt>@(b.Stage=="Compensation due"?"Pay by":b.Stage=="Claim review"?"Reply by":"Send evidence by")</dt><dd>@Stamp(b.ClaimDue.Value)</dd></div>}
+                @if(b.ClaimDue!=null){<div><dt>@(b.Stage=="Compensation due"?"Pay by":b.AwaitingAnswer()?"Reply by":"Send evidence by")</dt><dd>@Stamp(b.ClaimDue.Value)</dd></div>}
             </dl>
             @foreach(var p in b.Payments.Where(p=>p.PaymentType=="Compensation")){
                 <p><span>@p.Method · @(p.Status=="SimulatedCompleted"?"Test payment completed":p.Status)</span> <strong>@Money(p.Amount)</strong></p>

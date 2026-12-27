@@ -1,84 +1,89 @@
 <p align="center">
-  <img src="Document/images/teamly-header.webp" alt="TEAMLY. Plan your event, book your team and follow every step to the handover. By Sara Sawalmeh, Orange Coding Academy." width="100%">
+  <img src="Document/readme/hero.svg" alt="TEAMLY. A gift box opens, a butterfly flies out and writes the name in glitter. Your event. Your team. Every step." width="100%">
 </p>
 
+<h3 align="center">
+  <a href="#-six-invitations-one-event">💌&nbsp;The&nbsp;event</a> &nbsp;
+  <a href="#-two-signatures-then-the-van-moves">📝&nbsp;The&nbsp;promise</a> &nbsp;
+  <a href="#-take-a-look-around">📷&nbsp;Screens</a> &nbsp;
+  <a href="#-open-the-box">🎁&nbsp;Run&nbsp;it</a> &nbsp;
+  <a href="Document/TEAMLY_Documentation.pdf?raw=true">📗&nbsp;Documentation</a> &nbsp;
+  <a href="Document/TEAMLY_Presentation.pptx?raw=true">🎬&nbsp;Presentation</a>
+</h3>
+
 <p align="center">
-  <img src="https://img.shields.io/badge/.NET_10-ASP.NET_Core_MVC-355E3B?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 10 with ASP.NET Core MVC">
+  <img src="https://img.shields.io/badge/.NET_10-ASP.NET_Core_MVC-2F6240?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 10 with ASP.NET Core MVC">
   <img src="https://img.shields.io/badge/SQL_Server-EF_Core-6F9B73?style=for-the-badge" alt="SQL Server with EF Core">
   <img src="https://img.shields.io/badge/AI-Ollama-C9A84C?style=for-the-badge&logo=ollama&logoColor=white" alt="Local AI with Ollama">
-  <img src="https://img.shields.io/badge/Arabic-English-355E3B?style=for-the-badge" alt="Arabic and English">
+  <img src="https://img.shields.io/badge/العربية-English-2F6240?style=for-the-badge" alt="Arabic and English">
 </p>
 
-<p align="center">
-  <a href="#documents"><b>Documents</b></a> ·
-  <a href="#who-it-is-for"><b>Users</b></a> ·
-  <a href="#a-look-inside"><b>Screens</b></a> ·
-  <a href="#how-a-booking-works"><b>Booking flow</b></a> ·
-  <a href="#getting-started"><b>Get started</b></a> ·
-  <a href="#current-limits"><b>Limits</b></a>
-</p>
+**TEAMLY is a website in Arabic and English for planning events in Jordan. The client builds a team of providers, and everyone follows the same event, from the first request to the last chair that goes back in the van.**
 
-TEAMLY helps people in Jordan plan events, hire service providers and follow the work from the first request to the final review. A client planning a henna party in Irbid can book a photographer, a decorator and a caterer in one project. Each provider has a separate request, price and status.
+Graduation project by **Sara Sawalmeh**, Orange Coding Academy, 2026.
 
-Graduation project by **Sara Sawalmeh**, Orange Coding Academy.
+## 💌 Six invitations, one event
 
-## Documents
+<p><img src="Document/readme/journey.svg" alt="Six invitation cards on a string of lights: plan, choose, ask, deposit, sign and celebrate. A butterfly flies from card to card." width="100%"></p>
 
-| | Read or download |
+**Rana** is planning a henna night in Irbid. She needs flowers, a cake and someone who takes good photos. She puts all of them in one project, and each provider gets a separate request with its own price, chat and status.
+
+<sub>Rana is made up. The steps and the rules are the real ones.</sub>
+
+Events never go exactly to plan, so TEAMLY has an answer ready:
+
+| 🌧️ What went wrong | 🌿 What TEAMLY does |
 |---|---|
-| **Project documentation** | [PDF](Document/TEAMLY_Documentation.pdf) · [Word](Document/TEAMLY_Documentation.docx) |
-| **Presentation** | [PowerPoint](Document/TEAMLY_Presentation.pptx) · [Word, with speaker notes](Document/TEAMLY_Presentation.docx) |
+| Two people want the same hour | A chosen time is held for 30 minutes |
+| The provider says no | A reason is required, and Rana sees other providers for the same service |
+| Nobody answers | The request ends after 48 hours |
+| A detail in the agreement is wrong | Rana reports it instead of signing. The provider corrects it and signs again |
+| A chair comes back broken | The fee was agreed before the event. Rana accepts it by signing, or TEAMLY decides |
+| The provider raises prices later | The booking keeps its own copy of the terms |
+
+## 📝 Two signatures, then the van moves
+
+<p><img src="Document/readme/signatures.svg" alt="Three records, each with two signatures: before the trip, on delivery and on return. The provider signs first, then the client, and only then the van moves." width="100%"></p>
+
+The deposit comes first. After that, every important moment has a record with **two signatures**. The provider writes what happened and signs. The client reads it, checks the photos and signs too. Until both names are there, the next button does not appear.
+
+<p><img src="Document/readme/money.svg" alt="Example: a 200 JOD service. The client pays 70 JOD now, a 40 JOD deposit and a 30 JOD TEAMLY fee, and 160 JOD at delivery or completion." width="100%"></p>
+
+Each provider sets the price and the deposit. TEAMLY adds 15% to the first payment, and the client sees every number before paying.
+
+> [!NOTE]
+> **Online payments are a test.** They run in the JoPACC/CliQ sandbox and no money moves. The card form accepts only a test card and does not save it.
+
+## 🎀 Who is at the party
+
+<p><img src="Document/readme/cast.svg" alt="One booking passes between four people: the client, the provider, the company and the admin." width="100%"></p>
+
+| Who | What they do here |
+|---|---|
+| **Client** | Plans with AI or alone, compares providers, chats, signs, pays, tracks the delivery and leaves a review |
+| **Provider** | Keeps a profile, prices and a calendar, answers requests and carries out bookings |
+| **Company** | Does the same with a team. Every assigned employee approves before the company accepts |
+| **Admin** | Approves new providers, follows payments and settles reports and disputes |
+
+Clients pay nothing to join. Providers choose a monthly plan:
+
+| Plan | Individual | Company | Accepted requests a month | In search |
+|---|---|---|---|---|
+| 🌱 **Free** | 0 JOD | 0 JOD | 1 | Standard position |
+| 🌿 **Professional** | 7.08 JOD | 14.17 JOD | 10 | Above Free, highlighted card |
+| 🌳 **Business** | 10.63 JOD | 21.26 JOD | No limit | First, Featured badge and performance insights |
 
 <p align="center"><img src="Document/images/divider.webp" alt="" width="100%"></p>
 
-## Who it is for
+## 📷 Take a look around
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="Document/images/role-client.webp" alt="" width="100%">
-      <h3>Client</h3>
-      Plans with the AI planner, compares providers, sends requests, chats, signs agreements, pays, tracks delivery and leaves reviews.
-    </td>
-    <td width="50%" valign="top">
-      <img src="Document/images/role-provider.webp" alt="" width="100%">
-      <h3>Provider</h3>
-      Manages a profile, portfolio, service terms, calendar and plan. Answers requests and carries out bookings.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="Document/images/role-company.webp" alt="" width="100%">
-      <h3>Company</h3>
-      Does everything a provider does, manages employees, assigns them to requests and collects their approval.
-    </td>
-    <td width="50%" valign="top">
-      <img src="Document/images/role-admin.webp" alt="" width="100%">
-      <h3>Admin</h3>
-      Reviews provider applications, manages users and services, follows payments and handles reports and disputes.
-    </td>
-  </tr>
-</table>
+<p><img src="Document/readme/screens.svg" alt="Real screens of TEAMLY, one after another: find your team, follow requests, sign agreements, track delivery, the provider dashboard and the admin dashboard." width="100%"></p>
 
-<p align="center"><img src="Document/images/divider.webp" alt="" width="100%"></p>
+<p align="center"><sub>Real screens with test data.</sub></p>
 
-## A look inside
+Clients never have to guess where they are. The same four steps sit above requests, payment, contracts and delivery, with one line that says what to do next.
 
-### Find a team
-
-<img src="Document/images/screen-marketplace.webp" alt="Find Your Team page with filters, provider cards and the selected team" width="100%">
-
-### Ask Sara
-
-Sara is the assistant in every signed-in workspace. She answers only about TEAMLY, reads only what the user may see and draws charts from the database. She prepares an action, and nothing is saved until the user presses **Confirm**.
-
-<p align="center">
-  <img src="Document/images/sara-chart.webp" alt="Sara shows a chart of requests by status" width="40%">
-  &nbsp;&nbsp;&nbsp;
-  <img src="Document/images/sara-action.webp" alt="Sara shows a Create a project card with Confirm and Not now" width="40%">
-</p>
-
-### Work in Arabic or English
+Every page also works in Arabic, with the whole layout mirrored:
 
 <table>
   <tr>
@@ -87,110 +92,102 @@ Sara is the assistant in every signed-in workspace. She answers only about TEAML
   </tr>
 </table>
 
-### Choose a provider plan
+## 🎈 Say hi to Sara
 
-| Plan | Individual | Company | Accepted requests a month | In search |
-|---|---|---|---|---|
-| **Free** | 0 JOD | 0 JOD | 1 | Standard position |
-| **Professional** | 7.08 JOD | 14.17 JOD | 10 | Above Free, highlighted card |
-| **Business** | 10.63 JOD | 21.26 JOD | No limit | First, Featured badge and performance insights |
+<p><img src="Document/readme/sara.svg" alt="Sara, the assistant, draws a chart of requests by status and prepares a new project. It is saved only after the user presses Confirm." width="100%"></p>
 
-<img src="Document/images/screen-plans.webp" alt="Choose Your Plan page with Free, Professional and Business" width="100%">
+Sara is the assistant with the balloons. She lives in every signed-in workspace, speaks both languages and knows only TEAMLY.
 
-<p align="center"><img src="Document/images/divider.webp" alt="" width="100%"></p>
+- 📊 **Answers from the database** and draws the chart. She sees only what the user may see.
+- 🪄 **Prepares the work**, such as a new project. Nothing is saved until the user presses **Confirm**.
+- 🙅‍♀️ **Never pays, signs or changes a password.** Those belong to people.
 
-## How a booking works
+The AI runs on the same computer with [Ollama](https://ollama.com). Without it, Sara and the AI planner rest and everything else keeps working.
 
-```mermaid
-flowchart LR
-    A["Hold a time<br/>30 minutes"] --> B["Send request<br/>48 hours to answer"]
-    B --> C{"Provider's<br/>answer"}
-    C -- Accept --> D["Join the<br/>project chat"]
-    C -- Decline or expire --> A
-    D --> E["Sign and pay<br/>deposit + 15% fee"]
-    E --> F["Deliver<br/>the service"]
-    F --> G["Settle<br/>and review"]
-    classDef dark fill:#355E3B,stroke:#355E3B,color:#ffffff
-    classDef soft fill:#EAF4E8,stroke:#6F9B73,color:#26332A
-    classDef gold fill:#FFF5D9,stroke:#C9A84C,color:#26332A
-    class A,G dark
-    class B,D,E,F soft
-    class C gold
-```
-
-1. **Request.** The client holds a time slot for 30 minutes and sends the request. The provider has 48 hours to answer.
-2. **Answer.** Accepting adds the provider to the project chat. A company can accept only after every assigned employee approves.
-3. **Agreement and deposit.** Both sides sign. The client pays the deposit and a 15% TEAMLY fee.
-4. **Work.** The steps depend on the service: service only, delivery only, or delivery and return.
-5. **Completion.** The balance is settled, returned items are inspected where needed, and the client can leave a review once the project is complete.
+## 🤔 Guess before you click
 
 <details>
-<summary><b>Rules worth knowing</b></summary>
+<summary><b>Can a provider leave before the client signs?</b></summary>
+<br>
 
-- A booking keeps a copy of the service terms, so later price changes do not affect it.
-- The client can send four free messages in a project chat. After that, the chat continues only when the deposit is paid for every accepted provider in the project. Accepting another provider pauses it again until that deposit is paid.
-- A provider must write a reason to reject a request. The client sees it in the notification and in Request Tracking.
-- Cancelling a project withdraws its pending requests and frees the reserved times. A project with accepted work cannot be cancelled.
-- Providers see only their own request, price and status in a shared project.
-- Paid plans also come first in replacement suggestions. An ended paid plan returns to Free. Prices and limits are in `Services/ProviderPlans.cs`.
-- Sara never pays, signs or changes a password. Her rules are in `Services/AssistantTools.cs`.
-- Chat images open only for members of the conversation and admins.
+No. Deposit, provider signature, client signature. Only then can the trip start.
 
 </details>
 
-## Built with
+<details>
+<summary><b>Can they chat before paying?</b></summary>
+<br>
 
-| Part | Technology |
-|---|---|
-| **Application** | ASP.NET Core MVC on .NET 10, C# and Razor |
-| **Data** | SQL Server with Entity Framework Core (Code First) |
-| **Accounts** | ASP.NET Core Identity with role-based access |
-| **Interface** | JavaScript and CSS, with right-to-left and left-to-right layouts |
-| **Services** | Ollama for local AI, MailKit for email, SkiaSharp for images |
-| **Payments** | JoPACC/CliQ **sandbox**. No real money moves |
+A little. The client has **four free messages** in a project chat. It opens fully when the deposit of every accepted provider in the project is paid.
+
+</details>
+
+<details>
+<summary><b>Can two providers in one project see each other's price?</b></summary>
+<br>
+
+No. Each one sees only their own request, price and status.
+
+</details>
+
+<details>
+<summary><b>What happens if the client disagrees with a damage fee?</b></summary>
+<br>
+
+They report the problem instead of signing. The case goes to a TEAMLY admin, who sees the photos from both trips and decides.
+
+</details>
 
 <p align="center"><img src="Document/images/divider.webp" alt="" width="100%"></p>
 
-## Getting started
+## 🧵 Behind the ribbon
 
-You need the .NET 10 SDK and SQL Server on the local machine. Visual Studio is optional, and [Ollama](https://ollama.com) is only for the AI features.
+<p><img src="Document/readme/parts.svg" alt="How TEAMLY is built: a browser talks to an ASP.NET Core MVC application, which uses SQL Server, Ollama for local AI, Gmail for email and the JoPACC sandbox for test payments." width="100%"></p>
 
-1. Clone the repository.
+| Folder | What is inside |
+|---|---|
+| 🚪 [Areas](Areas/) and [Controllers](Controllers/) | Pages and requests for clients, providers, companies and admins |
+| ⚙️ [Services](Services/) | The rules: requests, bookings, signatures, plans, email and Sara |
+| 🗃️ [Data](Data/) and [Migrations](Migrations/) | 47 tables, created Code First |
+| 🪟 [Views](Views/) and [ViewComponents](ViewComponents/) | Public pages, booking pages and shared parts |
+| 🎨 [wwwroot](wwwroot/) | Styles, scripts, pictures and the Arabic translation |
+| 📚 [Document](Document/) | The documentation, the presentation and the drawings on this page |
 
-   ```powershell
-   git clone https://github.com/sarasawalmeh30-debug/Final_Teamly1.git
-   cd Final_Teamly1
-   ```
-
-2. Check the `Teamly` connection string in `appsettings.json`. It uses the default local SQL Server instance and a database named `TEAMLYDB`.
-
-3. Start the application.
-
-   ```powershell
-   dotnet run --project TEAMLY.Mvc.csproj --launch-profile https
-   ```
-
-   In Visual Studio, open `TEAMLY-MVC.sln` and run the `https` profile.
-
-4. Open <https://localhost:7267> or <http://localhost:5065>.
-
-In Development, startup applies any pending migrations automatically.
+Built with C# on .NET 10, ASP.NET Core Identity, Entity Framework Core, Razor, JavaScript and CSS. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together.
 
 <details>
-<summary><b>Turn on the AI features</b></summary>
+<summary><b>🗝️ Good files to open first</b></summary>
+<br>
+
+- `Services/Fulfillment.cs`: every booking stage, signature, payment and return
+- `Services/Projects/ProjectWorkflowService.cs`: sending, answering and expiring requests
+- `ViewComponents/ClientStepsViewComponent.cs`: the four steps and the client's next step
+- `Services/ProviderPlans.cs`: plan prices and limits
+- `Services/AssistantTools.cs`: what Sara can read and prepare for each role
+- `Services/Accounts.cs`: sign-in, registration, email codes and password reset
+- `wwwroot/js/language.js` and `wwwroot/js/ar.json`: translation and text direction
+
+The live pages are the Razor views. Old `.html` addresses redirect to them through `Services/LegacyPages.cs`.
+
+</details>
+
+## 🎁 Open the box
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and SQL Server on the local machine. Commands are PowerShell.
 
 ```powershell
-ollama pull gemma4:12b
+git clone https://github.com/sarasawalmeh30-debug/Final_Teamly1.git
+cd Final_Teamly1
+dotnet run --project TEAMLY.Mvc.csproj --launch-profile https
 ```
 
-Keep Ollama running at `http://localhost:11434`. The rest of the application works without it.
-
-</details>
+Then open <https://localhost:7267>. In Development, the first run creates the database and applies the migrations. In Visual Studio, open `TEAMLY-MVC.sln` and run the `https` profile.
 
 <details>
-<summary><b>Add demo data</b></summary>
+<summary><b>🌼 Add demo accounts</b></summary>
+<br>
 
-Seeding is off by default. To create roles, service categories and demo accounts, turn it on for one run:
+Turn seeding on for one run:
 
 ```powershell
 $env:SeedDemoData = "true"
@@ -198,103 +195,61 @@ dotnet run --project TEAMLY.Mvc.csproj --launch-profile https
 Remove-Item Env:SeedDemoData
 ```
 
-The demo accounts are defined in `Data/TeamlySeeder.cs`. Use them only on a local database.
+The accounts are in `Data/TeamlySeeder.cs`. Use them only on a local database.
 
 </details>
 
 <details>
-<summary><b>Configuration</b></summary>
+<summary><b>🎈 Wake up Sara (optional)</b></summary>
+<br>
 
-| Setting | Purpose |
+Install [Ollama](https://ollama.com), then download the model and keep Ollama running:
+
+```powershell
+ollama pull gemma4:12b
+```
+
+</details>
+
+<details>
+<summary><b>🔑 Settings</b></summary>
+<br>
+
+| Setting | What it controls |
 |---|---|
-| `ConnectionStrings:Teamly` | SQL Server connection |
-| `Ollama:BaseUrl`, `Ollama:Model` | Local AI endpoint and model |
-| `AccountEmail:From` | Sender address |
-| `AccountEmail:AppPassword` | Gmail app password for the sender. **Keep it out of Git.** |
-| `AccountEmail:PublicBaseUrl` | Base address used in email links |
-| `JoPacc:BaseUrl`, `JoPacc:InitiationPath` | Payment sandbox |
-| `SeedDemoData` | Adds demo data at startup in Development |
+| `ConnectionStrings:Teamly` | The SQL Server connection |
+| `AccountEmail:From`, `AccountEmail:AppPassword` | The Gmail sender. New clients confirm their email with a code, so sign-up needs it |
+| `AccountEmail:PublicBaseUrl` | The address used in email links |
+| `Ollama:BaseUrl`, `Ollama:Model` | The local AI |
+| `JoPacc:BaseUrl`, `JoPacc:InitiationPath` | The payment sandbox |
 
-Store the email password with user secrets:
+Keep the email password in user secrets, never in the code:
 
 ```powershell
 dotnet user-secrets set "AccountEmail:AppPassword" "<app-password>" --project TEAMLY.Mvc.csproj
 ```
 
-New client accounts confirm their address with an emailed code, so email must be configured before they can sign in.
-
-</details>
-
-## For developers
-
-<details>
-<summary><b>Project structure</b></summary>
-
-```text
-Areas/
-  Admin/  Client/  Company/  Provider/   Controllers and views for each role
-  */Models/                              View models that the controllers pass to their views
-Controllers/        Public pages, sign-in, bookings, payments, workspace assistant
-Contracts/          The task form that is sent to an employee by email
-Data/               TeamlyDbContext, entities and demo data
-Database/           Database notes and SQL script
-Document/           Project documentation, presentation and README images
-Migrations/         EF Core migrations
-Services/           Requests, bookings, plans, payments, notifications, assistant and email
-Views/              Public pages, booking pages and shared layouts
-tools/              Workflow checks and a return demo
-wwwroot/            CSS, JavaScript, images and translations
-```
-
-Useful starting points:
-
-- `Services/Accounts.cs`: sign-in, registration, email codes and password reset
-- `Services/Projects/ProjectWorkflowService.cs`: sending, answering, cancelling and expiring requests
-- `Services/Projects/ClientTeam.cs`: the providers a client or guest picks before sending, kept in the database
-- `Services/ProviderWorkspace.cs`: what the provider pages show, limited to the signed-in provider
-- `Services/CompanyTeam.cs`: employees, assignments, invitation emails and team approval
-- `Services/PortfolioFiles.cs`: checks and stores portfolio photos and videos
-- `Services/Fulfillment.cs`: booking stages, signatures, payments and returns
-- `Services/ProviderPlans.cs`: plan prices, limits and renewals
-- `Services/AssistantTools.cs`: what Sara can read and prepare for each role
-- `wwwroot/js/teamly-client.js`: shared requests and dialogs
-- `wwwroot/js/language.js` and `wwwroot/js/ar.json`: translation and text direction
-
-The live pages are the Razor views. Old `.html` page addresses redirect to their MVC routes, listed in `Services/LegacyPages.cs`. Editing a matching HTML file under `wwwroot` does not change the live page, except `home_page/home.html`, which the home page uses. See [ARCHITECTURE.md](ARCHITECTURE.md) for more.
-
 </details>
 
 <details>
-<summary><b>Database changes</b></summary>
+<summary><b>🧪 Change the database or run the checks</b></summary>
+<br>
 
-After changing an entity or `TeamlyDbContext`:
+After changing an entity (needs the `dotnet-ef` tool):
 
 ```powershell
 dotnet ef migrations add <MigrationName> --project TEAMLY.Mvc.csproj
 dotnet ef database update --project TEAMLY.Mvc.csproj
 ```
 
-These commands need the `dotnet-ef` tool.
+`./tools/WorkflowChecks.ps1` runs the main booking flows on a temporary LocalDB database and deletes it afterwards. It does not touch `TEAMLYDB`.
 
 </details>
 
-<details>
-<summary><b>Workflow checks</b></summary>
+## 🌙 Not yet
 
-```powershell
-./tools/WorkflowChecks.ps1
-```
-
-The script needs SQL Server LocalDB. It creates a temporary database, runs the main booking flows and deletes the database afterwards. It does not touch `TEAMLYDB`.
-
-</details>
-
-## Current limits
-
-- **Payments are simulated.** JoPACC runs as a sandbox and no real money moves. Checkout is available only in the Development environment.
-- **AI needs a local model.** The planner and Sara are unavailable when Ollama is not running.
-- **Uploads are stored on disk** under `wwwroot/uploads` and are not part of the repository. Back them up separately.
+TEAMLY runs on a local computer and has no public address. Checkout works only in the Development environment, with test payments. Uploaded files stay on disk under `wwwroot/uploads` and are not in this repository.
 
 <p align="center"><img src="Document/images/divider.webp" alt="" width="100%"></p>
 
-<p align="center"><b>TEAMLY</b> · Designed and developed by Sara Sawalmeh · Orange Coding Academy, 2026</p>
+<p align="center">💌 ➜ 💳 ➜ ✍️ ➜ 🚐 ➜ 🎉<br><sub><b>TEAMLY</b> · Designed and developed by Sara Sawalmeh</sub></p>

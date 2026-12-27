@@ -70,6 +70,24 @@ else {<a href="/Bookings/Index">← All bookings</a>}
     }
 </aside>
 <div class="agreement-main">
+@{
+    // Who has to act before the booking can move on.
+    var booking = b.Stage=="Booking agreement" || current?.Kind=="Booking agreement";
+    var wait = (actor,b.Stage) switch {
+        ("Provider","Booking agreement") when !b.DepositPaid && b.Due()>0 => "Waiting for the client to pay the deposit. You sign after that.",
+        ("Provider","Awaiting client signature") when booking => "Waiting for the client to read and sign. You can move after that.",
+        ("Provider","Awaiting client signature") when current?.Kind=="Delivery agreement" => "Waiting for the client to check the items and sign.",
+        ("Provider","Awaiting client signature") when current?.Kind=="Return agreement" => "Waiting for the client to check the return and sign. You can leave after that.",
+        ("Provider","Deposit due") => "Waiting for the client to pay the deposit.",
+        ("Client","Booking agreement") when !b.DepositPaid && b.Due()>0 => "Pay the deposit first. The provider signs after that.",
+        ("Client","Booking agreement") => "Your deposit is recorded. Waiting for the provider to sign.",
+        _ => null
+    };
+    // The provider's own words and the time for the version that waits for a signature.
+    var written = current==null ? null : b.Events.Where(e=>e.Actor=="Provider" && e.Action is "Sign agreement" or "Delivered / installed" or "Record inspection").MaxBy(e=>e.Version);
+    var words = b.Inspection==null ? written?.Note : written?.Note?.Replace(b.Inspection.Trim(),"").Replace($"Claim {b.Claim} JOD","");
+}
+@if(wait!=null){<section class="flow-card trip-wait" data-section="overview"><i class="fa fa-hourglass-half" aria-hidden="true"></i> <span>@wait</span></section>}
 @if(actor=="Provider" && b.Mode!=FulfillmentType.ServiceOnly){
     <section class="flow-card return-trip" data-section="overview">
         <h2>Trip tracking</h2>
@@ -85,8 +103,8 @@ else {<a href="/Bookings/Index">← All bookings</a>}
         <partial name="_OutboundTrip" model="b.Outbound()" />
         <partial name="_ReturnTrip" model="b" />
         @if(b.Inspection!=null && b.Claim==0){<p>Compensation · 0.00 JOD</p>}
-        @foreach(var e in b.Events.Where(e=>e.Action is "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence").OrderByDescending(e=>e.Version)){
-            <details open="@(e.Action=="Dispute")"><summary>@e.Action · @Stamp(e.At) Amman</summary><p dir="auto">@e.Note</p></details>
+        @foreach(var e in b.Events.Where(e=>e.Action is "Dispute" or "Object" or "Decide claim" or "Request evidence" or "Provide evidence").OrderByDescending(e=>e.Version)){
+            <details open="@(e.Action is "Dispute" or "Object")"><summary>@(e.Action=="Object"?"Client reported a problem":e.Action) · @Stamp(e.At) Amman</summary><p dir="auto">@e.Note</p></details>
         }
     </section>
 }
@@ -110,7 +128,7 @@ else {<a href="/Bookings/Index">← All bookings</a>}
 }
 <section class="flow-card signatures" data-section="agreements">
     <h2><i class="fa fa-pencil"></i> Signatures</h2>
-    @if(!b.Agreements.Any()){<p>@(b.Mode==FulfillmentType.ServiceOnly?"The provider signs first.":"The provider uploads setup photos and signs the receipt on delivery.") The client then reviews and signs the same document.</p>}
+    @if(!b.Agreements.Any()){<p>@(b.Mode==FulfillmentType.ServiceOnly?"The provider signs after the deposit.":"The provider signs after the deposit, then again on delivery and on return.") The client then reviews and signs the same document.</p>}
     @foreach(var a in b.Agreements.OrderByDescending(a=>a.Id)){
         var icon = a.Kind switch { "Return agreement" => "undo", "Delivery agreement" => "truck", "Booking agreement" => "calendar-o", _ => "file-text-o" };
         var state = a.ConfirmedAt!=null ? "signed" : a.Objection!=null ? "reported" : current?.Id==a.Id ? "pending" : "earlier";
@@ -138,6 +156,15 @@ else {<a href="/Bookings/Index">← All bookings</a>}
         </div>
     }
     @if(current!=null){
+        <div class="provider-words">
+            <strong><i class="fa fa-clock-o" aria-hidden="true"></i> <span>Service time</span> · @Stamp(b.Starts) – @Stamp(b.Ends)</strong>
+            @if(!string.IsNullOrWhiteSpace(words)){<small>Message from the provider</small><p class="lines" dir="auto" data-user-content>@words.Trim()</p>}
+        </div>
+        @if(current.Kind=="Return agreement"){
+            @foreach(var id in images[written?.Id ?? 0]){
+                <a href="/Bookings/Proof/@id" target="_blank"><img class="proof" src="/Bookings/Proof/@id" alt="Return inspection photo"></a>
+            }
+        }
         @if(current.Kind=="Delivery agreement"){
             <h3>Delivery receipt · @current.Cash.ToString("0.00") JOD received on site</h3>
             @foreach(var id in images[b.Events.Where(e=>e.Action=="Delivered / installed").OrderByDescending(e=>e.Version).Select(e=>e.Id).FirstOrDefault()]){
@@ -190,11 +217,11 @@ else {<a href="/Bookings/Index">← All bookings</a>}
             var late = b.Stage==ClaimDeadlines.Unpaid || b.ClaimOverdue();
             <div class="claim-limit @(late?"is-late":"")">
                 @if(b.Stage==ClaimDeadlines.Unpaid){<strong>Closed without payment</strong>}
-                else {<strong>@(late?"Payment was due by":b.Stage=="Compensation due"?"Pay by":b.Stage=="Claim review"?"Reply by":"Send evidence by")</strong> <time>@Stamp(b.ClaimDue!.Value) Amman</time>}
+                else {<strong>@(late?"Payment was due by":b.Stage=="Compensation due"?"Pay by":b.AwaitingAnswer()?"Reply by":"Send evidence by")</strong> <time>@Stamp(b.ClaimDue!.Value) Amman</time>}
                 <p>@(b.Stage switch {
                     ClaimDeadlines.Unpaid => "The client cannot make new bookings until this amount is paid.",
                     "Compensation due" => late ? "The client cannot make new bookings until this amount is paid." : "After this date, the client cannot make new bookings until it is paid.",
-                    "Claim review" => "If the client does not reply by then, TEAMLY will decide the claim.",
+                    _ when b.AwaitingAnswer() => "If the client does not reply by then, TEAMLY will decide the claim.",
                     _ => "TEAMLY will decide with the evidence available by then." })</p>
             </div>
         }
@@ -209,23 +236,35 @@ else {<a href="/Bookings/Index">← All bookings</a>}
 }
 @foreach(var next in b.Actions(actor).Where(x=>x!="Request pickup")){
     var installation = next=="Delivered / installed";
-    <form class="flow-card" id="@(next is "Sign agreement" or "Countersign" || installation ? "signature-form" : next=="Start delivery"?"dispatch":null)" asp-action="Advance" asp-route-id="@b.Id" method="post" enctype="multipart/form-data">
+    <form class="flow-card" id="@(next is "Sign agreement" or "Countersign" or "Record inspection" || installation ? "signature-form" : next=="Start delivery"?"dispatch":null)" asp-action="Advance" asp-route-id="@b.Id" method="post" enctype="multipart/form-data">
         @if(next=="Object"){
             <h2 style="color:#a63729"><i class="fa fa-exclamation-triangle"></i> I disagree – Report a problem</h2>
             <p>This agreement will stay unsigned. TEAMLY admins and the provider will be notified.</p>
+            @if(current?.Kind=="Return agreement" && b.Claim>0){<p>TEAMLY will decide the compensation.</p>}
+            else if(current?.Kind is "Return agreement" or "Delivery agreement"){<p>The provider will correct the details and sign again.</p>}
             <label>What is wrong? (required)
                 <textarea name="Note" dir="auto" rows="3" required maxlength="2000" placeholder="Describe the issue with the items, amount or agreement"></textarea>
             </label>
         } else {
             <h2><i class="fa fa-pencil-square-o"></i> @(next=="Countersign"?"I agree – Review & sign":next)</h2>
         }
+        @if(next=="Countersign"){
+            <p>@(current?.Kind switch {
+                "Booking agreement" => "Read the time and what the provider wrote, then sign. The provider can move only after you sign.",
+                "Delivery agreement" => "Check the photos, the items and the cash amount, then sign.",
+                "Return agreement" => "Check the photos and the quantities, then sign. The provider can leave after you sign.",
+                _ => "Check the details, then sign." })</p>
+            @if(current?.Kind=="Return agreement" && b.Claim>0){
+                <p class="trip-wait"><span>Signing also accepts this compensation:</span> <bdi>@Money(b.Claim)</bdi></p>
+            }
+        }
+        @if(next=="Sign agreement" && b.Stage=="Booking agreement"){
+            <p><span>The deposit is recorded:</span> <bdi>@Money(b.Deposit)</bdi></p>
+        }
         @if(next=="Close as unpaid"){<p>Use this when the client does not pay. The case closes, the unpaid amount stays on record, and the client still cannot make new bookings until it is paid.</p>}
         @if(next=="Compensation received"){<p>Confirm this only if the client paid you @Money(b.Claim) in cash. The claim will be recorded as paid.</p>}
         <input type="hidden" name="Version" value="@b.Version">
         <input type="hidden" name="ActionName" value="@next">
-        @if(next=="Start delivery" && current?.Kind=="Booking agreement"){
-            <p>Starting the trip keeps the unsigned booking version for reference. The client will sign the delivery receipt after setup.</p>
-        }
         @if(installation){<p>Upload a setup photo and sign the cash receipt. The client must confirm the same amount before it is recorded. Remaining balance: @Money(b.Balance).</p>}
         @if(next=="Schedule pickup")
         {
@@ -279,18 +318,19 @@ else {<a href="/Bookings/Index">← All bookings</a>}
             <p class="inspection-sum" aria-live="polite"></p>
         }
         @if(next is not ("Countersign" or "Object")){
-            <label>Notes<input dir="auto" name="Note" maxlength="2000" required="@(next is "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence" or "Close as unpaid")"></label>
+            var firstSign = next=="Sign agreement" && b.Stage=="Booking agreement";
+            <label>@(firstSign?"Message to the client":"Notes")<input dir="auto" name="Note" maxlength="2000" placeholder="@(firstSign?"When you will arrive and what to prepare":null)" required="@(firstSign || next is "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence" or "Close as unpaid")"></label>
         }
         @if(next is "Delivered / installed" or "Record inspection" or "Finish service" or "Dispute" or "Provide evidence" or "Object"){
             <label>Photos · up to 5, 10 MB each, 30 MB total<input type="file" name="Photos" multiple accept="image/jpeg,image/png,image/webp" required="@(next is "Delivered / installed" or "Record inspection")"></label>
         }
-        @if(installation || next is "Sign agreement" or "Countersign"){
-            <label><input type="checkbox" name="Consent" value="true" required> I confirm the terms, amounts, and evidence above.</label>
+        @if(installation || next is "Sign agreement" or "Countersign" or "Record inspection"){
+            <label><input type="checkbox" name="Consent" value="true" required> @(next=="Sign agreement" && b.Stage=="Booking agreement"?"The deposit reached me and I confirm the booking details.":"I confirm the terms, amounts, and evidence above.")</label>
             <h3>Draw your signature</h3>
             <canvas width="720" height="208" aria-label="Draw your signature"></canvas>
             <input type="hidden" name="Signature"><button type="button" data-clear>Clear signature</button>
         }
-        <p role="alert"></p><button style="@(next=="Object"?"background:#a63729":null)">@(next=="Object"?"Send report to admin":installation?"Sign & send delivery receipt":next=="Record inspection"?"Save inspection":next=="Countersign"?"Confirm & sign":next) →</button>
+        <p role="alert"></p><button style="@(next=="Object"?"background:#a63729":null)">@(next=="Object"?"Send report to admin":installation?"Sign & send delivery receipt":next=="Record inspection"?"Sign & send return record":next=="Countersign"?"Confirm & sign":next) →</button>
     </form>
 }
 @if(messages.Count>0){

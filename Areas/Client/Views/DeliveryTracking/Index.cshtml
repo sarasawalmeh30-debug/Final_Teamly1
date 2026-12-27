@@ -22,7 +22,7 @@
     </div>
     @if(ViewData["Filtered"] is true){<a href="/Client/DeliveryTracking/Index">All projects &rarr;</a>}
 </header>
-<partial name="~/Views/Shared/_DeliveryGuide.cshtml" />
+@await Component.InvokeAsync("ClientSteps", new { current = "delivery" })
 <p class="dispatch-none" hidden>No bookings match this filter.</p>
 <div class="records-scroll" role="region" aria-label="Delivery tracking" tabindex="0">
 <table class="client-records delivery-list" aria-label="Delivery tracking by booking">
@@ -148,6 +148,7 @@
     </tbody>
 </table>
 </div>
+<partial name="~/Views/Shared/_DeliveryGuide.cshtml" />
 <script src="/Tracking/delivery.js" defer asp-append-version="true"></script>
 <script>
     function openLinkedTrip() {

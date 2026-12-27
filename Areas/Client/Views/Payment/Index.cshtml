@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/payment_client/payment.css" asp-append-version="true">
     <link rel="stylesheet" href="/sidebar_client/sidbar.css">
     <link rel="stylesheet" href="/js/jopacc.css">
+    <link rel="stylesheet" href="/Tracking/steps.css" asp-append-version="true">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <script src="/js/teamly-client.js"></script>
     <script src="/js/jopacc.js"></script>
@@ -33,6 +34,7 @@
             <h1>Payment</h1>
             <p>Your first payment covers the provider deposit and TEAMLY’s 15% fee. Pay the remaining balance at delivery or completion.</p>
         </header>
+        @await Component.InvokeAsync("ClientSteps", new { current = "payment" })
         <section class="group-selector">
             <div class="section-title"><div class="section-number"><i class="fa fa-folder-open-o"></i></div><h2>Project</h2></div>
             @if(project == null){
@@ -90,7 +92,7 @@
                                 <button class="pay-button" data-pay="bookings/@b.Id/@b.Version" data-amount="@b.Due().ToString(System.Globalization.CultureInfo.InvariantCulture)" data-title="@paymentTitle · @r.Provider.DisplayBusinessName">Review &amp; pay @b.Due().ToString("0.00") JOD</button>
                             }
                             @if(b.Stage is "Booking agreement" or "Awaiting client signature"){
-                                <p class="checkout-help">@(b.Mode==FulfillmentType.ServiceOnly?"Both signatures are required before work starts.":"Delivery can start after payment. Both parties sign the delivery receipt after setup.")</p>
+                                <p class="checkout-help">@(b.Mode==FulfillmentType.ServiceOnly?"Both signatures are required before work starts.":"The provider signs after this payment. Then you sign, and delivery can start.")</p>
                                 <a class="back-link" href="/Bookings/Details/@b.Id">Review agreement →</a>
                             }
                         }

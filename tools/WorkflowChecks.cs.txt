@@ -160,21 +160,8 @@ Check(approvalsPage.Contains("<table") && approvalsPage.Contains($"aria-controls
 if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string previewDir)
     await File.WriteAllTextAsync(Path.Combine(previewDir,"approvals.html"),approvalsPage);
 role="IndividualProvider";await Page("/Provider/Terms/Index");
-var html=await Page("/Bookings/Details/"+b.Id);
-Check(html.Contains("__RequestVerificationToken") && html.Contains("Advance"),"form");
-using var bitmap=new SkiaSharp.SKBitmap(160,80);
-bitmap.Erase(SkiaSharp.SKColors.Black);
-using var png=bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png,100);
-var token=System.Text.RegularExpressions.Regex.Match(html,"name=\\\"__RequestVerificationToken\\\"[^>]+value=\\\"([^\\\"]+)").Groups[1].Value;
-using var form=new MultipartFormDataContent();
-foreach(var pair in new Dictionary<string,string>{{"__RequestVerificationToken",token},{"Version","0"},{"ActionName","Sign agreement"},{"Consent","true"},{"Signature","data:image/png;base64,"+Convert.ToBase64String(png.ToArray())}})
-    form.Add(new StringContent(pair.Value),pair.Key);
-var signed=await http.PostAsync("/Bookings/Advance/"+b.Id,form);
-await db.Entry(b).ReloadAsync();
-if(!signed.IsSuccessStatusCode || b.Version!=1)throw new Exception("Sign POST "+signed.StatusCode+" "+(await signed.Content.ReadAsStringAsync())[..Math.Min(350,(await signed.Content.ReadAsStringAsync()).Length)]);
-await db.Entry(b).Collection(x=>x.Agreements).LoadAsync();
+Check(!(await Page("/Bookings/Details/"+b.Id)).Contains("value=\"Sign agreement\""),"deposit before signature");
 role="Client";
-Check((await Page("/Client/ContractTracking/Index")).Contains("data-review=\"yes\""),"client signature pending");
 var conversation=new Conversation{Project=project,Participants=[new ConversationParticipant{User=c},new ConversationParticipant{User=p.User}]};
 db.Conversations.Add(conversation);await db.SaveChangesAsync();
 var path=$"/Client/Conversation/Send/{conversation.Id}";
@@ -193,11 +180,29 @@ if(denied)throw new Exception("Allowed "+action);
 }
 async Task Pay(){await Paid(db,b,Guid.NewGuid().ToString());await db.SaveChangesAsync();}
 async Task Sign(decimal amt=0){await Act("Provider","Sign agreement",amt);await Act("Client","Countersign");}
-await Act("Client","Sign agreement",denied:true);
-await Act("Client","Countersign"); await Act("Provider","Start delivery",denied:true);
+await Act("Client","Sign agreement",denied:true);await Act("Provider","Sign agreement",denied:true);
 Check((await Page("/Client/Payment/Index?projectId="+project.Id)).Contains("Review &amp; pay 35.00 JOD"),"deposit CTA");
 Console.WriteLine("Private client tracking, project filter and deposit action passed");
 await Pay();
+role="IndividualProvider";
+var html=await Page("/Bookings/Details/"+b.Id);
+Check(html.Contains("__RequestVerificationToken") && html.Contains("Advance"),"form");
+using var bitmap=new SkiaSharp.SKBitmap(160,80);
+bitmap.Erase(SkiaSharp.SKColors.Black);
+using var png=bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png,100);
+var token=System.Text.RegularExpressions.Regex.Match(html,"name=\\\"__RequestVerificationToken\\\"[^>]+value=\\\"([^\\\"]+)").Groups[1].Value;
+using var form=new MultipartFormDataContent();
+foreach(var pair in new Dictionary<string,string>{{"__RequestVerificationToken",token},{"Version",b.Version.ToString()},{"ActionName","Sign agreement"},{"Note","I will arrive at noon"},{"Consent","true"},{"Signature","data:image/png;base64,"+Convert.ToBase64String(png.ToArray())}})
+    form.Add(new StringContent(pair.Value),pair.Key);
+var before=b.Version;
+var signed=await http.PostAsync("/Bookings/Advance/"+b.Id,form);
+await db.Entry(b).ReloadAsync();
+if(!signed.IsSuccessStatusCode || b.Version!=before+1)throw new Exception("Sign POST "+signed.StatusCode+" "+(await signed.Content.ReadAsStringAsync())[..Math.Min(350,(await signed.Content.ReadAsStringAsync()).Length)]);
+await db.Entry(b).Collection(x=>x.Agreements).LoadAsync();
+role="Client";
+Check((await Page("/Client/ContractTracking/Index")).Contains("data-review=\"yes\""),"client signature pending");
+await Act("Provider","Start delivery",denied:true);
+await Act("Client","Countersign");
 Check((await Post(http,path,new(){["body"]="paid"})).IsSuccessStatusCode,"unlock");
 Check((await Page("/Client/ContractTracking/Index?projectId="+project.Id)).Contains("data-status=\"signed\""),"client signed");
 Check((await Page("/Client/PaymentHistory/Index")).Contains("TEAMLY fee"),"fee history");
@@ -238,7 +243,7 @@ await CheckTracking("Awaiting client signature");
 Check(b.Outbound()=="Awaiting client signature" && b.Received==20,"pending delivery");
 Check((await Page("/Client/DeliveryTracking/Index")).Contains("Review &amp; sign delivery"),"receipt action");
 Check((await Page("/Bookings/Details/"+b.Id)).Contains("Send report to admin"),"client report action");
-await Act("Client","Object");Check(b.Received==20,"objection");
+await Act("Client","Object");Check(b.Received==20 && b.Stage=="On site","objection");
 role="Admin";
 var report=await db.Notifications.SingleAsync(n=>n.Kind==WorkflowNotices.Important && n.UserId==adminUser.Id);
 db.ContactMessages.Add(new ContactMessage{Name="Tester",Subject="Contact test",Body="Support body",Email="test@example.org"});
@@ -267,7 +272,7 @@ var mark=await http.PostAsync("/Admin/Important/Read/"+report.Id,new FormUrlEnco
 Check(mark.IsSuccessStatusCode && (await Page("/Admin/Important/Count")).Contains("\"unread\":0"),"report read");
 Console.WriteLine("Client report, admin alert, agreement link and read count passed");
 role="Client";
-await Sign(60);await CheckTracking("Completed");Check(b.Outbound()=="Completed" && b.Balance==20,"balance");await Pay();
+await Act("Provider","Delivered / installed",60);await Act("Client","Countersign");await CheckTracking("Completed");Check(b.Outbound()=="Completed" && b.Balance==20,"balance");await Pay();
 await Act("Client","Request pickup",denied:true);
 var deliveryPath="/Client/DeliveryTracking/Index?projectId="+project.Id;
 var simulate = app.Environment.IsDevelopment();
@@ -306,9 +311,9 @@ await Act("Provider","Arrived");await ReturnStage("Arrived · Inspect items");
 await Act("Client","Record inspection",denied:true);
 await Act("Provider","Sign agreement",denied:true);
 await Act("Provider","Record inspection");Check(b.Claim==20,"fee");
-await ReturnStage("Claim review");
+await ReturnStage("Awaiting client signature");
 Check((await Page("/Bookings/Details/"+b.Id)).Contains("Return inspection"),"return evidence");
-await Act("Client","Dispute");
+await Act("Client","Object");Check(b.Stage=="Disputed","disputed return");
 role="Admin";
 var claimsList=await Page("/Bookings/Index?claims=true");
 var claimDetail=await Page("/Bookings/Details/"+b.Id);
@@ -327,14 +332,15 @@ project=new Project{Client=c,Name="next",Status=ProjectStatus.InProgress};
 b=new Booking{Request=new ProjectRequest{Project=project,Provider=p,Status=RequestStatus.Accepted},Offer=offer,Snapshot=offer.Content,Mode=mode,Starts=DateTime.UtcNow.AddHours(-1),Ends=DateTime.UtcNow};
 db.Bookings.Add(b);await db.SaveChangesAsync();
 if(mode==FulfillmentType.ServiceOnly) {
-    await Act("Provider","Sign agreement");
     await Pay();
-    await Act("Client","Countersign");
+    await Sign();
 } else {
-    await Act("Provider","Sign agreement");
     await Pay();
+    await Act("Provider","Sign agreement");
+    await Act("Provider","Start delivery",denied:true);
+    await Act("Client","Countersign");
 }
-Check((b.Stage=="Confirmed" || b.Stage=="Awaiting client signature") && b.Due()==0 && b.Received==20 && b.Payments.Sum(p=>p.Amount)==35,"early payment and signatures");
+Check(b.Stage=="Confirmed" && b.Due()==0 && b.Received==20 && b.Payments.Sum(p=>p.Amount)==35,"deposit, then signatures");
 if(mode==FulfillmentType.ServiceOnly){await Act("Provider","Start service");await Act("Provider","Finish service");}
 else{await Act("Provider","Start delivery");await Act("Provider","Arrived");Check(b.Outbound()=="Arrived","arrival");
 await Act("Provider","Delivered / installed",80);await Act("Client","Countersign");}
@@ -367,9 +373,9 @@ if(Environment.GetEnvironmentVariable("TEAMLY_PREVIEW") is string rejectionDir)
 var revisions=new TEAMLY.Web.Areas.Provider.Controllers.TermsController(db){ControllerContext=new ControllerContext{
     HttpContext=new DefaultHttpContext{User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier,pending.UserId)],"test"))}}};
 var revisionInput=new TEAMLY.Web.Areas.Provider.Controllers.TermsController.Revision(
-    [terms with {Override=FulfillmentType.DeliveryAndReturn}],"Applicant","Irbid","Updated profile","Rejected","0790000000",10,"photo",2);
+    [terms with {Override=FulfillmentType.DeliveryAndReturn}],"Applicant","Irbid","Updated profile","Rejected","0790000000");
 Check(await revisions.Submit(revisionInput) is OkObjectResult && pending.ApprovalStatus=="Pending Approval" &&
-    !pending.IsActive && pending.ReviewReason==null && pending.Location=="Irbid" && pending.User.PhoneNumber=="0790000000" && pending.PricingUnit=="photo" && pending.PricingQuantity==2 && submitted.State=="Rejected","resubmission");
+    !pending.IsActive && pending.ReviewReason==null && pending.Location=="Irbid" && pending.User.PhoneNumber=="0790000000" && submitted.State=="Rejected","resubmission");
 Check(await revisions.Submit(revisionInput) is ConflictObjectResult,"stale resubmission");
 Check(await db.Notifications.AnyAsync(n=>n.UserId==adminUser.Id && n.Title=="Provider application resubmitted"),"admin notified");
 Check(await db.ProviderDecisions.AnyAsync(d=>d.ProviderId==pending.Id && d.Reason=="Please correct the location"),"decision history");

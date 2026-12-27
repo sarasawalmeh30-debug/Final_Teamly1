@@ -54,6 +54,8 @@ dialog.cliq-review {
 .cliq-review .cliq-note { padding: 13px; border-radius: 12px; background: #f1f6ef; font-size: 14px; }
 .cliq-review [role=status] { color: #a33228; font-size: 13px; }
 .cliq-review.cliq-success [role=status] { color: #326139; }
+.cliq-review.cliq-success section { text-align: center; }
+.cliq-review.cliq-success section::before { content: "\2713"; display: grid; place-items: center; width: 64px; height: 64px; margin: 4px auto 14px; border-radius: 50%; background: #355e3b; color: white; font-size: 32px; font-weight: 700; box-shadow: 0 0 0 9px #e3eee1; }
 .cliq-review button { width: 100%; padding: 14px; border: none; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; }
 .cliq-review .cliq-confirm { margin-top: 14px; background: #355e3b; color: white; }
 .cliq-review .cliq-confirm:hover { background: #274c30; }

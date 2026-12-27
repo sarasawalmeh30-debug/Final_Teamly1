@@ -252,19 +252,12 @@
             if (error) throw new Error(error.textContent);
             if (!response.ok || !doc.querySelector('main [data-booking="'+id+'"]')) throw new Error("Check the booking status before trying again.");
             saving = false;
-            const updatedPage = doc.querySelector(".agreement-page");
             const action = form.elements.ActionName?.value;
-            const signNext = action==="Record inspection" &&
-                updatedPage?.querySelector('[name="ActionName"][value="Sign agreement"]');
-            if (signNext) {
-                reset();
-                booking(updatedPage,"actions");
-                close.focus({preventScroll:true});
-            } else dismiss();
+            dismiss();
             if (document.getElementById("important-inbox")) return;
             try {
                 await refresh(id,card);
-                if (!signNext) message(!action ? "Reply sent." : action==="Object" ? "Problem reported to TEAMLY admins. Agreement not signed." : "Booking updated.");
+                message(!action ? "Reply sent." : action==="Object" ? "Problem reported to TEAMLY admins. Agreement not signed." : "Booking updated.");
             } catch {
                 message("Saved. Refresh to see the latest status.");
             }

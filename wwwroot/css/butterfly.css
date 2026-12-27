@@ -1,0 +1,35 @@
+/* The butterfly that follows the visitor down the page. js/butterfly.js moves it. */
+.home-butterfly { position:fixed; top:0; left:0; z-index:90; width:clamp(36px,4.6vw,68px); aspect-ratio:380 / 620; pointer-events:none; opacity:0; transition:opacity .9s ease; will-change:transform; contain:layout style; }
+.home-butterfly.is-ready { opacity:1; }
+.home-butterfly-glow { position:absolute; inset:0; perspective:900px; transition:filter .6s ease; filter:drop-shadow(0 10px 9px rgba(24,62,40,.16)); }
+.home-butterfly.on-dark .home-butterfly-glow { filter:brightness(1.25) drop-shadow(0 0 10px rgba(226,244,219,.45)); }
+.home-butterfly img { position:absolute; inset:0; width:100%; height:100%; transform-origin:21.5% 56.5%; will-change:transform; }
+@media print { .home-butterfly { display:none; } }
+
+/* Section names. The butterfly writes them with glitter; --ink says how much is written. */
+main :is(.section-label, .cta-eyebrow, .eyebrow, .page-label) {
+    display: inline-block; text-transform: none;
+    margin-bottom: 4px; padding: .12em .4em; color: #3d6f49; font: 700 clamp(27px, 2.7vw, 36px)/1.25 'Caveat', 'Segoe Print', cursive; letter-spacing: 0;
+    background: linear-gradient(100deg, #2f5b3b 0 38%, #c39a45 50%, #2f5b3b 62% 100%) 100% 0 / 280% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+main .cta-eyebrow { font-size: clamp(23px, 2.7vw, 36px); }
+html[dir="rtl"] body main :is(.section-label, .cta-eyebrow, .eyebrow, .page-label) { font-family: inherit; font-size: clamp(20px, 1.8vw, 25px); line-height: 1.6; }
+.butterfly-sign {
+    --ink: -16;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(var(--ink) * 1%), transparent calc(var(--ink) * 1% + 16%));
+    mask-image: linear-gradient(to right, #000 calc(var(--ink) * 1%), transparent calc(var(--ink) * 1% + 16%));
+}
+[dir="rtl"] .butterfly-sign {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(var(--ink) * 1%), transparent calc(var(--ink) * 1% + 16%));
+    mask-image: linear-gradient(to left, #000 calc(var(--ink) * 1%), transparent calc(var(--ink) * 1% + 16%));
+}
+/* Other reveal effects must not hide a name while the butterfly writes it. */
+main .butterfly-sign.butterfly-sign { opacity: 1; transform: none; }
+main .butterfly-sign.is-written { background-position: 0 0; transition: background-position 1.5s ease-out; }
+.about-page main .eyebrow { font-size: clamp(23px, 2.2vw, 30px); }
+/* The room kept for the glitter must not push a name away from its heading. */
+.about-page main .eyebrow, .support-page .page-label { margin-inline: -.4em; }
+.about-page main .eyebrow-dot { display: none; }
+.support-page .page-label { background-image: linear-gradient(100deg, #e0c27c 0 38%, #fffbe9 50%, #e0c27c 62% 100%); }
+.butterfly-glitter { position: fixed; inset: 0; z-index: 89; width: 100%; height: 100%; pointer-events: none; }
+@media print { .butterfly-glitter { display: none; } .butterfly-sign { -webkit-mask-image: none; mask-image: none; } }

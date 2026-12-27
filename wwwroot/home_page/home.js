@@ -133,7 +133,7 @@ initServiceCarousel();
 const homeMain = document.querySelector('main');
 const ctaSection = document.querySelector('.cta-section');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const homeTextSelector = 'h1, h2, h3, p, .section-label, .hero-label, .card-btn, .step-number, .faq-item summary, .hero-actions .btn';
+const homeTextSelector = 'h1, h2, h3, p, .hero-label, .card-btn, .step-number, .faq-item summary, .hero-actions .btn';
 
 if (homeMain && !reducedMotion && 'IntersectionObserver' in window) {
     const homeText = Array.from(homeMain.querySelectorAll(homeTextSelector))
@@ -201,4 +201,3 @@ if (ctaButton && !reducedMotion) {
         window.setTimeout(() => { window.location.href = ctaButton.href; }, 380);
     });
 }
-

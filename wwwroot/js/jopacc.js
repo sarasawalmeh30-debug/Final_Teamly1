@@ -104,7 +104,6 @@ window.reviewCliqPayment = function ({ title, amount, endpoint, subscriptionId, 
             <p class="cliq-name" dir="auto"></p>
             <strong class="cliq-amount"></strong>
             ${demoCard.html}
-            <p class="cliq-note">This is a test payment. No money will leave your account.</p>
             <p role="status"></p>
             <button type="button" class="cliq-confirm">Pay now</button>
             <button type="button" class="cliq-cancel">Cancel</button>
@@ -138,7 +137,7 @@ window.reviewCliqPayment = function ({ title, amount, endpoint, subscriptionId, 
             });
             if (result.status === "SimulatedCompleted") {
                 dialog.classList.add("cliq-success");
-                heading.textContent = "Test payment complete";
+                heading.textContent = "Payment successful";
                 status.textContent = "Reference · " + result.reference;
                 cancel.hidden = true;
                 confirm.textContent = subscriptionId === undefined ? "View payment history" : "Open dashboard";

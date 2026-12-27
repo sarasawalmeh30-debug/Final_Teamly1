@@ -16,7 +16,7 @@
                 button.disabled = true;
                 button.textContent = "Plan activated";
                 feedback.classList.add("is-info");
-                feedback.textContent = "Test payment accepted. Your plan is active.";
+                feedback.textContent = "Payment successful. Your plan is active.";
                 feedback.hidden = false;
             }
         });

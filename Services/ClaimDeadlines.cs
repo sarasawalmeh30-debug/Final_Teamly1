@@ -13,12 +13,16 @@ public static class ClaimDeadlines
 
     public static bool ClaimOverdue(this Booking b) => b.Stage == "Compensation due" && b.ClaimDue < DateTime.UtcNow;
 
+    /// <summary>The client still has to answer a claim, by signing the return or by reporting a problem.</summary>
+    public static bool AwaitingAnswer(this Booking b) => b.Stage == "Claim review"
+        || b.Stage == "Awaiting client signature" && b.Claim > 0 && !b.ClaimPaid;
+
     public static void StartDeadline(this Booking b)
     {
         b.ClaimNotice = 0;
         b.ClaimDue = b.Stage switch
         {
-            "Claim review" or "Evidence requested" => DateTime.UtcNow.AddDays(ReplyDays),
+            _ when b.AwaitingAnswer() || b.Stage == "Evidence requested" => DateTime.UtcNow.AddDays(ReplyDays),
             "Compensation due" => DateTime.UtcNow.AddDays(PayDays),
             _ => null
         };
@@ -40,7 +44,8 @@ public static class ClaimDeadlines
     {
         var now = DateTime.UtcNow;
         var open = await db.Bookings.Include(b => b.Request.Project).Include(b => b.Request.Provider)
-            .Where(b => (b.Stage == "Claim review" || b.Stage == "Evidence requested" || b.Stage == "Compensation due")
+            .Where(b => (b.Stage == "Claim review" || b.Stage == "Evidence requested" || b.Stage == "Compensation due"
+                    || b.Stage == "Awaiting client signature" && b.Claim > 0 && !b.ClaimPaid)
                 && b.ClaimNotice < 2 && (b.ClaimDue == null || b.ClaimDue <= now.AddDays(1))).ToListAsync(ct);
         foreach (var b in open)
         {
@@ -67,7 +72,7 @@ public static class ClaimDeadlines
     {
         var client = b.Request.Project.ClientUserId;
         if (b.Stage == "Compensation due") WorkflowNotices.Add(db, client, "Compensation payment is due within a day", About(b), Payment(b));
-        else WorkflowNotices.Add(db, client, b.Stage == "Claim review" ? "Answer the compensation claim within a day" : "Send your evidence within a day", About(b), Details(b));
+        else WorkflowNotices.Add(db, client, b.AwaitingAnswer() ? "Answer the compensation claim within a day" : "Send your evidence within a day", About(b), Details(b));
         if (b.Stage == "Evidence requested")
             WorkflowNotices.Add(db, b.Request.Provider.UserId, "Send your evidence within a day", About(b), Details(b));
     }

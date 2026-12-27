@@ -62,7 +62,8 @@
                         }
                         else { <em>Not issued yet</em> }
                         <small>Service &middot; @b.Starts.AddHours(3).ToString("dd MMM yyyy")</small>
-                        @if (waiting) { <small>Waiting for provider · @b.Stage</small> }
+                        @if (b.Stage == "Booking agreement" && b.Due(row.Packages) > 0) { <small>Pay the deposit first</small> }
+                        else if (waiting) { <small>Waiting for provider · @b.Stage</small> }
                     </td>
                     <td data-label="Provider signature">
                         @if (latest != null)

@@ -56,13 +56,12 @@ public static class Fulfillment
     }
     public static string[] Actions(this Booking b, string actor) => (actor,b.Stage) switch
     {
-        ("Provider","Booking agreement") when b.DepositPaid && b.Mode!=FulfillmentType.ServiceOnly
-            && !b.Agreements.Any(a=>a.Kind=="Booking agreement" && a.Objection!=null) => ["Start delivery","Sign agreement"],
-        ("Provider","Awaiting client signature") when b.DepositPaid && b.Mode!=FulfillmentType.ServiceOnly
-            && b.PendingSignature()?.Kind=="Booking agreement" => ["Start delivery"],
+        // The deposit comes first. The provider signs after it is recorded, then the client signs.
+        ("Provider","Booking agreement") when !b.DepositPaid && b.Due()>0 => [],
         ("Provider","Booking agreement" or "Delivery agreement" or "Completion agreement" or "Return agreement" or "Compensation agreement") => ["Sign agreement"],
         ("Client","Awaiting client signature") => ["Countersign","Object"],
         ("Provider","Confirmed") when b.Mode==FulfillmentType.ServiceOnly => ["Start service"],
+        // A booking is confirmed only after both signatures, so the trip cannot start before them.
         ("Provider","Confirmed" or "Preparing") when b.DepositPaid && b.Mode!=FulfillmentType.ServiceOnly => ["Start delivery"],
         ("Provider","On the way" or "Collecting") => ["Arrived"],
         ("Provider","On site") => ["Delivered / installed"],
@@ -118,7 +117,6 @@ public static class Fulfillment
         }
         b.Inspection = string.Join("\n",lines);
         b.Claim = total;
-        b.Stage = total > 0 ? "Claim review" : "Return agreement";
         return b.Inspection + $"\nClaim {total} JOD";
     }
     public static bool IsMissing(DamageRule r) => new[]{"missing","lost","loss","نقص","مفقود","فقدان","ضياع"}
@@ -169,15 +167,21 @@ public static class Fulfillment
         if(s.ActionName is "Object" or "Dispute" or "Decide claim" or "Request evidence" or "Provide evidence" or "Close as unpaid")
             Check(note.Length>0,"Explain your decision.");
         if(s.ActionName is "Delivered / installed" or "Record inspection") Check(photos.Count>0,"A photo is required.");
-        if(s.ActionName is "Sign agreement" or "Countersign" or "Delivered / installed") Check(s.Consent && signature is {Length:>0},"Sign first.");
+        if(s.ActionName is "Sign agreement" or "Countersign" or "Delivered / installed" or "Record inspection") Check(s.Consent && signature is {Length:>0},"Sign first.");
+        // Adds a version signed by the provider. It is complete only after the client signs the same version.
+        void Sign()
+        {
+            Check(s.Amount==0 || (b.Stage is "Delivery agreement" or "Completion agreement" && s.Amount<=b.Balance),"Check the cash amount.");
+            var r=b.Request;
+            b.Agreements.Add(new Agreement { Version=b.Version+1, ProviderId=user, ProviderSignature=signature!, Kind=b.Stage,
+                Cash=s.Amount, Details=$"{r.Project.Name} · {r.Provider.DisplayBusinessName} / {r.Project.Client.DisplayName}\n{b.Terms.Service} · {b.Mode} · {b.Location} · {b.Notes}\n{b.Starts.AddHours(3):dd MMM yyyy h:mm tt} — {b.Ends.AddHours(3):dd MMM yyyy h:mm tt} (Amman)\n{(b.Choices is null ? "" : "Client choices: "+ServiceOptions.Line(b.Choices)+"\n")}Price {b.Total} JOD ({(b.Terms.PerItem ? $"base price {b.Terms.Price} JOD" : $"{r.PackageCount} × {b.Terms.Price} JOD")}{(b.Terms.Extras>0 ? $" + options {b.Terms.Extras} JOD" : "")}) · recorded {b.Received} · cash acknowledged on signature {s.Amount} · remaining {b.Balance-s.Amount}\n{string.Join(", ",b.Pieces().Select(p=>$"{p.Item} × {p.Quantity}"))}\n{b.Inspection}\nCompensation {b.Claim} JOD · paid {b.ClaimPaid}\n{note}" });
+            b.Stage="Awaiting client signature";
+        }
         switch(s.ActionName)
         {
             case "Sign agreement":
-                Check(s.Amount==0 || (b.Stage is "Delivery agreement" or "Completion agreement" && s.Amount<=b.Balance),"Check the cash amount.");
-                var r=b.Request;
-                b.Agreements.Add(new Agreement { Version=b.Version+1, ProviderId=user, ProviderSignature=signature!, Kind=b.Stage,
-                    Cash=s.Amount, Details=$"{r.Project.Name} · {r.Provider.DisplayBusinessName} / {r.Project.Client.DisplayName}\n{b.Terms.Service} · {b.Mode} · {b.Location} · {b.Notes}\n{b.Starts.AddHours(3):dd MMM yyyy h:mm tt} — {b.Ends.AddHours(3):dd MMM yyyy h:mm tt} (Amman)\n{(b.Choices is null ? "" : "Client choices: "+ServiceOptions.Line(b.Choices)+"\n")}Price {b.Total} JOD ({(b.Terms.PerItem ? $"base price {b.Terms.Price} JOD" : $"{r.PackageCount} × {b.Terms.Price} JOD")}{(b.Terms.Extras>0 ? $" + options {b.Terms.Extras} JOD" : "")}) · recorded {b.Received} · cash acknowledged on signature {s.Amount} · remaining {b.Balance-s.Amount}\n{string.Join(", ",b.Pieces().Select(p=>$"{p.Item} × {p.Quantity}"))}\n{b.Inspection}\nCompensation {b.Claim} JOD · paid {b.ClaimPaid}\n{note}" });
-                b.Stage="Awaiting client signature"; break;
+                Check(b.Stage!="Booking agreement" || note.Length>0,"Tell the client when you will arrive.");
+                Sign(); break;
             case "Object":
             case "Countersign":
                 // Paying between signatures advances the booking version, not the signed document.
@@ -185,7 +189,11 @@ public static class Fulfillment
                 if(s.ActionName=="Object")
                 {
                     a.Objection=note;
-                    b.Stage=a.Kind;
+                    b.Stage=a.Kind switch {
+                        // The provider corrects the photos, items and amounts, then signs again.
+                        "Delivery agreement" => "On site",
+                        "Return agreement" => b.Claim>0 && !b.ClaimPaid ? "Disputed" : "Inspecting",
+                        _ => a.Kind };
                     await WorkflowNotices.ReportIssue(db,b,a);
                     break;
                 }
@@ -193,7 +201,8 @@ public static class Fulfillment
                 if(a.Cash>0) Payment(b,a.Cash,"Cash receipt",null);
                 if(a.Kind=="Booking agreement") b.Stage=b.DepositPaid ? "Confirmed" : "Deposit due";
                 else if(a.Kind is "Delivery agreement" or "Completion agreement") AfterBalance(b);
-                else b.Stage="Completed";
+                // Signing a return that lists damage accepts its compensation.
+                else b.Stage=a.Kind=="Return agreement" && b.Claim>0 && !b.ClaimPaid ? "Compensation due" : "Completed";
                 break;
             case "Start service": Check(DateTime.UtcNow>=b.Starts,"Wait until the service starts."); b.Stage="In progress"; break;
             case "Finish service": Check(photos.Count>0 || note.Length>0,"Attach proof or describe the work."); b.Stage="Completion agreement"; break;
@@ -208,7 +217,7 @@ public static class Fulfillment
                     b.Inventory=JsonSerializer.Serialize(s.Items);
                 }
                 b.Stage="Delivery agreement";
-                goto case "Sign agreement";
+                Sign(); break;
             case "Request pickup":
                 if (earlyPickup) note = ("Sandbox · Rental end simulated. " + note).TrimEnd();
                 b.Stage="Pickup requested"; break;
@@ -217,7 +226,11 @@ public static class Fulfillment
                 Check(b.PickupAt>=DateTime.UtcNow,"Select a future pickup time.");
                 note+=$" · {s.Pickup:dd MMM yyyy h:mm tt} Amman"; b.Stage="Pickup scheduled"; break;
             case "Start pickup": b.Stage="Collecting"; break;
-            case "Record inspection": note+="\n"+Inspect(b,s); break;
+            case "Record inspection":
+                var inspection=Inspect(b,s);
+                b.Stage="Return agreement";
+                Sign();
+                note+="\n"+inspection; break;
             case "Accept claim": b.Stage="Compensation due"; break;
             case "Dispute": case "Provide evidence":
                 b.Stage="Disputed"; await WorkflowNotices.Admins(db,"Review dispute",note,$"/Bookings/Details/{b.Id}"); break;

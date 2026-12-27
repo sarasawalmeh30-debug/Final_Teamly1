@@ -133,3 +133,8 @@
 .agreement-page .case-messages p{margin:4px 0 0}
 .agreement-page .report-reply textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px 13px;border:1px solid #cddfcd;border-radius:13px;background:#fff;color:inherit;font:inherit;resize:vertical}
 .agreement-page .report-reply p{font-size:13px;color:#5c7061}
+.trip-wait { padding: 11px 14px; border-radius: 12px; background: #fff3dc; color: #7a4c0e; font-weight: 600; }
+section.trip-wait { display: flex; align-items: center; gap: 10px; border-color: #f0dcb4; }
+.provider-words { margin: 14px 0; padding: 13px 16px; border-radius: 14px; background: #edf5ea; }
+.provider-words small { display: block; margin-top: 8px; color: #55695a; }
+.provider-words p { margin: 3px 0 0; font-size: 16px; }
