@@ -8,7 +8,8 @@
   <a href="#-take-a-look-around">📷&nbsp;Screens</a> &nbsp;
   <a href="#-open-the-box">🎁&nbsp;Run&nbsp;it</a> &nbsp;
   <a href="Document/TEAMLY_Documentation.pdf?raw=true">📗&nbsp;Documentation</a> &nbsp;
-  <a href="Document/TEAMLY_Presentation.pptx?raw=true">🎬&nbsp;Presentation</a>
+  <a href="Document/TEAMLY_Presentation.pptx?raw=true">🎬&nbsp;Presentation</a> &nbsp;
+  <a href="https://www.figma.com/design/UPB8zCnKtozuzGw96Fbf0i/masterpiece?node-id=197-5">🎨&nbsp;Figma&nbsp;design</a>
 </h3>
 
 <p align="center">
@@ -78,6 +79,8 @@ Clients pay nothing to join. Providers choose a monthly plan:
 ## 📷 Take a look around
 
 <p><img src="Document/readme/screens.svg" alt="Real screens of TEAMLY, one after another: find your team, follow requests, sign agreements, track delivery, the provider dashboard and the admin dashboard." width="100%"></p>
+
+The screens started as drawings: **[🎨 see the design in Figma](https://www.figma.com/design/UPB8zCnKtozuzGw96Fbf0i/masterpiece?node-id=197-5)**.
 
 <p align="center"><sub>Real screens with test data.</sub></p>
 
